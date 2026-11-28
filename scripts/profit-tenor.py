@@ -302,7 +302,62 @@ def selftest():
     assert cap_delta(dict(ntl=8, pnl=-5, px=0.12), 10) == 0.0
     # S29: at 0.86 a fair book wins all of 19 legs 5.5% of the time — the binomial is the test
     assert abs(0.86 ** 19 - 0.0556) < 0.002
-    print("selftest 18/18 OK")
+    # S23: a rung requirement is arithmetic only when the edge is POSITIVE -- at r<=0 the print
+    # must be a refusal that names why, never a finite legs/day
+    ref = "\n".join(rung_lines(330.0, 0.0, "live"))
+    assert "UNREACHABLE at any flow" in ref and "legs/day at $10" not in ref
+    pos = "\n".join(rung_lines(2500.0, 10.0, "cf"))
+    assert "250 legs/day at $10" in pos and "UNREACHABLE" not in pos
+    # S23: cap presence reads the ruleset's FIELD NAMES, so a card that was never applied
+    # can never be labelled live again
+    assert cap_presence({}) == dict(mainpath_tenor=False, cheap_clip=False)
+    assert cap_presence({"mainPathTenorClipUsd": 10})["mainpath_tenor"] is True
+    print("selftest 22/22 OK")
+
+
+def cap_presence(raw):
+    """Which clip-cap FIELDS the ruleset carries. Names, not values: a card that was never
+    applied has no field, and that ABSENCE is the fact a basis label has to state."""
+    ks = [k.lower() for k in raw]
+
+    def has(*toks):
+        return any(all(t in k for t in toks) for k in ks)
+
+    return dict(mainpath_tenor=(has("tenor", "cap") or has("tenor", "clip")
+                                or has("mainpath", "clip")),
+                cheap_clip=(has("cheap", "clip") or has("cheap", "cap")))
+
+
+def live_rule_facts(c):
+    """The ACTIVE RuleSet row the arithmetic depends on. A missing row is SAID, never guessed."""
+    row = c.execute("select version, rulesJson from RuleSet where active=1 "
+                    "order by version desc limit 1").fetchone()
+    if row is None:
+        return dict(version=None, lane="unknown (no active RuleSet row)", raw={})
+    raw = json.loads(row["rulesJson"] or "{}")
+    lo, hi, sz = raw.get("shortTtrMinHours"), raw.get("shortTtrMaxHours"), raw.get("shortTtrSizeUsd")
+    lane = f"[{lo}h,{hi}h] @ ${sz}" if hi else "disabled (shortTtrMaxHours=0)"
+    return dict(version=row["version"], lane=lane, raw=raw)
+
+
+def rung_lines(nd, r, label):
+    """What flow a $250/$500-a-day rung needs at a measured edge.
+
+    REFUSES to print a legs/day when the edge is non-positive: more volume multiplies the sign,
+    so a finite answer there is arithmetic theater. The 2026-11-24 version printed 4,339 legs/day
+    off a NEGATIVE ROI and that number was quotable by construction.
+    """
+    sign = "+" if nd * r >= 0 else "-"
+    out = [f"    {label}: ${nd:,.0f}/day of risk at {r:+.1f}% = {sign}${abs(nd*r/100):,.2f}/day"]
+    for target in (250.0, 500.0):
+        if r <= 0:
+            out.append(f"      ${target:.0f}/day: UNREACHABLE at any flow -- the measured edge is "
+                       f"{r:+.1f}%, so every added dollar of notional moves the book away from the rung")
+            continue
+        need = target / (r / 100.0)
+        out.append(f"      ${target:.0f}/day needs ${need:,.0f}/day of risk -> "
+                   f"{need/10:,.0f} legs/day at $10, {need/25:,.0f} at $25, {need/100:,.0f} at $100")
+    return out
 
 
 def table(title, legs, extra=None):
@@ -1005,24 +1060,41 @@ def sec_clip_joint(legs, days, opens=None):
     # ---- S23: ladder arithmetic -- what flow/clip a rung actually requires ----
     print("\n== S23. LADDER ARITHMETIC -- what rung 1 ($250/day) needs at the book's measured ROI ==")
     print("   profit/day = notional/day x ROI; notional/day = legs/day x avg clip.")
-    v = [apply_pair(l, 0, 10) for l in legs]          # the recommended rule, booked
-    r = roi(v)
-    r1 = roi([apply_pair(l, 25, 0) for l in legs])     # approved $25, booked
-    nd = sum(l["ntl"] for l in v) / days
-    lpd = len(v) / days
-    print(f"    today (tenor $10 rule): {lpd:.1f} settled legs/day x ${nd/lpd:.2f} avg clip = "
-          f"${nd:.0f}/day of risk at {r:+.1f}% = ${nd*r/100:.2f}/day")
-    for target in (250.0, 500.0):
-        need_nt = target / (r / 100)
-        need_lpd10 = need_nt / 10.0
-        need_lpd25 = need_nt / 25.0
-        need_lpd100 = need_nt / 100.0
-        print(f"    ${target:.0f}/day at {r:+.1f}%: ${need_nt:,.0f}/day of risk -> "
-              f"{need_lpd10:,.0f} legs/day at $10, {need_lpd25:,.0f} at $25, "
-              f"{need_lpd100:,.0f} at $100  (today {lpd:.1f})")
-    print(f"    the approved $25 rule alone reads {r1:+.1f}%; the $100 tier it exempts is the "
-          f"tier that pays for the ladder and is measured at "
-          f"{roi([l for l in legs if (not l['stair']) and l['ntl'] >= 60]) + 0.0:+.1f}%")
+    # A printed "today" must be DERIVED from the live ruleset, never asserted. Until 2026-11-28 this
+    # section called a $10 main-path tenor cap "today" while the live row (v73) carries no such field:
+    # that cap is the CARD profit-mainpath-short-tenor-clip, awaiting approval. The live short-TTR lane
+    # is a SEPARATE lane (fixed size, its own gate window), NOT a cap on main-path legs.
+    lf = live_rule_facts(con())   # `c` is shadowed by the S20 cap loop in this scope
+    pres = cap_presence(lf["raw"])
+    print(f"    LIVE ruleset v{lf['version']}: short-TTR lane {lf['lane']} (separate lane, not a "
+          f"main-path cap); main-path tenor clip cap "
+          f"{'PRESENT' if pres['mainpath_tenor'] else 'ABSENT'}; cheap-band clip cap "
+          f"{'PRESENT' if pres['cheap_clip'] else 'ABSENT'}")
+    live_lpd = len(legs) / days
+    live_nd = sum(l["ntl"] for l in legs) / days
+    print(f"    LIVE book, NOTHING APPLIED: {live_lpd:.1f} settled legs/day x "
+          f"${live_nd/live_lpd:.2f} avg clip = ${live_nd:.0f}/day of risk at {roi(legs):+.1f}%")
+    for line in rung_lines(live_nd, roi(legs), "live"):
+        print(line)
+    if not pres["mainpath_tenor"]:
+        v = [apply_pair(l, 0, 10) for l in legs]
+        cpd = len(v) / days
+        cnd = sum(l["ntl"] for l in v) / days
+        print(f"    COUNTERFACTUAL, NOT LIVE (card profit-mainpath-short-tenor-clip, awaiting "
+              f"approval): $10 cap on main-path 2-24h -> {cpd:.1f} settled legs/day x "
+              f"${cnd/cpd:.2f} avg clip = ${cnd:.0f}/day of risk at {roi(v):+.1f}%")
+        for line in rung_lines(cnd, roi(v), "counterfactual"):
+            print(line)
+    else:
+        print("    the live ruleset carries a main-path tenor clip cap, so no counterfactual is priced")
+    stray = [l for l in legs if (not l["stair"]) and l["ttr"] is not None and 2 <= l["ttr"] < 24]
+    print(f"    the cell the counterfactual would resize (main-path 2-24h, live): {len(stray)} legs / "
+          f"${sum(l['ntl'] for l in stray):,.0f} / {roi(stray):+.1f}%; "
+          f"the >=$60 clip tier (named by its actual threshold, not \"$100\"): "
+          f"{len([l for l in legs if (not l['stair']) and l['ntl'] >= 60])} legs / "
+          f"{roi([l for l in legs if (not l['stair']) and l['ntl'] >= 60]):+.1f}%")
+    print("    the $25 cheap-band clip cap is NOT in this ruleset (card profit-c200-clip-cap-25 was "
+          "FALSIFIED 2026-11-24), so no line here may be quoted as 'the approved $25 rule'")
     # capacity: is the book actually short of cash to size into? (read-only, from BotBankroll)
     print("\n    capacity check (BotBankroll vs open notional) -- is capital the binding constraint?")
     for row in con().execute("select botId, cashBalance, principal from BotBankroll").fetchall():
