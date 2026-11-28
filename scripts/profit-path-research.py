@@ -364,6 +364,97 @@ def main():
             ci_out.append({"cell": label, "n": s["n"], "roi_pct": s["roi_pct"], "ci95": ci})
             print(f"  {label:22s} n={s['n']:4d} roi={s['roi_pct']:7.1f}%  CI {ci}")
     art["filled_ci"] = ci_out
+
+    # --- 2026-11-28: TAIL DEPENDENCE of the ex-$100 sign flip. 11-27 read -2.2% on this
+    # class; today it reads positive. A positive built on three legs is not a repair, so
+    # print the class with ex-top-1/3/5 AND each of them with its own CI before anyone
+    # reads the flip as "the ordinary book is healthy".
+    sub100 = [r for r in filled if (r["simulatedPositionSize"] or 0) < 90]
+    ordered100 = sorted(sub100, key=lambda r: -(r["realizedPnl"] or 0))
+    print("\n=== ex-$100 FILLED: tail dependence of the sign ===")
+    tail_out = {}
+    for k in (0, 1, 3, 5, 10):
+        sub = ordered100[k:]
+        if len(sub) < 20:
+            continue
+        s = stats(sub)
+        tail_out[f"ex_top{k}"] = {"n": s["n"], "cost": s["cost"], "pnl": s["pnl"],
+                                  "roi_pct": s["roi_pct"], "ci95": cluster_ci(sub)}
+        print(f"  ex-top{k:<2d} n={s['n']:4d} cost=${s['cost']:8.0f} pnl={s['pnl']:+8.0f} "
+              f"roi={s['roi_pct']:7.1f}%  CI {tail_out[f'ex_top{k}']['ci95']}")
+    print("  largest contributors in the class:")
+    for r in ordered100[:5]:
+        print(f"    {str(r['marketId'])[:34]:34s} px={r['entryPrice']:6.3f} "
+              f"clip=${(r['simulatedPositionSize'] or 0):6.2f} pnl={r['realizedPnl']:+8.2f}")
+    art["filled_ex100_tail"] = tail_out
+
+    # --- 2026-11-28: the $100-tier FORWARD CLOCK (approved item 3's refutation sample:
+    # a forward 40-leg $100-tier sample earning >= the sub-$40 tiers). Read by ENTRY
+    # vintage since the approval, all statuses, so "how many of the 40 exist yet" is a
+    # count of decisions made, not of settlements received.
+    APPROVAL_MS = 1794422460000  # 2026-11-11T18:41:00Z (verify: date -u -r 1794422460)
+    con2 = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro&immutable=1", uri=True)
+    fwd = [dict(zip(("botId", "status", "fillStatus", "n", "cost", "pnl"), r)) for r in con2.execute("""
+        SELECT botId, status, COALESCE(fillStatus,'none'), COUNT(*),
+               ROUND(SUM(simulatedPositionSize),2),
+               ROUND(SUM(CASE WHEN status IN ('closed','resolved') THEN realizedPnl ELSE 0 END),2)
+        FROM PaperTrade WHERE isDemo=0 AND openedAt >= ? AND simulatedPositionSize >= 90
+        GROUP BY botId, status, COALESCE(fillStatus,'none') ORDER BY 1,3 DESC""", (APPROVAL_MS,))]
+    con2.close()
+    print("\n=== $100-TIER FORWARD CLOCK since approval (entry vintage >= 2026-11-11T18:41Z) ===")
+    tot_open = tot_filled = 0
+    for f in fwd:
+        print(f"  {f['botId']:13s} status={f['status']:<9s} fill={f['fillStatus']:<9s} "
+              f"n={f['n']:4d} cost=${f['cost'] or 0:8.0f} pnl={f['pnl'] or 0:+8.2f}")
+        if f["status"] == "open":
+            tot_open += f["n"]
+        elif f["fillStatus"] == "filled":
+            tot_filled += f["n"]
+    print(f"  -> refutation sample: {tot_filled} FILLED settled of 40 (item 3), "
+          f"{tot_open} still open")
+    art["clip_100_forward_clock"] = {"rows": fwd, "open": tot_open,
+                                     "filled_settled": tot_filled, "approval_ms": APPROVAL_MS}
+
+    # --- 2026-11-28: WHICH approved fix would have removed the post-approval $100 clips?
+    # Two fixes are approved: the 2->24h TTR floor (minTimeToResolutionHours, GLOBAL gate,
+    # live value 2) and the $25 clip cap (withdrawn as a second fix on 11-21: its residual
+    # after the floor was profitable). So the tenor of these legs decides which one binds.
+    con3 = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro&immutable=1", uri=True)
+    con3.row_factory = sqlite3.Row
+    legs100 = [dict(r) for r in con3.execute("""
+        SELECT id, marketId, status, fillStatus, entryPrice, simulatedPositionSize,
+               realizedPnl, openedAt FROM PaperTrade
+        WHERE isDemo=0 AND openedAt >= ? AND simulatedPositionSize >= 90""", (APPROVAL_MS,))]
+    ten = {"2-24h": [], ">=24h": [], "unknown": []}
+    for leg in legs100:
+        row = con3.execute(
+            "SELECT timeToResolution, collectedAt FROM MarketSnapshot WHERE marketId=? "
+            "AND collectedAt<=? AND timeToResolution IS NOT NULL "
+            "ORDER BY collectedAt DESC LIMIT 1",
+            (leg["marketId"], leg["openedAt"] + 15 * 60_000)).fetchone()
+        ttr = None
+        if row is not None and (leg["openedAt"] - (row["collectedAt"] or 0)) <= 86400000:
+            ttr = float(row["timeToResolution"])
+        if ttr is None:
+            ten["unknown"].append(leg)
+        elif ttr < 24:
+            ten["2-24h"].append(leg)
+        else:
+            ten[">=24h"].append(leg)
+    con3.close()
+    print("\n=== $100-tier post-approval legs: tenor at entry (does the floor or the cap bind?) ===")
+    ten_out = {}
+    for k, v in ten.items():
+        settled = [r for r in v if r["status"] != "open"]
+        filled = [r for r in settled if r["fillStatus"] == "filled"]
+        cost = sum(r["simulatedPositionSize"] or 0 for r in filled)
+        pnl = sum(r["realizedPnl"] or 0 for r in settled)
+        ten_out[k] = {"legs": len(v), "settled": len(settled), "filled": len(filled),
+                      "filled_cost": round(cost, 2), "settled_pnl": round(pnl, 2)}
+        print(f"  {k:8s} legs={len(v):3d} settled={len(settled):3d} filled={len(filled):3d} "
+              f"filled_cost=${cost:7.0f} settled_pnl={pnl:+8.2f}")
+    art["clip_100_tenor_postapproval"] = ten_out
+
     art["suppressed_cells"] = SUPPRESSED
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
