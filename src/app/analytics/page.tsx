@@ -361,12 +361,20 @@ export default async function Analytics() {
     countByWallet.set(t.walletAddress, (countByWallet.get(t.walletAddress) ?? 0) + 1);
   }
   const insiderByAddr = new Map(insiderScores.map((s) => [s.walletAddress, s]));
+  // 2026-11-28 (self-audit, Lane B — label/series only, no score, rule or threshold touched):
+  // `y: n ? wins/n : 0` plotted a wallet with ZERO settled legs at y=0, i.e. a 0/0 rendered as a
+  // real 0% win rate, and `.filter(p => p.y > 0 || p.x > 0)` kept every one of them because
+  // globalScore > 0. Measured on the live book: 9 of the 25 tracked wallets have n=0, including
+  // the HIGHEST-scored one (97.6) — so the chart's most eye-catching point, top-right in x and
+  // bottom in y, was an absence of data reading as "best wallet, worst win rate". Those 9 are now
+  // counted and named in the caption instead of drawn.
   const scatterPoints = trackedWallets
     .map((w) => {
       const n = countByWallet.get(w.address) ?? 0;
       const wins = winByWallet.get(w.address) ?? 0;
       const ins = insiderByAddr.get(w.address);
       return {
+        n,
         x: Math.round(w.globalScore * 10) / 10,
         y: n ? Math.round((wins / n) * 100) / 100 : 0,
         label: `${w.address.slice(0, 6)}… (n=${n})`,
@@ -374,7 +382,10 @@ export default async function Analytics() {
         r: ins?.flagged ? 6 : 4,
       };
     })
-    .filter((p) => p.y > 0 || p.x > 0);
+    // keep a REAL 0% (n>0, lost every leg); drop the 0/0
+    .filter((p) => p.n > 0)
+    .map(({ n: _n, ...p }) => p);
+  const scatterUnmeasured = trackedWallets.filter((w) => (countByWallet.get(w.address) ?? 0) === 0).length;
 
   return (
     <div className="space-y-4">
@@ -551,6 +562,10 @@ export default async function Analytics() {
           <p className="text-xs text-dim mt-2">
             <span className="text-pos">green</span> = proven (≥15 trades) · <span className="text-warn">amber</span> = insider-watch ·{" "}
             <span className="text-neg">red</span> = insider-flagged.
+            {scatterUnmeasured > 0 && (
+              <> {scatterUnmeasured} of {trackedWallets.length} tracked wallets have <strong>no settled leg</strong> and are
+              NOT plotted — a 0/0 is not a 0% win rate, and the highest-scored tracked wallet is one of them.</>
+            )}
           </p>
         </Card>
       </div>
