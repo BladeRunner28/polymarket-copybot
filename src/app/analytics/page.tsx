@@ -5,7 +5,6 @@ import { normalizeOutcomeLabel } from "@/lib/resolution";
 import { Card, Empty } from "@/components/ui";
 import { LineChart, BarChart, Heatmap, Scatter } from "@/components/chart";
 import { Enlargeable } from "@/components/enlargeable";
-import { researchCategoryFor } from "@/lib/research-categories";
 import { readFileSync } from "fs";
 import { join } from "path";
 
@@ -124,14 +123,26 @@ export default async function Analytics() {
     // path. The rows below touch seven fields. Same rows, same order; measured
     // 133 ms (3.7x) by perf-analytics-query-shape.ts.
     prisma.paperTrade.findMany({
-      where: { status: { in: ["closed", "resolved"] }, realizedPnl: { not: null } },
+      where: { status: { in: ["closed", "resolved"] }, realizedPnl: { not: null }, isDemo: false },
       select: {
         realizedPnl: true,
         resolvedAt: true,
+        // closedAt + marketCategoryClass added 2026-11-28 (self-audit, Lane B — label and clock
+        // only, no figure, threshold or rule touched). closedAt is the realized clock for the
+        // 9,060 early exits that carry resolvedAt = NULL; without it the heatmap bucketed them
+        // on openedAt (see the heat section). marketCategoryClass is the coarse bucket written at
+        // ingest by src/lib/market-category.ts; marketQuestion alone can only be read by the
+        // regulatory taxonomy, which has no sports/esports bucket (see the category section).
+        closedAt: true,
         openedAt: true,
         venue: true,
         walletAddress: true,
-        decision: { select: { ruleSetVersion: true, observedTrade: { select: { marketQuestion: true } } } },
+        decision: {
+          select: {
+            ruleSetVersion: true,
+            observedTrade: { select: { marketQuestion: true, marketCategoryClass: true } },
+          },
+        },
       },
     }),
     prisma.walletProfile.findMany({ where: { status: "track" }, select: { address: true, globalScore: true } }),
@@ -213,9 +224,20 @@ export default async function Analytics() {
   }
 
   // ---------- 4. Hour x weekday heatmap ----------
+  // CLOCK (2026-11-28 self-audit, Lane B). This bucketed on `resolvedAt ?? openedAt`, and
+  // resolvedAt is NULL for every early exit: measured 9,060 of 13,212 settled legs are
+  // status=closed with closedAt set and resolvedAt NULL, so 69% of the population was
+  // attributed to the hour it OPENED rather than the hour the PnL was realized. Both clocks
+  // sum to the same $14,380.95, so the total could never catch it — but 45 cells over $100
+  // flip sign. Monday 07 ET read +$1,600.77 (n=25) on the old clock and -$219.83 (n=43) on
+  // this one; Tuesday 17 read -$134.57 and reads +$1,694.23; Sunday 23 read +$217.25 (n=57)
+  // and reads -$308.48 (n=476). Same convention as the EOD report and /performance:
+  // closedAt ?? resolvedAt.
   const heat = new Map<string, { v: number; n: number }>();
+  let heatEarlyExits = 0;
   for (const t of allResolved) {
-    const ms = (t.resolvedAt ?? t.openedAt).getTime();
+    if (t.resolvedAt === null) heatEarlyExits++;
+    const ms = (t.closedAt ?? t.resolvedAt ?? t.openedAt).getTime();
     const { hour, weekday } = etParts(ms);
     const k = `${weekday}-${hour}`;
     const cur = heat.get(k) ?? { v: 0, n: 0 };
@@ -280,15 +302,31 @@ export default async function Analytics() {
   });
 
   // ---------- 7. Category + venue bars ----------
-  const byCat = new Map<string, number>();
+  // LABEL (2026-11-28 self-audit, Lane B). This read `researchCategoryFor(marketQuestion)`,
+  // the REGULATORY taxonomy from src/lib/research-categories.ts, whose own header says it
+  // "Returns undefined when no regulatory category applies (e.g. sports/esports)". The book is
+  // mostly sports/esports, so the served card put 60% of lifetime PnL (+$8,647 of $14,381) in a
+  // bar the chart truncated to "uncategorize…" and showed as the TOP row — and hid the book's
+  // single largest loss inside it: esports is -$3,897.43 over 2,511 legs and appeared nowhere.
+  // Grouped now on marketCategoryClass, the coarse bucket written at ingest by
+  // src/lib/market-category.ts (same field /performance was repaired onto on 2026-11-27).
+  // Measured on the live settled population (closed|resolved, realizedPnl not null, n=13,212):
+  //   sports 4,613 / +$10,567.86 · other 2,494 / +$3,609.56 · tech 255 / +$1,881.53
+  //   politics 1,045 / +$1,405.25 · weather 1,506 / +$504.00 · econ 352 / +$159.02
+  //   crypto 287 / +$91.89 · culture 149 / +$59.27 · esports 2,511 / -$3,897.43
+  // which sums to $14,380.95 — the same total the old card showed, redistributed.
+  const byCat = new Map<string, { pnl: number; n: number }>();
   for (const t of allResolved) {
-    const q = t.decision?.observedTrade?.marketQuestion;
-    const cat = researchCategoryFor(q ?? null) ?? "uncategorized";
-    byCat.set(cat, (byCat.get(cat) ?? 0) + (t.realizedPnl ?? 0));
+    const cat = t.decision?.observedTrade?.marketCategoryClass ?? "unclassified";
+    const cur = byCat.get(cat) ?? { pnl: 0, n: 0 };
+    cur.pnl += t.realizedPnl ?? 0;
+    cur.n++;
+    byCat.set(cat, cur);
   }
   const catBars = [...byCat.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([cat, pnl]) => ({ x: cat.length > 12 ? cat.slice(0, 12) + "…" : cat, y: Math.round(pnl) }));
+    .sort((a, b) => b[1].pnl - a[1].pnl)
+    .map(([cat, v]) => ({ x: cat.length > 12 ? cat.slice(0, 12) + "…" : cat, y: Math.round(v.pnl) }));
+  const catUnclassified = (byCat.get("unclassified")?.n ?? 0);
   const byVenue = new Map<string, number>();
   for (const t of allResolved) {
     const v = t.venue ?? "Polymarket";
@@ -435,7 +473,13 @@ export default async function Analytics() {
           <Enlargeable label="Returns Heatmap — Hour (ET) × Weekday">
             <Heatmap xLabels={Array.from({ length: 24 }, (_, i) => `${i}`)} yLabels={WD} cells={heatCells} formatV={fmt$} />
           </Enlargeable>
-          <p className="text-xs text-dim mt-2">Realized PnL of resolved trades; dim cells = n&lt;3 (noise).</p>
+          <p className="text-xs text-dim mt-2">
+            Realized PnL attributed to <span className="font-mono">closedAt ?? resolvedAt</span> (the hour the
+            money was booked), level = leg, population = settled (closed|resolved, realizedPnl not null,
+            isDemo=0, n={allResolved.length.toLocaleString()}); dim cells = n&lt;3 (noise). Before
+            2026-11-28 this bucketed the {heatEarlyExits} early exits on{" "}
+            <span className="font-mono">openedAt</span>, which moved 45 cells over $100 across zero.
+          </p>
         </Card>
       </div>
 
@@ -470,6 +514,14 @@ export default async function Analytics() {
           <Enlargeable label="PnL by Category">
             <BarChart bars={catBars} formatY={fmt$} />
           </Enlargeable>
+          <p className="text-xs text-dim mt-2">
+            <span className="font-mono">marketCategoryClass</span> — the coarse bucket written at ingest, level = leg,
+            population = settled (closed|resolved, isDemo=0, n={allResolved.length.toLocaleString()}).
+            {catUnclassified > 0 && <> {catUnclassified} leg(s) carry no class.</>}{" "}
+            Before 2026-11-28 this grouped on the regulatory taxonomy, which has no sports/esports bucket: 60% of
+            lifetime PnL (+$8,647) sat in one truncated &quot;uncategorize…&quot; bar and the book&apos;s largest loss
+            (esports, −$3,897.43 over 2,511 legs) was invisible.
+          </p>
         </Card>
         <Card title="PnL by Venue">
           <Enlargeable label="PnL by Venue">
@@ -484,7 +536,7 @@ export default async function Analytics() {
           <Enlargeable label="PnL by Rule Version (cohorts)">
             <BarChart bars={versionBars} formatY={fmt$} />
           </Enlargeable>
-          <p className="text-xs text-dim mt-2">Realized PnL of resolved trades journaled under each ruleset.</p>
+          <p className="text-xs text-dim mt-2">Realized PnL of SETTLED trades (closed|resolved — early exits included) journaled under each ruleset.</p>
         </Card>
         <Card title="Tracked Wallets — Score vs Win Rate">
           <Enlargeable label="Tracked Wallets — Score vs Win Rate">
