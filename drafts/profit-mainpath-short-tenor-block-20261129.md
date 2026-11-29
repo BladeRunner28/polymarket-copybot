@@ -199,14 +199,18 @@ ROI ≥ 0"*. After the rule ships, the class stops producing legs — a blocked 
 settles, never books. **As written the rule cannot be refuted.** That makes it an unfalsifiable probe,
 so the shadow is part of the proposal, not an extra:
 
-1. **Write-only shadow (mandatory).** On every skip, append one row to
-   `data/mainpath-block-shadow.jsonl` — `{decisionJournalId, marketId, outcome, side, entryPrice,
-   ttrHours, sizeUsd, walletAddress, openedAt}` — and mark it to resolution with a
+1. **Write-only shadow (mandatory).** On every skip, append one row — use the clip-queue file's
+   instrument so only ONE shadow exists: `src/lib/mainpath-ttr-shadow.ts` →
+   `data/mainpath-ttr-block-shadow.jsonl`, row `{decisionJournalId, marketId, outcome, entryPrice,
+   wouldBeSizeUsd, ttrHours, walletAddress, openedAt}` — and mark it to resolution with a
    `mark-shadow-*` sibling of `scripts/mark-shadow-longshot.ts` (the existing pattern, 6 lanes already
-   use it). No PnL flows from it; it exists so the counterfactual keeps accruing.
+   use it). Fail-soft: it must never throw into the dispatch path. No PnL flows from it; it exists so
+   the counterfactual keeps accruing.
 2. **Refutation R1:** **12 forward shadow-carried legs** in the blocked class at ROI ≥ 0 → set the field
    back to `0`. At the observed 12 carried legs / 29.2 days (0.41/day) that is ~4 weeks, well inside the
-   2027-01-02 anchor.
+   2027-01-02 anchor. *(The clip-queue file bars this at "≥20 shadow rows". Read that as ≥12 of those
+   rows carrying a fill verdict — 20 unfilled rows would satisfy the letter of it while proving
+   nothing, since 16 of the 31 legs in this class booked $0.00 (52%).)*
 3. **Refutation R2:** the kept book reads < 0% **ex-top-3** on 25 forward settled legs in the preserved
    scope (2–24h main path, clips < $60) → revert. (It reads −1.4% ex-top-3 today, which is exactly why
    this clause exists.)
