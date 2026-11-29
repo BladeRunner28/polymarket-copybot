@@ -5027,16 +5027,17 @@
     {
       "id": "ml-dataset-nightly-refresh",
       "title": "ML labels artifact is 41 days stale \u2014 build-ml-dataset.py is not in the nightly chain and /ml's band economics read its output",
-      "column": "Backlog",
+      "column": "Done",
       "effort": "~1h (chain step + an artifact path the nightly git backup can afford)",
-      "dates": "Measured 2026-11-29 (side finding of the db-retention-policy read). NOT APPLIED \u2014 Lane A: refreshing the labels moves the /ml page's published band figures.",
-      "gate": "REFUTED IF data/ml/markets.csv's built_at is already within 36h in a fresh chain run, or if market-candidates.parquet does not actually change when the labels are refreshed (in that case the staleness is cosmetic and nothing is owed). VERIFY: chain reports OK for the new step; markets.csv built_at moves; the /ml page's band table diff is printed BEFORE/AFTER.",
-      "note": "scripts/ml-daily.sh runs backfill-copy-labels -> sentiment-features -> export-training -> ml1-fit -> ml1-gate -> ml1-bar-restatement -> market-candidates -> dashboard-artifacts. build-ml-dataset.py (the producer of data/ml/markets.csv + decisions.*) is NOT in it: markets.csv and decisions.parquet are dated 2026-10-19 while market-candidates.parquet is rebuilt nightly (2026-11-29) and reads markets.csv for BOTH its labelled universe and its y_yes labels (ml-market-candidates.py:85). So the /ml page's band economics are computed against 41-day-old labels. COUPLING TO PRICE IN FIRST: data/ml/* is TRACKED, so a nightly 32 MB markets/decisions CSV + 10 MB parquet adds ~42 MB/day to the nightly git backup \u2014 the exact churn the git-backup-data-rotation card is trying to stop. Fix the path/ignore question in the SAME change or the fix costs more than the staleness.",
+      "dates": "Executed 2026-11-29 (commit efd7406d): build-ml-dataset + ml-prepare are now chain steps 7-8, ahead of market-candidates which reads their labels. The four bulky artifacts are untracked (disk-only) so the nightly refresh costs the backup nothing. Write-up drafts/ml-dataset-nightly-refresh-20261129.md.",
+      "gate": "VERIFIED 2026-11-29: the chain reports OK for both new steps; report.json built_at moved 2026-10-19T08:49:36Z -> 2026-11-29T19:26Z; markets 45,957 -> 55,530 and decisions 80,209 -> 91,302; market-candidates.parquet DID change (120,888 -> 129,884 candidates, 99,565 -> 106,558 gated), so the card's 'staleness is cosmetic' refutation did not fire; /ml evidenceAgeHours 992.4 -> 0.1. Band table diff printed before/after: 0.0-0.2 -50.65 -> -52.78, 0.2-0.4 -13.95 -> -14.43, 0.4-0.6 -4.79 -> -4.82, 0.6-0.8 -1.52 -> -1.51, 0.8-1.0 +0.77 -> +0.91; no band changed sign and no CI changed its zero-crossing verdict. REOPEN IF steps_failed goes non-zero for build-ml-dataset or ml-prepare, or /ml's evidenceAgeHours exceeds 36 h while the chain reports OK.",
+      "note": "build-ml-dataset.py had NO scheduled producer: markets.csv/decisions.* sat at 2026-10-19 while ml-market-candidates.py (nightly, line 85) read markets.csv for BOTH its labelled universe and its y_yes labels, so /ml's band economics priced 41-day-old labels under a green freshness badge (dashboard.json evidenceAgeHours 992.4). The nightly rebuild had been byte-identical since 2026-11-10 - the signature of a frozen label universe, not a healthy rebuild. COUPLING, measured: a nightly whole-file rewrite of the set is 66.6 MB/day of new blobs (markets 6.7 + decisions.csv 38.8 + decisions.parquet 11.3 + market-candidates 9.9) against a 40 MB/day budget already at 59.1 MB/day, so those four are now gitignored and untracked (they stay on disk; every consumer opens the path; all four are derived read-only from prisma/dev.db, which is not in git either). report.json / prep-baseline.json / dashboard.json stay TRACKED - they date the data. ml-prepare was added too, or decisions.csv would be current while decisions.parquet stayed 41 days old (ml-train.py/ml-ev.py/ml-online.py read the parquet). The cron prompt also said 'the 5 steps' and named five of ten - fixed. Untracking does NOT shrink .git (blobs stay in history) and cannot green the growth alarm (its 2048 MiB ceiling arm is already fired). Revert: git revert efd7406d.",
       "tags": [
         "ml",
         "instrument",
         "data",
-        "needs-approval"
+        "applied",
+        "verified"
       ]
     },
     {
