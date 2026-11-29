@@ -270,15 +270,20 @@ if (QUIET) {
   // file re-committed in full every night. An alarm that says "over budget" without
   // naming the file cannot be acted on.
   if (verdict.level !== "ok") {
-    const top = contributors
+    // 2026-11-29 (card git-backup-data-rotation): this line ranked contributors by RAW bytes
+    // while the budget, the ceiling and the median all measure DISK bytes, so the nightly
+    // Discord alarm pointed at data/jev-shadow.jsonl (582 MB raw, 4.9 MB actually paid) and
+    // never at data/kalshi-lip-programs.jsonl.gz (the #1 disk contributor at 81.3 MB, 19.6%).
+    // A reader acting on the old line rotates the three cheapest files in the list.
+    const top = diskContributors
       .slice(0, 3)
-      .filter((c) => c.bytes > 0)
-      .map((c) => c.path + " " + mb(c.bytes) + "/" + completeDates.length + "d (" + (c.share * 100).toFixed(0) + "%)")
+      .filter((c) => c.disk > 0)
+      .map((c) => c.path + " " + mb(c.disk) + " disk/" + completeDates.length + "d (" + (c.diskShare * 100).toFixed(0) + "%)")
       .join(", ");
     console.log(
       "⚠️ repo growth " + verdict.level.toUpperCase() + ": " + verdict.reasons.join("; ") +
       " | .git " + mib(gitBytes) + ", median " + mb(summary.median) + "/day" +
-      " | top contributors: " + (top || "none attributed")
+      " | top contributors by DISK (what .git paid): " + (top || "none attributed")
     );
   }
 } else {
