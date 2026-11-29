@@ -50,8 +50,12 @@ table begins 2026-07-14 — 138 days ago.
 | 2026-10 | 117,305 | 4,193 |
 | 2026-11 | 34,935 | 8,731 |
 
-73% of the table is one September mass (a bulk historical load, not live collection — live
-collection is ~1,200 rows/day, **0.62 MB/day**). And within that mass:
+73% of the table is one September mass, and it is **not** a backfill — nothing in the repo writes this
+table except `scripts/monitor-trades.ts` (and the whale-signal webhook), so those 11.57M rows were
+collected **live at a far denser polling cadence than today's ~1,200 snapshots/day**. The pathological
+end of that regime is visible in a single market-day: `ucl-liv-atm-2026-09-09-liv` holds **133,229
+snapshots on 2026-09-09** — one every 0.65 s for a full day. The density is partly a polling artefact,
+which is the strongest argument for the downsample lever below. And within that mass:
 
 - 113,578 market-days hold 15,935,477 rows — **140 rows per market-day on average**.
 - **61,774 of those market-days hold 31+ rows = 15,394,880 rows, 96.6% of the table.**
