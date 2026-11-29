@@ -211,3 +211,28 @@ data/kalshi-macro-quotes.jsonl
 data/cache/gamma-condition-id-map.json
 data/cache/gamma-market-clarifications.json
 data/fill-gap-cache/
+
+# ML dataset labels + the parquet twins (2026-11-29, card ml-dataset-nightly-refresh).
+# build-ml-dataset.py is now a nightly step in scripts/ml-daily.sh. It was NOT in the chain, so
+# these artifacts sat at 2026-10-19 while market-candidates.parquet was rebuilt nightly FROM them —
+# the /ml page's band economics were computed on 41-day-old labels (dashboard.json's own
+# evidenceAgeHours read 992.4 on 2026-11-29 with a GREEN freshness badge).
+# Refreshing them means a WHOLE-FILE rewrite every night, and each rewrite is a full new blob:
+#   markets.csv 6.7 MB (label universe, read by ml-market-candidates.py:85)
+#   decisions.csv 38.8 MB + decisions.parquet 11.3 MB (the entry book, CSV -> arrow via ml-prepare.py)
+#   market-candidates.parquet 9.9 MB (rebuilt nightly, changes every night once the labels do)
+# = 66.6 MB/day of new objects, against a 40 MB/day growth budget already running at 59.1 MB/day
+# (git-backup-data-rotation, gate c). That is the exact churn the rotation card is trying to stop,
+# so the whole set stays DISK-ONLY. Nothing here is captured data or un-recoverable: every file is
+# derived read-only from prisma/dev.db, and the DB itself is not in git either (*.db above) — a
+# committed copy was never an off-host backup of it. Rebuild the set with either
+#   python3 scripts/build-ml-dataset.py && .venv-ml/bin/python scripts/ml-prepare.py \
+#     && .venv-ml/bin/python scripts/ml-market-candidates.py
+# or `./scripts/ml-daily.sh` (which now runs all three in that order).
+# STILL TRACKED on purpose, because they are the small read artifacts that DATE the data:
+# report.json (built_at, label mix, coverage), prep-baseline.json, dashboard.json, the frozen
+# study outputs (predictions_test*.parquet, train-report*.json, model-market.pkl).
+data/ml/markets.csv
+data/ml/decisions.csv
+data/ml/decisions.parquet
+data/ml/market-candidates.parquet
