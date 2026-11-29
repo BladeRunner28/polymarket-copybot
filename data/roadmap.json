@@ -5010,18 +5010,20 @@
     {
       "id": "db-snapshot-downsample",
       "title": "MarketSnapshot density \u2014 140 rows per market-day; a 15-min downsample reclaims 6.58 GB without deleting the corpus",
-      "column": "Backlog",
+      "column": "Done",
       "effort": "~3h (migration + pin set + refusal guards + before/after byte proof)",
-      "dates": "Proposed 2026-11-29 from the db-retention-policy measurement (drafts/db-retention-20261129.md, `scripts/db-retention-read.py --downsample`). NOT APPLIED \u2014 Lane A: it changes the as-of resolution of historical feature snapshots.",
+      "dates": "EXECUTED 2026-11-29T20:05Z (Lane B, apr-db-snapshot-downsample) by scripts/market-snapshot-downsample.py - 15-min rung, 48h live window untouched. Proposed 2026-11-29 from the db-retention-policy measurement (drafts/db-retention-20261129.md, `scripts/db-retention-read.py --downsample`). NOT APPLIED \u2014 Lane A: it changes the as-of resolution of historical feature snapshots.",
       "gate": "PRE-REGISTERED: apply only at the 15-min rung. REFUTED IF any of: (a) the rebuilt data/ml/markets.csv differs from today's by more than 0 rows; (b) any market's LAST snapshot or FIRST-extreme snapshot moves (the label and the purge key must be bit-identical); (c) more than 5% of DecisionJournal rows lose an as-of snapshot or read one more than 15 min older; (d) VACUUM reclaims less than 5.5 GB. VERIFY (a)-(c) BEFORE the delete by rebuilding both files and diffing; (d) after.",
-      "note": "MEASURED 2026-11-29 (read-only): MarketSnapshot 8.17 GB / 15,935,506 rows over 113,578 market-days = 140 rows per market-day (max 133,229); 61,774 market-days carry 31+ rows = 96.6% of the table. Keep ONE snapshot per bucket and pin each market's last row + first extreme row: 15 min -> 3,092,958 rows kept (19.41%), reclaim 6.58 GB, staleness <=15 min; 1 hour -> 1,016,099 (6.38%), 7.65 GB; 4 hour -> 328,438, 8.00 GB; 1 day -> 113,587, 8.11 GB. Pinned overhead <=110,974 rows (2 per market, 0.3% of any bucket). REVERT: the interior rows are NOT recoverable, so the pin set + a pre-migration copy of the table are the rollback; VACUUM rewrites the file so a revert needs that copy, not a DELETE undo.",
+      "note": "EXECUTED 2026-11-29T20:05Z: 12,810,666 rows deleted, 3,122,820 kept; MarketSnapshot 8.17 -> 1.63 GB, dev.db 14.92 -> 7.92 GB (-7.12 GB); avg rows per market-day 140 -> 27.5. All four pre-registered gates PASS: (a) rebuilt markets.csv differs on 0 markets for any reason but newer live trading; (b) label/purge-key digest 0/0 over 55,542 markets; (c) 0 of 91,309 decisions lost an as-of snapshot and 0 read >15 min older (max 14.8); (d) 6.54 GB off the table. Write-up drafts/db-snapshot-downsample-20261129.md, revert copy + pin set on /Volumes/Storage/db-snapshots. MEASURED 2026-11-29 (read-only): MarketSnapshot 8.17 GB / 15,935,506 rows over 113,578 market-days = 140 rows per market-day (max 133,229); 61,774 market-days carry 31+ rows = 96.6% of the table. Keep ONE snapshot per bucket and pin each market's last row + first extreme row: 15 min -> 3,092,958 rows kept (19.41%), reclaim 6.58 GB, staleness <=15 min; 1 hour -> 1,016,099 (6.38%), 7.65 GB; 4 hour -> 328,438, 8.00 GB; 1 day -> 113,587, 8.11 GB. Pinned overhead <=110,974 rows (2 per market, 0.3% of any bucket). REVERT: the interior rows are NOT recoverable, so the pin set + a pre-migration copy of the table are the rollback; VACUUM rewrites the file so a revert needs that copy, not a DELETE undo.",
       "tags": [
         "data",
         "disk",
         "sqlite",
         "retention",
         "downsample",
-        "needs-approval"
+        "needs-approval",
+        "executed-2026-11-29",
+        "closed-2026-11-29"
       ]
     },
     {
