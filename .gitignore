@@ -176,7 +176,15 @@ data/cache/kalshi-pair-settlement/
 
 # Over GitHub's 100 MB hard limit — the nightly backup cannot carry them
 # (it logged "backup INCOMPLETE" every night with these tracked). Untracked
-# 2026-11-24; they stay on disk and are backed up out-of-band instead.
+# 2026-11-24; they stay on disk only.
+# CORRECTED 2026-11-29 (card git-backup-data-rotation): the wording here used to say
+# "backed up out-of-band instead". MEASURED that day — there is no such job: `tmutil
+# destinationinfo` reports no destination, no rsync/rclone/restic/tar job exists in
+# scripts/, ~/.hermes/scripts/ or crontab, and no copy of any of the three exists under
+# /Volumes/Storage. So these three are SINGLE-COPY on this disk (1,119,313,381 bytes =
+# 1.04 GiB at the read, 2026-11-29T15:0xZ), and the tape is append-only, so the exposure
+# grows. Where they should live (LFS / external store / accept the risk) is the parked
+# card git-backup-large-artifact-policy — the user's call, not a repair.
 data/wallet-sells.jsonl
 data/c200-printthrough.jsonl
 data/kalshi-macro-quotes.jsonl

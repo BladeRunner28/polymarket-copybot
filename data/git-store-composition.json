@@ -1,0 +1,216 @@
+{
+  "generatedAt": "2026-11-29T15:08:08.126Z",
+  "basis": {
+    "level": "blob",
+    "bytes": "size-in-pack",
+    "packs": [
+      "pack-aa95d5bc432f18709438254c03fd5f412e92c640.idx"
+    ],
+    "clock": "2026-11-29T15:08:08.126Z"
+  },
+  "store": {
+    "objectBytesInPack": 2187562465,
+    "looseBytes": 449371151,
+    "packFileBytes": 2187562497,
+    "ceilingBytes": 2147483648,
+    "overBy": 489449968
+  },
+  "unreachable": {
+    "count": 0,
+    "byType": {}
+  },
+  "composition": {
+    "blobObjects": 15588,
+    "paths": 10608,
+    "totalBlobBytes": 2182923521,
+    "headBytes": 1435951064,
+    "supersededBytes": 159490723,
+    "deletedBytes": 587481734,
+    "deletedPaths": 7311,
+    "headBlobNotInPack": 135
+  },
+  "mechanisms": [
+    {
+      "mechanism": "gc --prune=now (unreachable objects)",
+      "returnsBytes": 0,
+      "measured": true,
+      "note": "0 unreachable objects: gc's prune half returns exactly nothing"
+    },
+    {
+      "mechanism": "repack delta re-compression of reachable objects",
+      "returnsBytes": 0,
+      "measured": false,
+      "note": "not measured — a repack writes to the live store; already one pack, so the expected gain is small but unproven"
+    },
+    {
+      "mechanism": "history rewrite of data/ only",
+      "returnsBytes": 645008179,
+      "measured": true,
+      "note": "upper bound: every superseded version + every deleted path under that prefix; rewrites every sha, so it is a decision, not a repair"
+    }
+  ],
+  "topReclaim": [
+    {
+      "path": "data/kalshi-lip-programs.jsonl.gz",
+      "blobClass": "tape-kalshi",
+      "versions": 7,
+      "inPackBytes": 85425793,
+      "headBytes": 0,
+      "reclaimableBytes": 85425793,
+      "status": "superseded",
+      "headBlobNotInPack": true
+    },
+    {
+      "path": "data/archive-analysis/asset-labels-smoke.parquet",
+      "blobClass": "dataset",
+      "versions": 1,
+      "inPackBytes": 41071741,
+      "headBytes": 0,
+      "reclaimableBytes": 41071741,
+      "status": "deleted",
+      "headBlobNotInPack": false
+    },
+    {
+      "path": "data/archive-analysis/cells/cells-validate-2026_04-unsharded-shard-all.parquet",
+      "blobClass": "dataset",
+      "versions": 1,
+      "inPackBytes": 33845136,
+      "headBytes": 0,
+      "reclaimableBytes": 33845136,
+      "status": "deleted",
+      "headBlobNotInPack": false
+    },
+    {
+      "path": "data/archive-analysis/cells/cells-2026_01-2026_04-n20-shard-4.parquet",
+      "blobClass": "dataset",
+      "versions": 1,
+      "inPackBytes": 18163965,
+      "headBytes": 0,
+      "reclaimableBytes": 18163965,
+      "status": "deleted",
+      "headBlobNotInPack": false
+    },
+    {
+      "path": "data/archive-analysis/cells/cells-2026_01-2026_04-n20-shard-17.parquet",
+      "blobClass": "dataset",
+      "versions": 1,
+      "inPackBytes": 18144908,
+      "headBytes": 0,
+      "reclaimableBytes": 18144908,
+      "status": "deleted",
+      "headBlobNotInPack": false
+    },
+    {
+      "path": "data/archive-analysis/cells/cells-2026_01-2026_04-n20-shard-6.parquet",
+      "blobClass": "dataset",
+      "versions": 1,
+      "inPackBytes": 18128728,
+      "headBytes": 0,
+      "reclaimableBytes": 18128728,
+      "status": "deleted",
+      "headBlobNotInPack": false
+    },
+    {
+      "path": "data/archive-analysis/cells/cells-2026_01-2026_04-n20-shard-3.parquet",
+      "blobClass": "dataset",
+      "versions": 1,
+      "inPackBytes": 18093897,
+      "headBytes": 0,
+      "reclaimableBytes": 18093897,
+      "status": "deleted",
+      "headBlobNotInPack": false
+    },
+    {
+      "path": "data/archive-analysis/cells/cells-2026_01-2026_04-n20-shard-13.parquet",
+      "blobClass": "dataset",
+      "versions": 1,
+      "inPackBytes": 18073501,
+      "headBytes": 0,
+      "reclaimableBytes": 18073501,
+      "status": "deleted",
+      "headBlobNotInPack": false
+    },
+    {
+      "path": "data/archive-analysis/cells/cells-2026_01-2026_04-n20-shard-7.parquet",
+      "blobClass": "dataset",
+      "versions": 1,
+      "inPackBytes": 18062589,
+      "headBytes": 0,
+      "reclaimableBytes": 18062589,
+      "status": "deleted",
+      "headBlobNotInPack": false
+    },
+    {
+      "path": "data/archive-analysis/cells/cells-2026_01-2026_04-n20-shard-2.parquet",
+      "blobClass": "dataset",
+      "versions": 1,
+      "inPackBytes": 17964651,
+      "headBytes": 0,
+      "reclaimableBytes": 17964651,
+      "status": "deleted",
+      "headBlobNotInPack": false
+    },
+    {
+      "path": "data/archive-analysis/cells/cells-2026_01-2026_04-n20-shard-12.parquet",
+      "blobClass": "dataset",
+      "versions": 1,
+      "inPackBytes": 17783579,
+      "headBytes": 0,
+      "reclaimableBytes": 17783579,
+      "status": "deleted",
+      "headBlobNotInPack": false
+    },
+    {
+      "path": "data/archive-analysis/cells/cells-2026_01-2026_04-n20-shard-10.parquet",
+      "blobClass": "dataset",
+      "versions": 1,
+      "inPackBytes": 17750907,
+      "headBytes": 0,
+      "reclaimableBytes": 17750907,
+      "status": "deleted",
+      "headBlobNotInPack": false
+    }
+  ],
+  "byClass": [
+    {
+      "cls": "dataset",
+      "bytes": 472430631,
+      "paths": 67
+    },
+    {
+      "cls": "tape-kalshi",
+      "bytes": 127639807,
+      "paths": 184
+    },
+    {
+      "cls": "other",
+      "bytes": 99148706,
+      "paths": 7270
+    },
+    {
+      "cls": "tape-other",
+      "bytes": 23252615,
+      "paths": 82
+    },
+    {
+      "cls": "tape-shadow",
+      "bytes": 17352408,
+      "paths": 9
+    },
+    {
+      "cls": "code",
+      "bytes": 3920003,
+      "paths": 393
+    },
+    {
+      "cls": "cache",
+      "bytes": 1635462,
+      "paths": 105
+    },
+    {
+      "cls": "orderbook",
+      "bytes": 1592825,
+      "paths": 1
+    }
+  ]
+}
