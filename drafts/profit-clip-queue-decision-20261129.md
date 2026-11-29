@@ -19,7 +19,7 @@ actually held a position**, and only one of them survives:
 | **ONE rule** | `mainPathShortTtrSkipClipUsd = 60` — skip a C-200 Kelly-path copy when the clip is ≥ $60 **and** the market resolves **2–24h** out | only variant whose post-rule carried book is materially positive; reversible in one field |
 | **CLOSE** | `profit-band-clip-rebalance` (the band cap — approved-but-unapplied, level-corrected to $10) and `profit-c200-clip-cap-25` (lane-wide $25) | at its own current level the band cap reaches +2.41% post-rule vs the block's +12.80%; the lane-wide arm is dominated by it on all three fill bases |
 | **CLOSE** | `profit-residual-cheap-longdated-clip` ($40/$20 residual ≥168h cap) | its scope already reads **positive** on the carried book; it is a cap on a winning cell |
-| **AMEND** | `profit-lambda-owned-population` (λ̂ refit) | refit population is wrong in a measurably worse way than the card says: 24% of the fit rows are intents that never traded, booked as losses; and the card must not be read as "skip the cheap band" (see §7) |
+| **AMEND** | `profit-lambda-owned-population` (λ̂ refit) | refit population is wrong in a measurably worse way than the card says: 24% of the fit rows are intents that never traded, booked as losses; and the card must not be read as "skip the cheap band" (see §9.3) |
 
 This is the card's own pre-registered `decision_rule` and its bar is met, with room: the rule required
 **post-rule carried book ≥ 0% and ≥ 10 carried legs touched**. It now reads **+12.80% / 13 legs**
@@ -54,7 +54,7 @@ What the block buys is the removal of a −$953.06 tail, not an improvement in e
 
 Both reads agree on the shape and the ranking; the newer one is *stronger*, so the decision does not
 depend on averaging the two. Instrument for this read: **`scripts/profit-clip-queue-read.py`**
-(own SQL, `mode=ro&immutable=1`, output reproduced verbatim in §9).
+(own SQL, `mode=ro&immutable=1`, output reproduced verbatim in §12).
 
 ---
 
@@ -176,7 +176,7 @@ other; the agreement is the point.
    **identical** 13-leg set (n 13→13, −$953.06→−$953.06).
 7. **This does not fix the cheap band.** After the block, 22 cheap legs at $15–60 remain (+57.5% —
    keep them). The λ̂ refit's remaining scope is that whole band, and its implied action must not be
-   "skip the band" (§7).
+   "skip the band" (§9.3).
 
 ---
 
