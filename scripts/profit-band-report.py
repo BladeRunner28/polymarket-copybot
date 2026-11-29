@@ -1703,7 +1703,10 @@ def v4_tenor_scope(filled):
     ]
     bp, bn = _pnl(filled), sum(l["ntl"] for l in filled)
     print(f"  base carried book: n={len(filled)} ntl=${bn:,.0f} pnl=${bp:+.2f} ROI={_roi(filled):+.2f}%")
-    print(f"  {'variant':32} {'hit':>4} {'blk$':>9} {'delta$':>9} {'delta CI $':>20} "
+    # Lane B fix 2026-11-29: this column is the TOUCHED LEGS' PnL, not their notional -- the old
+    # `blk$` header read as "blocked dollars", so a reader pricing the block's size off it would
+    # double-count: the column already IS the delta, and the notional it removed is not printed.
+    print(f"  {'variant':32} {'hit':>4} {'blkPnL$':>9} {'delta$':>9} {'delta CI $':>20} "
           f"{'post ROI':>8} {'wallet CI':>18}")
     for lab, pred, cap in variants:
         g = [l for l in filled if pred(l)]
