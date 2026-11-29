@@ -23,6 +23,7 @@ import { execFileSync } from "child_process";
 import * as fs from "fs";
 import { join } from "path";
 import {
+  attributeByPath,
   budgetVerdict,
   churnBytes,
   classTotals,
@@ -178,6 +179,16 @@ const verdict = budgetVerdict({
   alarmDaysToCeiling: ALARM_DAYS,
 });
 const contributors = topContributors(writes.map((w) => ({ path: w.path, bytes: sizeOf.get(w.sha)?.raw ?? 0 })), 10);
+// Same population, ranked by what the pack actually paid. The budget and the ceiling
+// are disk bytes; the raw ranking above cannot answer "which path do I rotate".
+const diskContributors = attributeByPath(
+  writes.map((w) => ({
+    path: w.path,
+    raw: sizeOf.get(w.sha)?.raw ?? 0,
+    disk: sizeOf.get(w.sha)?.disk ?? 0,
+  })),
+  10,
+);
 
 const lines: string[] = [];
 lines.push("repo growth budget — " + REPO.split("/").pop() + " (kalshi-tape-repo-size-policy)");
@@ -202,6 +213,14 @@ lines.push("  top contributors in the window (raw bytes, class):");
 for (const c of contributors) {
   const cls: PathClass = classifyTrackedPath(c.path);
   lines.push("    " + (c.share * 100).toFixed(1).padStart(5) + "%  " + mb(c.bytes).padStart(7) + "  " + cls.padEnd(12) + " " + c.path);
+}
+lines.push("  top contributors by what .git PAID (disk bytes — the budget's own unit):");
+for (const c of diskContributors) {
+  const cls: PathClass = classifyTrackedPath(c.path);
+  lines.push(
+    "    " + (c.diskShare * 100).toFixed(1).padStart(5) + "%  disk " + mb(c.disk).padStart(6) +
+    "  raw " + mb(c.raw).padStart(7) + "  " + cls.padEnd(12) + " " + c.path
+  );
 }
 const classLine = (Object.keys(headClasses) as PathClass[])
   .sort((a, b) => headClasses[b].bytes - headClasses[a].bytes)
@@ -228,6 +247,18 @@ const report = {
   policy: { ceilingBytes: CEILING, dailyBudgetBytes: BUDGET, alarmDaysToCeiling: ALARM_DAYS },
   verdict: { level: verdict.level, reasons: verdict.reasons, daysAtMedian: verdict.daysAtMedian, daysAtMax: verdict.daysAtMax, overBudget: verdict.overBudget },
   topContributors: contributors,
+  topContributorsDisk: diskContributors,
+  // FULL by-path disk attribution (not truncated): the rotation decision has to see
+  // the tail as well, because the top-10-by-raw and top-10-by-disk lists disagree and
+  // the budget is paid in disk bytes.
+  byPathDisk: attributeByPath(
+    writes.map((w) => ({
+      path: w.path,
+      raw: sizeOf.get(w.sha)?.raw ?? 0,
+      disk: sizeOf.get(w.sha)?.disk ?? 0,
+    })),
+    Number.MAX_SAFE_INTEGER,
+  ),
 };
 fs.writeFileSync(OUT, JSON.stringify(report, null, 2));
 

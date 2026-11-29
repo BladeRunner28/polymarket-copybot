@@ -87,6 +87,22 @@ data/kalshi-tape/state.json
 # lane's read needs the quote AT a horizon, so thinning them to settlement-only rows
 # would delete the study. Settled + news files were already tracked.
 
+# LIP program feed — a KEYLESS, CURSOR-PAGED CACHE, not captured tape. Excluded
+# 2026-11-29 (card git-backup-data-rotation, gate c). Why the exclusion is safe was
+# MEASURED, not assumed: the feed keeps its full history rather than a rolling window —
+# the oldest program start_date in the newest nightly snapshot and in the snapshot 8
+# nights earlier are BOTH 2026-03-12T19:00Z, so nothing ages out of it. One
+# `python3 scripts/lip-ledger.py --fetch` re-materialises the whole 237,679-row feed.
+# Why it had to go: the file is a gzip snapshot REWRITTEN WHOLE every night, and git
+# cannot delta a re-compressed .gz, so each night cost its full 12.2 MB. It was the #1
+# DISK contributor in the growth budget (81.3 MB of the 414.0 MB added over 2026-11-22..28,
+# 19.6%, more than every shadow tape combined) while costing almost nothing in raw bytes.
+# Probe: 8 nightly versions cost 93.03 MiB packed as .gz vs 13.54 MiB as plain jsonl
+# (86% cheaper), but the plain file is 101 MB, over the backup's own 95 MB guard — so the
+# repair is to stop committing the cache, not to re-encode it.
+# The READ artefacts (data/lip-ledger.json, drafts/lip-ledger-*.md) stay tracked.
+data/kalshi-lip-programs.jsonl.gz
+
 # Frozen analysis artefacts: 50 files, ~530 MB, last written 2026-10-10.
 # Kept ON DISK (nothing reads them from git); removed from the index so no
 # future clone/backup carries them. Already in history — see the backup-scope

@@ -175,6 +175,41 @@ export function topContributors(
     .map(([path, bytes]) => ({ path, bytes, share: total > 0 ? bytes / total : 0 }));
 }
 
+/**
+ * Largest contributors ranked by what the OBJECT STORE actually paid for them.
+ *
+ * WHY THIS EXISTS (2026-11-29, card git-backup-data-rotation): `topContributors`
+ * ranks by RAW bytes, but the daily budget and the .git ceiling are measured in
+ * DISK bytes (loose zlib / delta-packed). For append-only tapes the two orderings
+ * disagree, because a re-committed file deltas against its own previous version and
+ * can cost a small fraction of its size in the pack. Ranking the alarm by raw
+ * therefore blames the file that is biggest on disk under data/ rather than the file
+ * the object store actually pays for each night, and any rotation chosen off that
+ * ranking can miss. Both views are printed; neither replaces the other.
+ */
+export function attributeByPath(
+  rows: { path: string; raw: number; disk: number }[],
+  k = 10,
+): { path: string; raw: number; disk: number; rawShare: number; diskShare: number }[] {
+  const byPath = new Map<string, { raw: number; disk: number }>();
+  for (const r of rows) {
+    const cur = byPath.get(r.path) ?? { raw: 0, disk: 0 };
+    byPath.set(r.path, { raw: cur.raw + r.raw, disk: cur.disk + r.disk });
+  }
+  const rawTotal = [...byPath.values()].reduce((a, b) => a + b.raw, 0);
+  const diskTotal = [...byPath.values()].reduce((a, b) => a + b.disk, 0);
+  return [...byPath.entries()]
+    .sort((a, b) => b[1].disk - a[1].disk)
+    .slice(0, k)
+    .map(([path, v]) => ({
+      path,
+      raw: v.raw,
+      disk: v.disk,
+      rawShare: rawTotal > 0 ? v.raw / rawTotal : 0,
+      diskShare: diskTotal > 0 ? v.disk / diskTotal : 0,
+    }));
+}
+
 export type VerdictLevel = "ok" | "warn" | "alarm";
 
 export type Verdict = {

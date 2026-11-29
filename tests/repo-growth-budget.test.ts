@@ -8,6 +8,7 @@
 
 import { describe, it, expect } from "vitest";
 import {
+  attributeByPath,
   budgetVerdict,
   churnBytes,
   classTotals,
@@ -128,6 +129,40 @@ describe("topContributors", () => {
 
   it("returns nothing for an empty window", () => {
     expect(topContributors([], 5)).toEqual([]);
+  });
+});
+
+describe("attributeByPath", () => {
+  it("ranks by DISK bytes, not raw — the order the rotation decision needs", () => {
+    // A big raw tape that deltas cheaply must not outrank a smaller one the pack paid for.
+    const rows = attributeByPath([
+      { path: "data/jev-shadow.jsonl", raw: 83 * MB, disk: 5 * MB },
+      { path: "data/kalshi-lip-programs.jsonl.gz", raw: 12 * MB, disk: 12 * MB },
+      { path: "data/jev-shadow.jsonl", raw: 83 * MB, disk: 5 * MB },
+    ]);
+    expect(rows[0].path).toBe("data/kalshi-lip-programs.jsonl.gz");
+    expect(rows[0].disk).toBe(12 * MB);
+    expect(rows[1].path).toBe("data/jev-shadow.jsonl");
+    expect(rows[1].raw).toBe(166 * MB);
+    expect(rows[1].disk).toBe(10 * MB);
+  });
+
+  it("states a share of the DISK total and a share of the RAW total separately", () => {
+    const rows = attributeByPath([
+      { path: "a", raw: 90, disk: 10 },
+      { path: "b", raw: 10, disk: 30 },
+    ]);
+    expect(rows[0]).toEqual({ path: "b", raw: 10, disk: 30, rawShare: 0.1, diskShare: 0.75 });
+    expect(rows[1]).toEqual({ path: "a", raw: 90, disk: 10, rawShare: 0.9, diskShare: 0.25 });
+  });
+
+  it("returns nothing for an empty window and honours k", () => {
+    expect(attributeByPath([], 5)).toEqual([]);
+    expect(attributeByPath([
+      { path: "a", raw: 1, disk: 3 },
+      { path: "b", raw: 1, disk: 2 },
+      { path: "c", raw: 1, disk: 1 },
+    ], 2).map((r) => r.path)).toEqual(["a", "b"]);
   });
 });
 
