@@ -113,7 +113,11 @@ raise the budget to match what the override actually costs. Stated as one line, 
 - `npx vitest run tests/repo-growth-budget.test.ts` → 21 passed (3 new arms for `attributeByPath`,
   including the one that would have caught the raw-vs-disk misranking).
 - `npx tsx scripts/repo-growth-budget.ts --days 7` writes `data/repo-growth-budget-read.json`
-  (now carries `topContributorsDisk` + full `byPathDisk`); cron path (`--quiet`) unchanged.
+  (now carries `topContributorsDisk` + full `byPathDisk`); the cron/Discord `--quiet` line now names
+  contributors **by disk** — before this pass it read `top contributors: jev-shadow 582 MB/7d (24%),
+  drift-shadow 202 MB (9%), lowconf-shadow 174 MB (7%)`, i.e. the three cheapest files in the list,
+  and never named the #1. Its verdict, thresholds and exit code are unchanged (still `rc 1`, still
+  ALARM — the ceiling is 311.6 MB over and the historical median is 59.1 MB/day).
 - `git fsck --connectivity-only` clean after gc; `git log -1` unchanged; working tree's 95
   uncommitted sibling changes untouched.
 - **ROLLBACK:** `mv data/kalshi-lip-programs.jsonl.gz "$TMPDIR"/ && git revert 334220f9` — restores
