@@ -162,7 +162,8 @@ already rejected as dominated).
 
 **A — DO NOT BUILD this field. Close it as refuted-by-order and ship the ≥$60 block instead (recommended).**
 The block is already the operator's 2026-11-27 choice; today it reads +$38.06/day with a
-CI that excludes zero on all three fill bases, both halves negative (−23.4% / −44.4%), a kept book that
+CI that excludes zero on all three fill bases, both halves negative (−24.7% / −42.1%; the parent
+instrument's split reads −23.4% / −44.4%), a kept book that
 survives ex-top-3, and a delta carried entirely by reachable legs. This cap would subtract $4.50/day
 from it. Cost of this option: **0h** (nothing to build), and the queue keeps exactly one clip card.
 
@@ -252,7 +253,7 @@ code with the first):
 | block ≥$60 | 37 legs / $3,700 / −$1,244.7 / −33.6% / CI [+678,+1858] | 37 / $3,700 / −$1,244.7 / −33.6% / CI [+677,+1829] |
 | marginal tenor given cheap $10 | −$19.1 (−$0.59/day) | −$19.17 (−$0.59/day) |
 
-Only difference: bootstrap seeds, which move the CI bounds by ≤$16 and no verdict.
+Only difference: bootstrap seeds, which move the CI bounds by ≤$30 and no verdict.
 
 **Structural checks (all run today):** active RuleSet row = v73 (2026-11-13); `json_extract` for both
 clip fields returns NULL; `grep -rn c200BandClipCaps src/` = 0 readers;
