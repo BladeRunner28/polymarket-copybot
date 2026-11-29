@@ -29,7 +29,7 @@ export default async function Overview() {
 
   const [
     openTrades, 
-    resolvedTrades, 
+    settledTrades, 
     tracked, 
     today, 
     latestReport, 
@@ -43,8 +43,25 @@ export default async function Overview() {
     openTradesC200,
     settledLaneRows
   ] = await Promise.all([
-      prisma.paperTrade.findMany({ where: { status: "open" } }),
-      prisma.paperTrade.findMany({ where: { status: "resolved" } }),
+      // isDemo: false — the 18 seeded demo legs are all status='open' on STANDARD, so this read
+      // put them on the "Open Positions" card (370 vs 352 real) while the EOD's open read already
+      // filters them ("24 seeded demo decisions … none of them are signals we acted on", line ~788).
+      // 2026-11-29 self-audit, Lane B.
+      prisma.paperTrade.findMany({ where: { status: "open", isDemo: false } }),
+      // SETTLED, not "resolved" (2026-11-29 self-audit, Lane B). This read was `status: "resolved"`
+      // ONLY, so every early exit was missing from the three PnL cards below — the same defect
+      // report.ts fixed in v52 (2026-09-08) with the note "resolved-only filter overstated C-200
+      // EOD net worth and understated STANDARD" — while this page's own win-rate cards, its
+      // Today's-PnL read (line ~85) and /capital all use closed+resolved. Measured live 2026-11-29
+      // 06:55 on the served page: "Total PnL (C-200)" +$3,815.28 vs settled +$5,417.96 and
+      // "Total Capital" $5,715.28 vs /capital's booked $7,317.96 — a $1,602.69 gap on the front
+      // page, and STANDARD +$7,091.40 vs +$8,658.26 ($1,566.86 of closed winners missing).
+      prisma.paperTrade.findMany({
+        where: { status: { in: ["closed", "resolved"] } },
+        // Explicit select: this now reads 13,256 settled rows instead of 4,194 resolved-only ones,
+        // and the page only needs these four fields (cards: realized; chart: bot/clock/pnl).
+        select: { botId: true, realizedPnl: true, closedAt: true, resolvedAt: true },
+      }),
       prisma.walletProfile.count({ where: { status: "track" } }),
       // 2026-11-26 (self-audit, Lane B): "copy candidates today" was counted from UTC MIDNIGHT
       // and over both populations. UTC midnight is 18:00 CST here, so every evening the card
@@ -110,14 +127,14 @@ export default async function Overview() {
 
   const stdOpen = openTrades.filter(t => t.botId === "STANDARD");
   const cmpOpen = openTrades.filter(t => t.botId === "BANKROLL_200");
-  const stdResolved = resolvedTrades.filter(t => t.botId === "STANDARD");
-  const cmpResolved = resolvedTrades.filter(t => t.botId === "BANKROLL_200");
+  const stdSettled = settledTrades.filter(t => t.botId === "STANDARD");
+  const cmpSettled = settledTrades.filter(t => t.botId === "BANKROLL_200");
 
-  const stdRealizedPnl = stdResolved.reduce((a, t) => a + (t.realizedPnl ?? 0), 0);
+  const stdRealizedPnl = stdSettled.reduce((a, t) => a + (t.realizedPnl ?? 0), 0);
   const stdUnrealizedPnl = stdOpen.reduce((a, t) => a + t.unrealizedPnl, 0);
   const stdTotalPnl = stdRealizedPnl + stdUnrealizedPnl;
 
-  const cmpRealizedPnl = cmpResolved.reduce((a, t) => a + (t.realizedPnl ?? 0), 0);
+  const cmpRealizedPnl = cmpSettled.reduce((a, t) => a + (t.realizedPnl ?? 0), 0);
   const cmpUnrealizedPnl = cmpOpen.reduce((a, t) => a + t.unrealizedPnl, 0);
   const cmpTotalPnl = cmpRealizedPnl + cmpUnrealizedPnl;
   // Win rate and companions from ONE population (settled, isDemo=0, level=leg) — the same rows
@@ -370,16 +387,50 @@ export default async function Overview() {
     ? `${String(yesterdayLastBooking.getHours()).padStart(2, "0")}:${String(yesterdayLastBooking.getMinutes()).padStart(2, "0")}`
     : "—";
 
-  // Cumulative PnL over time from database-aggregated snapshots
-  const standardSeries = snapshots
-    .filter((s) => s.botId === "STANDARD")
-    .map((s) => ({ x: s.hour ? s.hour.slice(5, 13) : "", y: Math.round((s.total_pnl ?? 0) * 100) / 100 }))
-    .filter((p) => p.x !== "");
-
-  const compoundingSeries = snapshots
-    .filter((s) => s.botId === "BANKROLL_200")
-    .map((s) => ({ x: s.hour ? s.hour.slice(5, 13) : "", y: Math.round((s.total_pnl ?? 0) * 100) / 100 }))
-    .filter((p) => p.x !== "");
+  // REALIZED PnL over time — cumulative, level = leg, clock = closedAt ?? resolvedAt (UTC hour).
+  //
+  // 2026-11-29 self-audit (Lane B): this chart was called "Paper PnL Over Time" and was built
+  // straight from `hourlyPnlSeries()`, i.e. `SUM(PnlSnapshot.pnl)` per hour. That aggregate is
+  // the summed MARK of whatever happened to be OPEN in that hour — a level of inventory, not a
+  // flow, and nothing to do with realized PnL. Measured on the served page before the fix: both
+  // lines ended at the open marks (-$265.04 / +$0.01) while lifetime realized was +$8,923.30 /
+  // +$5,417.96, and the chart's +$9,733.67 "peak" (2026-07-19 23:00, 3,111 snapshots) was one
+  // hour's open-book mark. Any reader comparing the chart to the cards above concluded the book
+  // had given everything back. The series below is accumulated from the SAME settled rows the
+  // cards sum, so each lane's last point equals its card's realized figure by construction.
+  const hourKeyUtc = (ms: number) => {
+    const d = new Date(ms);
+    return `${d.toISOString().slice(0, 10)} ${String(d.getUTCHours()).padStart(2, "0")}:00:00`;
+  };
+  const realizedByHour = new Map<string, Map<string, number>>();
+  for (const t of settledTrades) {
+    const at = t.closedAt ?? t.resolvedAt;
+    if (!at) continue;
+    const k = hourKeyUtc(new Date(at).getTime());
+    const lane = realizedByHour.get(k) ?? new Map<string, number>();
+    lane.set(t.botId, (lane.get(t.botId) ?? 0) + (t.realizedPnl ?? 0));
+    realizedByHour.set(k, lane);
+  }
+  // The axis carries every hour the rollup holds (so the range matches the old chart) PLUS any
+  // hour that settled a leg but holds no snapshot — otherwise a settlement could fall between
+  // points and the line would end short of the card.
+  const chartHours = [...new Set([...snapshots.map((s) => s.hour), ...realizedByHour.keys()])]
+    .filter((h) => Boolean(h))
+    .sort();
+  let stdCum = 0;
+  let cmpCum = 0;
+  const standardSeries: { x: string; y: number }[] = [];
+  const compoundingSeries: { x: string; y: number }[] = [];
+  for (const h of chartHours) {
+    const e = realizedByHour.get(h);
+    if (e) {
+      stdCum += e.get("STANDARD") ?? 0;
+      cmpCum += e.get("BANKROLL_200") ?? 0;
+    }
+    const x = h.slice(5, 13);
+    standardSeries.push({ x, y: Math.round(stdCum * 100) / 100 });
+    compoundingSeries.push({ x, y: Math.round(cmpCum * 100) / 100 });
+  }
 
   const chartData = [
     { name: "STANDARD ($0.25 - $20)", points: standardSeries.length ? standardSeries : [{ x: "Now", y: 0 }], strokeColor: "#34d399" }, // green
@@ -815,8 +866,16 @@ export default async function Overview() {
       {/* Venue shadow — same trades at Kalshi's own prices, forward-only (2026-09-13, approved) */}
       <KalshiVenueShadowCard />
 
-      <Card title="Paper PnL Over Time">
+      <Card title="Paper PnL over time — realized, cumulative">
         <LineChart series={chartData} formatY={(v) => `$${v.toFixed(0)}`} />
+        <p className="text-[11px] text-dim mt-1">
+          Σ realized PnL of every finished leg, cumulated by <span className="font-mono">UTC</span> hour at the close
+          clock (<span className="font-mono">closedAt</span> for early exits,{" "}
+          <span className="font-mono">resolvedAt</span> for natural settlement), level = leg, both bots. Each line&apos;s
+          last point is therefore its own realized figure on the cards above ({`$${stdRealizedPnl.toFixed(2)}`} /{" "}
+          {`$${cmpRealizedPnl.toFixed(2)}`}). It deliberately does NOT include open marks — that is a different
+          quantity and moves with inventory, not with results.
+        </p>
       </Card>
 
       {/* Capital — daily deposits (2026-09-20, user request). Same loader as
@@ -853,9 +912,9 @@ export default async function Overview() {
         <p className="text-[11px] text-dim mt-1">
           Deposits are booked PnL + capital injections (injection ledger:{" "}
           <span className="font-mono">data/capital-ledger.json</span>). The <span className="font-mono">Total Capital</span>{" "}
-          stat above uses a <strong>resolved-only</strong> realized basis — it excludes every early exit (
-          <span className="font-mono">{cmpResolved.length}</span> trades — the {capitalUsd(cmpRealizedPnl - capitalState.realized)}{" "}
-          gap) — so it reads high against the booked basis used here. Flagged for the approval queue, not silently changed.
+          stat above is principal + every finished trade (early exits included, booked at{" "}
+          <span className="font-mono">closedAt ?? resolvedAt</span>) + the open mark — the same basis as the
+          booked/live figures on this card and on /capital, so the two cannot disagree.
         </p>
       </Card>
 
