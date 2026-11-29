@@ -197,6 +197,59 @@ def main() -> int:
     check("a failed fetch is void, never no_results", sorted(set(r["state"] for r in rows_)),
           ["void"])
 
+    # --- 2026-11-28 (Lane B, same card): the AUDIT's OWN printed basis -------------------------
+    # Three defects, each with an arm the pre-fix script had no code path to fail:
+    #   (a) the `window:` line printed the FILE's first run beside a verdict computed over the last
+    #       14 runs (it named a 2026-11-09 start for a window that began 2026-11-17);
+    #   (b) a manual re-run counted as a collection day, so "14 runs" could mean 12 days;
+    #   (c) clause 2 ("did the sheet carry no line about it?") was ASSERTED in the verdict, never read.
+    au = _audit_module()
+    # The fixture mirrors the LIVE file's shape as read 2026-11-28T20:0xZ: 23 runs, of which three
+    # are manual re-runs (2026-11-16T14:30 and two on 2026-11-23), so a 14-run count spans 12 days.
+    order = (["2026-11-%02dT13:00:00Z" % d for d in range(9, 17)]
+             + ["2026-11-16T14:30:00Z"]
+             + ["2026-11-%02dT13:00:00Z" % d for d in range(17, 24)]
+             + ["2026-11-23T14:30:00Z", "2026-11-23T15:04:00Z"]
+             + ["2026-11-%02dT13:00:00Z" % d for d in range(24, 29)])
+    check("the fixture is the live file's shape: 23 runs, 3 of them manual", len(order), 23)
+    counted = au.counted_runs(order, 14)
+    check("counted window is the last 14 runs", len(counted), 14)
+    check("...starting at the 10th run, NOT the file's first", counted[0], "2026-11-17T13:00:00Z")
+    check("...while the file span still starts where it did", order[0], "2026-11-09T13:00:00Z")
+    check("a manual re-run is a run, not a day", len({r[:10] for r in counted}), 12)
+    check("span_line names the run it actually starts at",
+          au.span_line("counted window", counted).strip().endswith("2026-11-28T13:00:00Z"), True)
+
+    grouped = {"2026-11-28T13:00:00Z": [
+        {"block": "db.open", "state": "ok", "n": 5},
+        {"block": "reddit.a", "state": "void", "n": 25}]}
+    sheet_ok = ("## Input health\n"
+                "- run 2026-11-28T13:00:00Z: 2 blocks \u2014 ok=1, void=1\n"
+                "- not ok: void=1 (reddit.a n=25)\n")
+    parsed = au.parse_sheet(sheet_ok)
+    check("the sheet's audit line is READ, not assumed", parsed["blocks"], 2)
+    check("a sheet that names its dead block passes clause 2",
+          au.clause2(parsed, grouped, counted)["state"], "named")
+    # MUTATION: same sheet, the block id deleted from the not-ok line. The pre-fix audit had no path
+    # that could notice — it printed ALREADY PROMOTED either way.
+    sheet_blind = sheet_ok.replace("(reddit.a n=25)", "(1 feed)")
+    blind = au.clause2(au.parse_sheet(sheet_blind), grouped, counted)
+    check("a sheet that does NOT name it FAILS clause 2", blind["state"], "unnamed")
+    check("...and the unnamed block id is printed", blind["unnamed"], ["reddit.a"])
+    check("a missing sheet is NOT DETERMINABLE, never a silent pass",
+          au.clause2(None, grouped, counted)["state"], "no_sheet")
+    check("a sheet whose block count disagrees with the sidecar is visible",
+          au.parse_sheet(sheet_ok.replace("2 blocks", "3 blocks"))["blocks"] != 2, True)
+    # End to end: the printed NEXT STEP must track the measurement, and flip with it.
+    ok_out = _audit_run(au, name_blocks=True)
+    blind_out = _audit_run(au, name_blocks=False)
+    check("verdict says ALREADY PROMOTED when the sheet named every block",
+          "ALREADY PROMOTED" in ok_out, True)
+    check("...and PROMOTE (naming the block) when it did not",
+          "PROMOTE" in blind_out and "reddit.a" in blind_out.split("Next step (card):")[-1], True)
+    check("the counted-window line is printed once, both ways",
+          ok_out.count("counted window:") == 1 and blind_out.count("counted window:") == 1, True)
+
     print("\n%d assertion(s), %d passed" % (len(RESULTS), sum(RESULTS)))
     return 0 if all(RESULTS) else 1
 
@@ -215,6 +268,50 @@ def _missing_block():
     r.mark("db.open", "ok")
     return r.sheet_block("x.jsonl")
 
+
+def _audit_module():
+    spec = importlib.util.spec_from_file_location("factsheet_status_audit",
+                                                  HERE / "factsheet-status-audit.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _audit_run(mod, name_blocks):
+    """Run the audit's main() over a 14-run fixture and return everything it printed.
+
+    Every run carries one ok block; the LAST run also carries a void block WITH rows (the shape the
+    gate exists to catch). `name_blocks` decides whether the sheet names it — the only difference
+    between the two invocations, so the verdict flip can only come from the clause-2 read.
+    """
+    import contextlib
+    import io
+    run_ids = ["2026-11-%02dT13:00:00Z" % d for d in range(9, 23)]
+    with tempfile.TemporaryDirectory() as td:
+        path = Path(td) / "factsheet-status.jsonl"
+        lines = []
+        for i, rid in enumerate(run_ids):
+            hot = i == len(run_ids) - 1
+            lines.append({"v": 1, "ts": rid, "run": rid, "block": "db.open",
+                          "state": "ok", "note": "", "n": 5})
+            lines.append({"v": 1, "ts": rid, "run": rid, "block": "reddit.a",
+                          "state": "void" if hot else "ok",
+                          "note": 'STALE cache (24.0h old) after HTTP 404' if hot else "",
+                          "n": 25})
+        path.write_text("".join(json.dumps(r) + "\n" for r in lines), encoding="utf-8")
+        sheet = Path(td) / "factsheet-latest.md"
+        named = "void=1 (reddit.a n=25)" if name_blocks else "void=1 (1 feed)"
+        sheet.write_text("## Input health\n- run %s: 2 blocks \u2014 ok=1, void=1\n- not ok: %s\n"
+                         % (run_ids[-1], named), encoding="utf-8")
+        argv = sys.argv
+        sys.argv = ["factsheet-status-audit.py", "--path", str(path), "--sheet", str(sheet)]
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                mod.main()
+        finally:
+            sys.argv = argv
+        return buf.getvalue()
 
 if __name__ == "__main__":
     sys.exit(main())
