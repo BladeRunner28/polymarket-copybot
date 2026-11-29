@@ -84,7 +84,7 @@ Projection once the excluded path stops being paid — **subtract 11.6 MB/night 
 | observed | 60.6 | 61.1 | 55.4 | 56.8 | 59.1 | 49.3 | 71.1 |
 | projected | 48.9 | 49.5 | 43.7 | 45.2 | 47.5 | 37.6 | 59.5 |
 
-**Projected median 47.5 MB/day** (p90 59.5). That is 43.2 MB of the two Kalshi tapes + 4.3 MB of
+**Projected median 47.5 MB/day** (p90 59.5). That is 43.0 MB of the two Kalshi tapes + 4.4 MB of
 everything else. The card's 47.5 reproduces exactly.
 
 ## 2. What the residual actually is (measured, not assumed)
@@ -126,8 +126,9 @@ Re-arm points of that pair, so it is a tripwire and not a mute button:
 Cost: zero capture risk, `.git` grows 47.5 MB/day ≈ 16.9 GiB/year. The nightly push is incremental
 so its cost does not scale with repo size; the cost that does scale is a fresh clone / first fetch.
 Honest limit of this option: because ALARM needs median > budget and silence needs budget ≥ 1.33 ×
-median, **a single budget arm can only alarm on a new defect worth ≥ 33 % of the floor**; the
-sub-funding defects below ~16 MB/day land as WARN. Fixing that is a separate, separable change (§4).
+median, **a single budget arm can only alarm on a new defect of +22.5 MB/day at the recommended
+70 (+47 %), or +16.5 MB/day (+35 %) at the tightest silent budget of 64** — a LIP-sized re-commit
+defect (+11.6 MB/day) lands as WARN, never ALARM. Fixing that is a separate, separable change (§4).
 
 Ceiling choice is the part that deserves the operator's judgement, not mine:
 
@@ -148,7 +149,7 @@ Ceiling choice is the part that deserves the operator's judgement, not mine:
 | both of the above | ~20 MB/day → 27.5 | half the tape and half the queue resolution | **No** |
 
 Every row of this table converts *red and capturing* into **red and not capturing**. `.git` would
-grow at 27.5 instead of 47.5 MB/day (4.3 GiB/year less), which is the only thing (b) buys.
+grow at 27.5 instead of 47.5 MB/day (7.1 GiB/year less), which is the only thing (b) buys.
 
 ### (c) Leave it — priced
 
@@ -187,9 +188,9 @@ Explicit overridable flags — each is one line, each carries the number that ch
    *(the measured minimum that can be silent: 63.4 → tightest tripwire, WARN threshold 48, tripped
    by a +0.5 MB/day drift — expected to flap)*.
 3. **Separable, recommended but not bundled**: add a **residual arm** — the same budget test applied
-   to growth *outside* the two accepted tape classes (projected residual: 4.3 MB/day), e.g. an
+   to growth *outside* the two accepted tape classes (projected residual: 4.4 MB/day), e.g. an
    ALARM at 8 MB/day. That is the arm that catches a sub-LIP re-commit defect, which no single total
-   budget can (see the 33 % limit in §3a). ~15 lines in `src/lib/repo-growth-budget.ts` + tests;
+   budget can (see the ALARM limit in §3a). ~15 lines in `src/lib/repo-growth-budget.ts` + tests;
    `classifyTrackedPath()` already returns `tape-kalshi`, so the split exists. Say the word and I
    price it as its own card — it is a second published threshold and needs its own yes.
 
