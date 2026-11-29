@@ -221,7 +221,10 @@ so the shadow is part of the proposal, not an extra:
 
 ## 8. Apply instructions (the operator's step, after he reads this)
 
-Not run. Not written. Two changes, both inert until the field is set:
+Not run. This task wrote no apply script: `scripts/apply-mainpath-short-ttr-block.ts` already exists
+(written, never run, `--yes`-gated, from the sibling task `t_c9876841`) and sets exactly this field to
+this value, so use it rather than adding a second. The two code changes below are the other half and are
+inert until the field is set (`0` = off).
 
 ```ts
 // src/lib/rules.ts — Rules interface (L357, next to kellyMaxSizeUsd)
