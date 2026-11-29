@@ -196,7 +196,7 @@ wrote a row, so nothing collides at the row level).
 > *Override:* if you want one field with two semantics instead, say so and the spec changes to a
 > single field read as cap when > 0 and block when sentinel — **do not** do it silently.
 
-### 6.2 Code (2 files + 1 helper). Anchors verified at HEAD `b738df67`.
+### 6.2 Code (2 files + 1 helper). Anchors verified against the tree at commit `43d6f644` (2026-11-29); re-check the two line numbers before applying — a sibling commit in this repo moves them.
 
 ```ts
 // src/lib/rules.ts -- interface Rules, beside kellyMaxSizeUsd (~L357)
