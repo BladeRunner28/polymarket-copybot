@@ -1,68 +1,62 @@
 {
-  "generatedAt": "2026-11-27T04:30:29.774Z",
+  "generatedAt": "2026-11-28T04:30:29.710Z",
   "card": "kalshi-tape-repo-size-policy",
   "basis": {
     "window": {
-      "start": "2026-11-19",
-      "end": "2026-11-25",
+      "start": "2026-11-20",
+      "end": "2026-11-26",
       "days": 7,
-      "partialDayExcluded": "2026-11-26"
+      "partialDayExcluded": "2026-11-27"
     },
     "level": "blob",
     "clock": "commit dates (UTC) at HEAD when the script ran",
     "bytes": "on-disk object size of every blob newly added by that day diffs (loose zlib / delta-packed)"
   },
   "objectStore": {
-    "gitBytes": 2466961616,
+    "gitBytes": 2553173464,
     "packBytes": 2188174336,
-    "looseBytes": 279236608,
-    "looseCount": 544
+    "looseBytes": 365830144,
+    "looseCount": 717
   },
   "head": {
-    "trackedBytes": 3337992664,
-    "files": 3441,
+    "trackedBytes": 3424603195,
+    "files": 3484,
     "classes": {
       "code": {
-        "files": 1397,
-        "bytes": 29810098
+        "files": 1403,
+        "bytes": 30330986
       },
       "other": {
-        "files": 578,
-        "bytes": 221440336
+        "files": 584,
+        "bytes": 228546962
       },
       "tape-shadow": {
         "files": 9,
-        "bytes": 156331749
+        "bytes": 157966171
       },
       "tape-other": {
-        "files": 107,
-        "bytes": 81292275
+        "files": 109,
+        "bytes": 83640118
       },
       "cache": {
         "files": 19,
-        "bytes": 2923575
+        "bytes": 2925698
       },
       "tape-kalshi": {
-        "files": 1293,
-        "bytes": 2754430217
+        "files": 1322,
+        "bytes": 2829081755
       },
       "orderbook": {
         "files": 2,
-        "bytes": 19366274
+        "bytes": 19417758
       },
       "dataset": {
         "files": 36,
-        "bytes": 72398140
+        "bytes": 72693747
       }
     }
   },
   "daily": [
-    {
-      "date": "2026-11-19",
-      "raw": 315159205,
-      "disk": 55982523,
-      "churn": 1016
-    },
     {
       "date": "2026-11-20",
       "raw": 321788760,
@@ -98,32 +92,38 @@
       "raw": 352744663,
       "disk": 90943914,
       "churn": 1215079
+    },
+    {
+      "date": "2026-11-26",
+      "raw": 360965312,
+      "disk": 94455589,
+      "churn": 1231531
     }
   ],
   "summary": {
     "n": 7,
     "idleDays": 0,
-    "mean": 71325698.85714285,
-    "median": 63549043,
-    "trimmedMean": 70731328.2,
-    "p90": 92809111,
-    "max": 92809111,
-    "exTop1Mean": 67745130.16666667
+    "mean": 76821851.14285715,
+    "median": 83268385,
+    "trimmedMean": 78096645.8,
+    "p90": 94455589,
+    "max": 94455589,
+    "exTop1Mean": 73882894.83333333
   },
   "summaryRaw": {
     "n": 7,
     "idleDays": 0,
-    "mean": 343605344.5714286,
-    "median": 350409538,
-    "trimmedMean": 345808202.2,
+    "mean": 350149074.14285713,
+    "median": 352744663,
+    "trimmedMean": 353643512.6,
     "p90": 361037196,
     "max": 361037196,
-    "exTop1Mean": 340700036
+    "exTop1Mean": 348334387.1666667
   },
   "churn": {
-    "bytes": 3088250,
-    "rawTotal": 2405237412,
-    "share": 0.0012839688858124248
+    "bytes": 4318765,
+    "rawTotal": 2451043519,
+    "share": 0.0017620107380884084
   },
   "policy": {
     "ceilingBytes": 2147483648,
@@ -133,8 +133,8 @@
   "verdict": {
     "level": "alarm",
     "reasons": [
-      "the 2048.0 MB ceiling is ALREADY EXCEEDED by 304.7 MB (object store 2352.7 MB, ceiling 2048.0 MB), and the median day adds another 60.6 MB on top of it",
-      "median 60.6 MB/day is over the 40.0 MB/day budget"
+      "the 2048.0 MB ceiling is ALREADY EXCEEDED by 386.9 MB (object store 2434.9 MB, ceiling 2048.0 MB), and the median day adds another 79.4 MB on top of it",
+      "median 79.4 MB/day is over the 40.0 MB/day budget"
     ],
     "daysAtMedian": 0,
     "daysAtMax": 0,
@@ -143,53 +143,53 @@
   "topContributors": [
     {
       "path": "data/jev-shadow.jsonl",
-      "bytes": 588153427,
-      "share": 0.24332113793438406
+      "bytes": 595339406,
+      "share": 0.24144067214496262
     },
     {
       "path": "data/drift-shadow.jsonl",
-      "bytes": 207120762,
-      "share": 0.08568658650300907
+      "bytes": 208691609,
+      "share": 0.08463515406533283
     },
     {
       "path": "data/lowconf-shadow.jsonl",
-      "bytes": 177994682,
-      "share": 0.07363702493653723
+      "bytes": 179488925,
+      "share": 0.07279196750261277
     },
     {
       "path": "data/weather-nowcast-samples.jsonl",
-      "bytes": 149829428,
-      "share": 0.061984960460015934
+      "bytes": 153462840,
+      "share": 0.06223705480512885
     },
     {
       "path": "data/weather-nowcast-samples-dfw.jsonl",
-      "bytes": 100394098,
-      "share": 0.041533390856627744
+      "bytes": 104127245,
+      "share": 0.04222893994254296
     },
     {
       "path": "data/kalshi-lip-programs.jsonl.gz",
-      "bytes": 85768884,
-      "share": 0.03548288847128011
+      "bytes": 85703508,
+      "share": 0.03475716938633352
     },
     {
       "path": "data/kalshi-1c-queue/snaps-2026-11-23.jsonl.gz",
       "bytes": 72560486,
-      "share": 0.030018527840001762
+      "share": 0.02942699968193463
     },
     {
       "path": "data/kalshi-1c-queue/snaps-2026-11-21.jsonl.gz",
       "bytes": 70509190,
-      "share": 0.029169899482081388
+      "share": 0.02859509391521259
     },
     {
       "path": "data/kalshi-1c-queue/snaps-2026-11-22.jsonl.gz",
       "bytes": 70127771,
-      "share": 0.029012105102503974
+      "share": 0.028440408942572194
     },
     {
       "path": "data/kalshi-1c-queue/snaps-2026-11-24.jsonl.gz",
       "bytes": 69290994,
-      "share": 0.028665927519426964
+      "share": 0.028101052939459838
     }
   ]
 }
