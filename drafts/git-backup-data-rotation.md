@@ -116,7 +116,20 @@ raise the budget to match what the override actually costs. Stated as one line, 
   (now carries `topContributorsDisk` + full `byPathDisk`); cron path (`--quiet`) unchanged.
 - `git fsck --connectivity-only` clean after gc; `git log -1` unchanged; working tree's 95
   uncommitted sibling changes untouched.
-- **ROLLBACK:** `git revert <commit>` — restores the index entry for the LIP cache, drops the
-  `.gitignore` rule, and reverts the additive instrument. The gc is not revertible and needs none:
-  it moved no bytes out of the repo, only repacked them.
+- **ROLLBACK:** `mv data/kalshi-lip-programs.jsonl.gz "$TMPDIR"/ && git revert 334220f9` — restores
+  the index entry, drops the `.gitignore` rule and reverts the additive instrument. The `mv` is
+  only needed because the worktree copy has since been rewritten by the nightly `--fetch` and
+  differs from the committed blob (`git revert` refuses with "already exists in working
+  directory"); the next fetch repopulates it, so nothing is lost either way — verified in a
+  throwaway repo. The gc needs no revert: it moved no byte out of the repo, only repacked them.
+  Revert of the roadmap commit `ec8253e6` is covered by `e8dd7ef8` (see §8).
 - 3-consecutive-night bar on the budget: **unmet, pending** (needs the next three 22:30 runs).
+
+## 8. A sibling's uncommitted edit rode into one commit, and was put back
+
+`git add data/roadmap.json` staged a concurrent session's unstaged closure edit on
+`profit-band-clip-rebalance` (column `Scheduled` -> `Done` plus two tags). Commit `ec8253e6` carried
+it; commit `e8dd7ef8` restores that one line, built from HEAD's blob rather than the worktree, so the
+fix carries nothing else. The sibling's edit is still uncommitted in the worktree and will land on
+its own. Lesson for the next card: build roadmap commits from the HEAD blob + your own hunks, never
+`git add <path>` in this tree.
