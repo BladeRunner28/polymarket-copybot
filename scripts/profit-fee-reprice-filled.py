@@ -100,10 +100,11 @@ SELECT * FROM dedup WHERE rn=1
 QUESTION = {"will", "highest", "lowest", "elon"}
 ESPORTS = {"cs2", "dota2", "lol", "lec", "val"}
 SPORTS = {"ufc", "atp", "swe", "fif", "cbb", "mlb", "col", "ucl", "ere", "unl", "bel1",
-          "nfl", "nba", "wnba", "cfb", "epl", "efl", "sea", "fifwc", "uel", "arg", "es2",
-          "itf", "wta", "nhl", "mls", "bun", "por", "lal", "den", "bra", "mex", "jpn",
-          "kor", "aus", "ind", "pak", "rsa", "nz", "eng", "sco", "wal", "ire", "fra",
-          "ger", "esp", "ita", "ned", "bel", "sui", "aut", "pol", "tur", "gre"}
+          "clf", "us", "bun", "itsb", "por", "lal", "nhl", "wta", "crichundred", "den",
+          "mls", "itf", "fl1", "mex", "bra", "elc", "sea", "fifwc", "uel", "arg", "nfl",
+          "efl", "wnba", "cfb", "epl", "nba", "es2", "jpn", "kor", "aus", "ind", "pak",
+          "rsa", "nz", "eng", "sco", "wal", "ire", "fra", "ger", "esp", "ita", "ned",
+          "bel", "sui", "aut", "pol", "tur", "gre"}  # union, kept in lockstep with profit-path-research.py
 
 OLD = {"question": 0.04, "sports": 0.05, "esports": 0.05, "other": 0.05}
 NEW = {"question": 0.01, "sports": 0.05, "esports": 0.05, "other": 0.05}

@@ -75,10 +75,15 @@ def clip(size):
 
 QUESTION = {"will", "highest", "lowest", "elon"}
 ESPORTS = {"cs2", "dota2", "lol", "lec", "val"}
+# Canonical sports token set = UNION of the two sets the instruments carried until 2026-11-29, when
+# they disagreed by 11 tokens: every NBA/CBB/European-league leg read "other" here and "sports" in
+# scripts/profit-fee-reprice-filled.py (and vice versa for clf/us/itsb/fl1/crichundred/elc).
 SPORTS = {"ufc", "atp", "swe", "fif", "cbb", "mlb", "col", "ucl", "ere", "unl", "bel1",
           "clf", "us", "bun", "itsb", "por", "lal", "nhl", "wta", "crichundred", "den",
           "mls", "itf", "fl1", "mex", "bra", "elc", "sea", "fifwc", "uel", "arg", "nfl",
-          "efl", "wnba", "cfb", "epl"}
+          "efl", "wnba", "cfb", "epl", "nba", "es2", "jpn", "kor", "aus", "ind", "pak",
+          "rsa", "nz", "eng", "sco", "wal", "ire", "fra", "ger", "esp", "ita", "ned",
+          "bel", "sui", "aut", "pol", "tur", "gre"}
 
 
 def vertical(row):
