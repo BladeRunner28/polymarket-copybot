@@ -231,10 +231,12 @@ def main():
     t_pnl = total_out["realizedPnl"]
     out_lines = [
         f"  ALL:  N={t_n:>5}  win%={t_wr*100:5.1f}  excess={t_ex:+.4f}  (z={t_z:+.2f})  PnL=${t_pnl:+.2f}"
+        f"  [basis OUTCOME: did the token win]"
     ]
     lines.append(
         f"  ALL:  N={total['n']:>5}  win%={total['winRate']*100:5.1f}  "
         f"excess={total['excessReturn']:+.4f}  (z={total['z']:+.2f})  PnL=${total['realizedPnl']:+.2f}"
+        f"  [basis EXIT: realizedPnl>0]"
     )
     for lo, hi in BANDS:
         b = by_band.get((lo, hi), [])
@@ -254,13 +256,14 @@ def main():
         out_lines.append(
             f"  entry {lo:.2f}-{hi:.2f}: N={o_n:>5}  win%={o_wr*100:5.1f}  excess={o_ex:+.4f}  "
             f"(z={o_z:+.2f}, p={o_p:.4f})  PnL=${o_pnl:+.2f}" + (" **" if s_out["significant"] else "")
+            + "  [basis OUTCOME: did the token win]"
         )
         bands_out.append(s)
         flag = " **" if s["significant"] else ""
         lines.append(
             f"  entry {lo:.2f}–{hi:.2f}: N={s['n']:>5}  win%={s['winRate']*100:5.1f}  "
             f"excess={s['excessReturn']:+.4f}  (z={s['z']:+.2f}, p={s['p']:.4f})  "
-            f"PnL=${s['realizedPnl']:+.2f}{flag}"
+            f"PnL=${s['realizedPnl']:+.2f}{flag}  [basis EXIT: realizedPnl>0]"
         )
 
     hours_out = []
@@ -280,6 +283,7 @@ def main():
         hlines.append(
             f"  {h:02d}:00 ET  N={s['n']:>4}  win%={s['winRate']*100:5.1f}  "
             f"excess={s['excessReturn']:+.4f}  (z={s['z']:+.2f})  PnL=${s['realizedPnl']:+.2f}{flag}"
+            f"  [basis EXIT: realizedPnl>0]"
         )
 
     out = {

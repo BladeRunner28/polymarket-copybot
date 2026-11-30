@@ -267,11 +267,25 @@ def string_lines(lines):
     return out
 
 
+# 2026-11-30 (Lane B, self-audit): a metric statement that BUILDS a line printed later.
+# scripts/analyze-calibration.py renders every win% into `out_lines` / `lines` / `hlines` and
+# prints the buffer with "\n".join(...) -- so classify() saw no print and scored the hand-listed
+# file 0 arms (measured: 5 rendered win% lines unmeasured). Only STRING-line shapes count: a dict
+# or a row of numbers appended to a buffer is data, not a printed metric.
+SHAPE = re.compile(r"(?:=\s*\[\s*|\.\s*(?:append|extend)\(\s*)f?[\"']")
+BUILD = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=|\s*([A-Za-z_][A-Za-z0-9_]*)\s*\.\s*(?:append|extend)\(")
+
+
 def classify(lines, skip=None, join=False):
     """Arms in one file: (line, text, named?) for every printed probability metric."""
     metric, last, banner = [], -1000, None
     seq = logical_py(lines, skip) if join else [(i, l, i, None) for i, l in enumerate(lines, 1)
                                                 if i not in (skip or set())]
+    printed = set()
+    if join:
+        for (_i, _s, _e, _n) in seq:
+            if _n and "print" in _n:
+                printed |= set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", _s))
     for i, l, _end, names in seq:
         s = l.strip()
         if not s or s[0] in ("#", "*"):
@@ -279,9 +293,13 @@ def classify(lines, skip=None, join=False):
         # A joined .py statement emits only when `print` is a real NAME token: a triple-quoted
         # string that happens to CONTAIN the text of a print call is not one (2026-11-27).
         emits = ("print" in names) if names is not None else bool(EMIT.search(s))
+        if not emits and join and names is not None and SHAPE.search(s):
+            b = BUILD.search(s)
+            built = (b.group(1) or b.group(2)) if b else None
+            emits = bool(built and built in printed)
         if emits:
             d = DECL.search(s)
-            if d:
+            if d and ("print" in names if names is not None else True):
                 banner = d.group(1).upper()
                 last = i
         if emits and TOKEN_RE.search(s):
@@ -371,6 +389,53 @@ def derive(lines):
     return fams
 
 
+COLS = re.compile(r"\s{2,}")
+FIELDS = re.compile(r"\{[^}]*\}|%[-+ 0-9.]*[dfs]")
+
+
+def table_header_rows(lines, skip, join=True):
+    """Printed COLUMN HEADERS that name a metric while the rows below carry the values.
+
+    2026-11-30 (Lane B, self-audit): this census joins one print STATEMENT, never its neighbours,
+    so a report that prints `## S4  hit rate, three-way ... booked basis` on one line and its
+    `band n win% loss% ...` rows on the next scored ZERO arms -- and a zero-arm file still read as
+    clean. Measured on this tree: 19 of 80 population files scored 0 arms, so the headline
+    "PASS" covered 61. A file whose ONLY metric is a two-line table is now a FAILURE
+    (TABLE-NOT-MEASURED) instead of an unmeasured file with a green tick; a file that merely
+    MENTIONS a metric in prose stays zero-arm but is DISCLOSED by name in the run output.
+    """
+    out = []
+    # Only REAL emitted statements count. A fixture that WRITES the text of a print call
+    # (`fh.write('print("  win% ...")')`) is not a table header -- matching the raw physical line
+    # flagged this census's own self-test source on the first run (2026-11-30).
+    if join:
+        seq = logical_py(lines, skip)
+        stmts = [(i, s, names) for (i, s, _end, names) in seq if names and "print" in names]
+    else:
+        stmts = [(i, l, None) for i, l in enumerate(lines, 1)
+                 if i not in (skip or set()) and EMIT.search(l)]
+    for k, (i, l, _names) in enumerate(stmts):
+        s = l.strip()
+        if not s or s[0] in ("#", "*"):
+            continue
+        if not (METRIC.search(s) or HITARM.search(s)):
+            continue
+        if VALUE.search(s) or RENDERS.search(s):
+            continue
+        if NOT_ARM.search(s) or NOT_ARM2.search(s) or BREAKEVEN_ARITH.search(s):
+            continue
+        if len(COLS.findall(s)) < 3:   # a column layout, not a sentence
+            continue
+        for (j, t, _n2) in stmts[k + 1:k + 4]:
+            t = t.strip()
+            if METRIC.search(t) or HITARM.search(t):
+                break
+            if len(FIELDS.findall(t)) >= 2:
+                out.append(i)
+                break
+    return out
+
+
 def discover(root, extra=None, dirs=None, exts=None):
     """Every file in scope that prints a metric, whether or not it is in CENSUS."""
     out = {}
@@ -425,6 +490,12 @@ def audit(root):
                 if d:
                     banner = d.group(1).upper()
         fams = derive(lines)
+        # 2026-11-30 (Lane B): a file measured ZERO times is not a clean file. If the only place
+        # it prints its metric is a column header whose values land on the rows below, name it.
+        if not metric:
+            tbl = table_header_rows(lines, skip, join=py)
+            if tbl:
+                failures.append((rel, "TABLE-NOT-MEASURED:L%d" % tbl[0]))
         total += len(metric)
         named += len(metric) - len(unnamed)
         unnamed_n += len(unnamed)
@@ -560,6 +631,23 @@ def self_test():
         a2, f2, t2, b2, e2 = audit(td)
         arm("the census is deterministic across two consecutive runs",
             t1 == t2 and f1 == f2 and b1 == b2)
+    with tempfile.TemporaryDirectory() as td:
+        os.makedirs(os.path.join(td, "scripts"))
+        # 2026-11-30 (Lane B): the zero-arm class. A metric printed as a COLUMN HEADER with its
+        # values on the rows below scored no arm and passed; it must now FAIL as unmeasured.
+        with open(os.path.join(td, "scripts", "zz-table.py"), "w") as fh:
+            fh.write('print("      band      n    win%   loss%")\n')
+            fh.write('print(f"      {b:9s} {len(s):4d} {w:5.1f}")\n')
+        _r8, fails8, t8, _b8, _e8 = audit(td)
+        arm("a metric printed only as a two-line COLUMN HEADER is not clean",
+            t8[0] == 0 and any("TABLE-NOT-MEASURED" in f[1] for f in fails8 if "zz-table" in f[0]))
+        with open(os.path.join(td, "scripts", "zz-table.py"), "w") as fh:
+            fh.write('print("  this report explains its win rate rather than printing one")\n')
+            fh.write('print(f"  {x:,} legs processed")\n')
+        _r9, fails9, t9, _b9, e9 = audit(td)
+        arm("...while a PROSE mention stays zero-arm, disclosed and not failed",
+            t9[0] == 0 and not any("zz-table" in f[0] for f in fails9)
+            and any(e[0] == "scripts/zz-table.py" for e in e9))
     print("SELF-TEST " + ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 
@@ -585,6 +673,17 @@ def main(argv):
     print("ARM LINES %d | NAMED %d | UNNAMED %d" % (total, named, unnamed_n))
     print("POPULATION %d files = %d hand-listed + %d found by discovery (all of them GATED now)"
           % (len(rows), hand, len(rows) - hand))
+    # 2026-11-30 (Lane B, self-audit): the denominator. A file that scores 0 arms was measured
+    # ZERO times, so neither PASS nor FAIL said anything about it -- and 19 of 80 files sat in
+    # that state while the run printed a bare PASS. They are named here, with the count of metric
+    # word-lines that were dispositioned, so a zero-arm file can no longer be read as a clean one.
+    zero = [(r[0], r[2]) for r in rows if r[2] == 0]
+    if zero:
+        print("ZERO-ARM FILES %d of %d -- measured ZERO times; PASS says NOTHING about them:"
+              % (len(zero), len(rows)))
+        for rel, _a in zero:
+            n = sum(1 for e in explained if e[0] == rel)
+            print("  %-58s %2d metric word-line(s), 0 arms" % (rel, n))
     # 2026-11-27 (Lane B): every line that carries a metric WORD and is not an arm now names the
     # rule that excluded it. The list is printed in full, so removing a file from BLIND can never be
     # a silent edit: either a basis token appeared, or one of these named rules applies.

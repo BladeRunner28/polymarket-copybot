@@ -50,11 +50,20 @@ MANIFEST = [
     ],
     [
         "src/lib/rule-updater.ts",
-        re.compile(r"win rate \$\{"),
+        # 2026-11-30 (Lane B): the pattern was `win rate \$\{`, i.e. the rate rendered INLINE.
+        # commit b18286ec moved the rate behind gateBasisText(compareGateBasis(...)), whose own
+        # return (src/lib/gate-winrate-basis.ts L237) begins `win rate EXIT basis <pct>` — so the
+        # file no longer contains the literal `win rate ${` and this entry went RED with "only 0
+        # win-rate site(s), expected >= 2 ... the pattern died". The rate did not go anywhere; the
+        # pattern did. Sites are now the two evidence lines that interpolate ${basisEvidence},
+        # each of which must still carry payoffCompanionText on the SAME line.
+        re.compile(r"\$\{basisEvidence\}"),
         re.compile(r"payoffCompanionText\("),
         2,
         None,
-        "rule-change evidence: the number that justifies a threshold move (Rules page + EOD line)",
+        "rule-change evidence: the number that justifies a threshold move (Rules page + EOD line); "
+        "the rate is rendered by gateBasisText() (EXIT + OUTCOME bases named) and must ride with "
+        "payoffCompanionText on the same line",
     ],
     [
         "scripts/research-collect.py",
@@ -126,14 +135,18 @@ def load(paths):
 CLEAN = {
     "src/lib/report.ts": ["winRateLine(p, 1),", "  const basis = payoffCompanionText(p, localDate);"],
     "src/app/page.tsx": ['<Stat label="Win Rate" value={`x`} sub={`${payoffCompanionText(p)}`} />'],
-    "src/lib/rule-updater.ts": ["evidence: `win rate ${w}% — ${payoffCompanionText(e)}`,"],
+    "src/lib/rule-updater.ts": [
+        "      evidence: `total PnL ${totalPnl.toFixed(2)}, ${basisEvidence} — ${payoffCompanionText(payoffEvidence)}`,"
+    ],
     "scripts/research-collect.py": ['out.append(f"  - X: n=2 | win {w:.1f}% | {companion}")', "  f\"avg win {a}\""],
 }
 BARE = {
     # report.ts: keep the call sites, DELETE the companion inside the renderer
     "src/lib/report.ts": ["winRateLine(p, 1),", "  const basis = 'LIFETIME settled';"],
     "src/app/page.tsx": ['<Stat label="Win Rate" value={`x`} sub={`${n} resolved trades`} />'],
-    "src/lib/rule-updater.ts": ["evidence: `total PnL 1, win rate ${w}% across 3 resolved trades`,"],
+    "src/lib/rule-updater.ts": [
+        "      evidence: `total PnL 1, ${basisEvidence} across 3 resolved trades`,"
+    ],
     "scripts/research-collect.py": ['out.append(f"  - X: n=2 | win {w:.1f}%")', "  f\"avg win {a}\""],
 }
 
