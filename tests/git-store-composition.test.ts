@@ -20,9 +20,12 @@ import {
   parseHeadTree,
   parseRevListObjects,
   parseVerifyPack,
+  prefixReclaim,
   reclaimCeilings,
+  reclaimDurability,
   rotationTargets,
   type BlobCost,
+  type StoreComposition,
 } from "../src/lib/git-store-composition";
 
 const MB = 1048576;
@@ -240,5 +243,119 @@ describe("rotationTargets / classReclaim", () => {
       { cls: "dataset", bytes: 900, paths: 1 },
       { cls: "tape-other", bytes: 200, paths: 1 },
     ]);
+  });
+});
+
+/**
+ * DURABILITY — what a reclaim is worth in DAYS, not bytes.
+ *
+ * The bytes answer ("a data/ rewrite could return 678 MiB") was already on the board and it read
+ * like a fix. Joined to the measured write rate it buys single-digit days, which is the number the
+ * destructive decision actually turns on. These arms pin the arithmetic and the two ways a printed
+ * day-count can lie: a mechanism that does NOT clear the ceiling must report 0 days (never a
+ * positive remainder), and an unusable rate must report null (never Infinity, and never 0, which
+ * would read as "no headroom" when the truth is "unknown").
+ */
+describe("reclaimDurability", () => {
+  const MiB = 1048576;
+  const ceiling = 2048 * MiB;
+  const rate = 50 * MiB; // per day
+  const mech = (name: string, bytes: number, measured = true) => ({
+    mechanism: name,
+    returnsBytes: bytes,
+    measured,
+    note: "",
+  });
+
+  it("converts bytes returned into days of headroom at the given rate", () => {
+    const rows = reclaimDurability({
+      storeBytes: 2360 * MiB,
+      mechanisms: [mech("rewrite", 760 * MiB)],
+      bytesPerDay: rate,
+      ceilingBytes: ceiling,
+    });
+    expect(rows).toHaveLength(1);
+    // 2360 - 760 = 1600 MiB; headroom 448 MiB / 50 MiB per day = 8.96 days
+    expect(rows[0].storeAfterBytes).toBe(1600 * MiB);
+    expect(rows[0].headroomAfterBytes).toBe(448 * MiB);
+    expect(rows[0].daysOfHeadroom).toBeCloseTo(8.96, 6);
+  });
+
+  it("reports ZERO days for a mechanism that does not clear the ceiling, never a positive remainder", () => {
+    const rows = reclaimDurability({
+      storeBytes: 2360 * MiB,
+      mechanisms: [mech("gc", 0), mech("small", 100 * MiB)],
+      bytesPerDay: rate,
+      ceilingBytes: ceiling,
+    });
+    expect(rows[0].headroomAfterBytes).toBe(0);
+    expect(rows[0].daysOfHeadroom).toBe(0);
+    expect(rows[1].headroomAfterBytes).toBe(0); // 2360 - 100 is still over 2048
+    expect(rows[1].daysOfHeadroom).toBe(0);
+    expect(rows.every((r) => !r.coversAlarmWindow)).toBe(true);
+  });
+
+  it("reports NULL, not Infinity or 0, when the rate is unusable", () => {
+    for (const bad of [0, -5]) {
+      const rows = reclaimDurability({
+        storeBytes: 2360 * MiB,
+        mechanisms: [mech("rewrite", 760 * MiB)],
+        bytesPerDay: bad,
+        ceilingBytes: ceiling,
+      });
+      expect(rows[0].daysOfHeadroom).toBeNull();
+      expect(rows[0].coversAlarmWindow).toBe(false);
+      // the byte arithmetic still stands on its own
+      expect(rows[0].headroomAfterBytes).toBe(448 * MiB);
+    }
+  });
+
+  it("carries an UNMEASURED mechanism through instead of dropping it, and never lets it cover the window", () => {
+    const rows = reclaimDurability({
+      storeBytes: 2360 * MiB,
+      mechanisms: [mech("repack", 900 * MiB, false)],
+      bytesPerDay: rate,
+      ceilingBytes: ceiling,
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0].measured).toBe(false);
+    expect(rows[0].daysOfHeadroom).not.toBeNull(); // arithmetic is shown...
+    expect(rows[0].coversAlarmWindow).toBe(false); // ...but it may not be quoted as a result
+  });
+
+  it("only calls a reclaim durable when it outlives the alarm window", () => {
+    const short = reclaimDurability({
+      storeBytes: 2360 * MiB,
+      mechanisms: [mech("rewrite", 760 * MiB)],
+      bytesPerDay: rate,
+      ceilingBytes: ceiling,
+      alarmDays: 10,
+    });
+    expect(short[0].coversAlarmWindow).toBe(false); // 8.96 days < 10
+    const long = reclaimDurability({
+      storeBytes: 2360 * MiB,
+      mechanisms: [mech("rewrite", 760 * MiB)],
+      bytesPerDay: rate,
+      ceilingBytes: ceiling,
+      alarmDays: 5,
+    });
+    expect(long[0].coversAlarmWindow).toBe(true);
+  });
+});
+
+describe("prefixReclaim", () => {
+  it("sums only the paths under the prefix, and only their reclaimable bytes", () => {
+    const rows = [
+      { path: "data/archive-analysis/a.parquet", reclaimableBytes: 10, inPackBytes: 10, headBytes: 0, versions: 1, status: "deleted", blobClass: "dataset", headBlobNotInPack: false },
+      { path: "data/archive-analysis/b.parquet", reclaimableBytes: 5, inPackBytes: 9, headBytes: 4, versions: 3, status: "superseded", blobClass: "dataset", headBlobNotInPack: false },
+      // HEAD-only file under the prefix: nothing to reclaim, so it must not add a path
+      { path: "data/archive-analysis/c.json", reclaimableBytes: 0, inPackBytes: 2, headBytes: 2, versions: 1, status: "head", blobClass: "dataset", headBlobNotInPack: false },
+      // a sibling prefix that shares the string but not the boundary the caller asked about
+      { path: "data/archive-analysis-other/d.parquet", reclaimableBytes: 100, inPackBytes: 100, headBytes: 0, versions: 1, status: "deleted", blobClass: "dataset", headBlobNotInPack: false },
+    ] as unknown as StoreComposition["rows"];
+    const comp = { rows } as StoreComposition;
+    expect(prefixReclaim(comp, "data/archive-analysis/")).toEqual({ bytes: 15, paths: 2 });
+    expect(prefixReclaim(comp, "data/archive-analysis")).toEqual({ bytes: 115, paths: 3 });
+    expect(prefixReclaim(comp, "data/nothing")).toEqual({ bytes: 0, paths: 0 });
   });
 });

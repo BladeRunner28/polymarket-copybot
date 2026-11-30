@@ -1,33 +1,33 @@
 {
-  "generatedAt": "2026-11-29T15:08:08.126Z",
+  "generatedAt": "2026-11-30T02:07:27.112Z",
   "basis": {
     "level": "blob",
     "bytes": "size-in-pack",
     "packs": [
-      "pack-aa95d5bc432f18709438254c03fd5f412e92c640.idx"
+      "pack-28b1b271c63eae1ab31b9e1a55409d1dc036bb1f.idx"
     ],
-    "clock": "2026-11-29T15:08:08.126Z"
+    "clock": "2026-11-30T02:07:27.112Z"
   },
   "store": {
-    "objectBytesInPack": 2187562465,
-    "looseBytes": 449371151,
-    "packFileBytes": 2187562497,
+    "objectBytesInPack": 2470556552,
+    "looseBytes": 6196162,
+    "packFileBytes": 2470556584,
     "ceilingBytes": 2147483648,
-    "overBy": 489449968
+    "overBy": 329269066
   },
   "unreachable": {
     "count": 0,
     "byType": {}
   },
   "composition": {
-    "blobObjects": 15588,
-    "paths": 10608,
-    "totalBlobBytes": 2182923521,
-    "headBytes": 1435951064,
-    "supersededBytes": 159490723,
-    "deletedBytes": 587481734,
-    "deletedPaths": 7311,
-    "headBlobNotInPack": 135
+    "blobObjects": 16270,
+    "paths": 10841,
+    "totalBlobBytes": 2469134383,
+    "headBytes": 1657030870,
+    "supersededBytes": 50556357,
+    "deletedBytes": 761547156,
+    "deletedPaths": 7320,
+    "headBlobNotInPack": 12
   },
   "mechanisms": [
     {
@@ -44,7 +44,7 @@
     },
     {
       "mechanism": "history rewrite of data/ only",
-      "returnsBytes": 645008179,
+      "returnsBytes": 711131935,
       "measured": true,
       "note": "upper bound: every superseded version + every deleted path under that prefix; rewrites every sha, so it is a decision, not a repair"
     }
@@ -53,12 +53,12 @@
     {
       "path": "data/kalshi-lip-programs.jsonl.gz",
       "blobClass": "tape-kalshi",
-      "versions": 7,
-      "inPackBytes": 85425793,
+      "versions": 12,
+      "inPackBytes": 146429587,
       "headBytes": 0,
-      "reclaimableBytes": 85425793,
-      "status": "superseded",
-      "headBlobNotInPack": true
+      "reclaimableBytes": 146429587,
+      "status": "deleted",
+      "headBlobNotInPack": false
     },
     {
       "path": "data/archive-analysis/asset-labels-smoke.parquet",
@@ -78,6 +78,16 @@
       "headBytes": 0,
       "reclaimableBytes": 33845136,
       "status": "deleted",
+      "headBlobNotInPack": false
+    },
+    {
+      "path": "data/kalshi-1c-queue/state.json",
+      "blobClass": "tape-kalshi",
+      "versions": 31,
+      "inPackBytes": 19725018,
+      "headBytes": 618547,
+      "reclaimableBytes": 19106471,
+      "status": "superseded",
       "headBlobNotInPack": false
     },
     {
@@ -159,57 +169,76 @@
       "reclaimableBytes": 17783579,
       "status": "deleted",
       "headBlobNotInPack": false
+    }
+  ],
+  "durability": [
+    {
+      "mechanism": "gc --prune=now (unreachable objects)",
+      "returnsBytes": 0,
+      "measured": true,
+      "storeAfterBytes": 2476752714,
+      "headroomAfterBytes": 0,
+      "daysOfHeadroom": 0,
+      "coversAlarmWindow": false
     },
     {
-      "path": "data/archive-analysis/cells/cells-2026_01-2026_04-n20-shard-10.parquet",
-      "blobClass": "dataset",
-      "versions": 1,
-      "inPackBytes": 17750907,
-      "headBytes": 0,
-      "reclaimableBytes": 17750907,
-      "status": "deleted",
-      "headBlobNotInPack": false
+      "mechanism": "repack delta re-compression of reachable objects",
+      "returnsBytes": 0,
+      "measured": false,
+      "storeAfterBytes": 2476752714,
+      "headroomAfterBytes": 0,
+      "daysOfHeadroom": 0,
+      "coversAlarmWindow": false
+    },
+    {
+      "mechanism": "history rewrite of data/ only",
+      "returnsBytes": 711131935,
+      "measured": true,
+      "storeAfterBytes": 1765620779,
+      "headroomAfterBytes": 381862869,
+      "daysOfHeadroom": 6.158853138100478,
+      "coversAlarmWindow": false
     }
   ],
   "byClass": [
     {
       "cls": "dataset",
-      "bytes": 472430631,
+      "bytes": 489343705,
       "paths": 67
     },
     {
       "cls": "tape-kalshi",
-      "bytes": 127639807,
-      "paths": 184
+      "bytes": 185928410,
+      "paths": 204
     },
     {
       "cls": "other",
-      "bytes": 99148706,
-      "paths": 7270
+      "bytes": 99668931,
+      "paths": 7271
     },
     {
       "cls": "tape-other",
-      "bytes": 23252615,
-      "paths": 82
+      "bytes": 21166549,
+      "paths": 90
     },
     {
       "cls": "tape-shadow",
-      "bytes": 17352408,
+      "bytes": 10576035,
       "paths": 9
     },
     {
       "cls": "code",
-      "bytes": 3920003,
-      "paths": 393
+      "bytes": 3771511,
+      "paths": 398
     },
     {
       "cls": "cache",
-      "bytes": 1635462,
+      "bytes": 1641994,
       "paths": 105
     },
     {
       "cls": "orderbook",
-      "bytes": 1592825,
+      "bytes": 6378,
       "paths": 1
     }
   ]

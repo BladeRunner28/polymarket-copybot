@@ -260,3 +260,78 @@ export function classReclaim(composition: StoreComposition): { cls: PathClass; b
     .map(([cls, v]) => ({ cls, ...v }))
     .sort((a, b) => b.bytes - a.bytes);
 }
+
+export type DurabilityRow = {
+  mechanism: string;
+  /** bytes the mechanism would return (its own ceiling, honest about unmeasured ones) */
+  returnsBytes: number;
+  measured: boolean;
+  storeAfterBytes: number;
+  /** bytes of ceiling left AFTER the reclaim; 0 when the mechanism does not clear it */
+  headroomAfterBytes: number;
+  /** days of headroom bought at the given rate; 0 when still over, null when the rate is unusable */
+  daysOfHeadroom: number | null;
+  /** true only when it clears the ceiling AND the headroom outlives the alarm window */
+  coversAlarmWindow: boolean;
+};
+
+/**
+ * WHAT A RECLAIM IS WORTH, IN DAYS — the join the two instruments never made.
+ *
+ * `reclaimCeilings` answers "how many bytes could this return" and `daysToCeiling`
+ * (repo-growth-budget) answers "how long until the store hits the wall at this rate". Neither
+ * answers the only question that decides a destructive mechanism: after the reclaim, how long
+ * do I have before the wall is back? For an append-only capture that writes every night, the
+ * answer is small and it is the whole argument — a rewrite that buys days is paid for with every
+ * sha in the repo.
+ *
+ * Deliberately NOT a threshold: nothing here decides whether a term is acceptable. It reports
+ * days and whether those days outlive `alarmDays` (the same window the nightly growth alarm
+ * uses), so the decision stays with the operator. An unmeasured mechanism is carried through
+ * with `measured: false` rather than dropped, so no reader can mistake its absence for a zero.
+ */
+export function reclaimDurability(input: {
+  storeBytes: number;
+  mechanisms: Mechanism[];
+  bytesPerDay: number;
+  ceilingBytes: number;
+  alarmDays?: number;
+}): DurabilityRow[] {
+  const alarmDays = input.alarmDays ?? 90;
+  const rate = input.bytesPerDay;
+  return input.mechanisms.map((m) => {
+    const storeAfterBytes = input.storeBytes - m.returnsBytes;
+    const headroomAfterBytes = Math.max(0, input.ceilingBytes - storeAfterBytes);
+    // A rate of 0 or less cannot be turned into a forecast: return null, never Infinity and
+    // never 0-by-accident (0 would read as "no headroom", the opposite of the truth).
+    const daysOfHeadroom =
+      rate > 0 ? (headroomAfterBytes <= 0 ? 0 : headroomAfterBytes / rate) : null;
+    return {
+      mechanism: m.mechanism,
+      returnsBytes: m.returnsBytes,
+      measured: m.measured,
+      storeAfterBytes,
+      headroomAfterBytes,
+      daysOfHeadroom,
+      coversAlarmWindow:
+        m.measured && daysOfHeadroom !== null && daysOfHeadroom > 0 && daysOfHeadroom >= alarmDays,
+    };
+  });
+}
+
+/**
+ * Reclaimable bytes under one path prefix, so a SCOPED rewrite can be priced on the same terms as
+ * the whole-prefix one. The blast radius of "rewrite only data/archive-analysis" is smaller than
+ * "rewrite data/", and tonight's measurement turns on exactly that comparison; without this the
+ * scoped number would have to be recomputed by hand and could not be re-checked.
+ */
+export function prefixReclaim(composition: StoreComposition, prefix: string): { bytes: number; paths: number } {
+  let bytes = 0;
+  let paths = 0;
+  for (const r of composition.rows) {
+    if (!r.path.startsWith(prefix) || r.reclaimableBytes <= 0) continue;
+    bytes += r.reclaimableBytes;
+    paths += 1;
+  }
+  return { bytes, paths };
+}
