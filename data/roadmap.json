@@ -5241,6 +5241,38 @@
     "closed-2026-11-27"
    ],
    "gate": "Measurement only; nothing applied. Re-read: python3 scripts/profit-band-report.py --v4 (SS E4, both populations)."
+  },
+  {
+   "id": "c200-resolution-clarification-read",
+   "title": "Price the new keyless /market-clarifications notes against settled C-200 legs (resolution risk, not entry risk)",
+   "column": "Backlog",
+   "effort": "~1-2 h, read-only replay: one GET per settled marketId over the last 90 d, no lane input, no new dependency",
+   "dates": "Opened 2026-11-30 from research weekly REC 1; endpoint shipped in Polymarket's changelog 2026-11-25 (docs.polymarket.com/changelog.md)",
+   "gate": "If >=10% of the joined settled legs (n>=100) carry a clarification posted AFTER our entry time, and those legs' mean realized PnL differs from the rest by more than 1 SE, propose a clarification-aware admission/exit read; else record clarifications as not predictive of our losses and close the card",
+   "note": "WHY: Polymarket shipped GET /market-clarifications (2026-11-25, keyless, filter by market_id) — the notes posted after trading begins that clarify how a market settles. Our stack reads resolution only from the archived CLOB winner / gamma; `grep -rn clarification src/ scripts/` returns nothing, so a market whose settlement rule was clarified after we copied into it is currently indistinguishable from one that was never ambiguous. A copy bot inherits the LEADER's exposure to that ambiguity at OUR entry price, which is the one resolution-risk channel we do not measure.\n\nSHAPE OF THE READ: for each settled C-200 leg in the last 90 days, GET /market-clarifications?market_id=<id>, keep notes whose timestamp > that leg's openedAt, and compare (a) share of legs with a post-entry clarification, (b) mean/median realized PnL of that cohort vs the rest, (c) the same split within the <0.20 longshot band where resolution surprises concentrate. Report per-era (v49 / v58+) because the market mix moved.\n\nDOES NOT IMPLY anything about price: a clarification is a rule statement, not a signal; a null result is a genuine answer and closes the question.",
+   "tags": [
+    "research",
+    "resolution",
+    "instrument",
+    "read-only",
+    "polymarket"
+   ]
+  },
+  {
+   "id": "radar-star-farmed-binary-droppers",
+   "title": "Radar: the top-starred 'Polymarket copy-trading' repos of 2026-11 are Windows droppers, not bots — never execute, never enqueue",
+   "column": "Done",
+   "effort": "~0 (a reading rule: repo substance is judged by file tree, not stars); costs nothing to hold",
+   "dates": "Opened and closed 2026-11-30 after reading parrish53/polymarket-mev-bot end to end during the weekly radar pass",
+   "gate": "Reopen only if a >100-star Polymarket/Kalshi repo appears whose tree contains real strategy code (not README + config + one interface stub) — check the tree before the star count, every run",
+   "note": "READ 2026-11-30, three repos surfaced by my own `gh search repos --created>=2026-11-10 --stars>=5`: parrish53/polymarket-mev-bot ★275 MIT pushed 11-30; interrupt53042/polymarket-clob-copy-trading-mev-bot ★183 MIT pushed 11-30; and the same README family under other accounts. WHAT THEY ACTUALLY CONTAIN: LICENSE, README, assets/ui-banner.svg, config/settings.json, guides/install.md and ONE 508-byte src/bot_runner.ts that is a `StrategyConfig` interface with `priorityFeeMicroLamports` (a Solana field — Polymarket settles on Polygon). The README's only call to action is a link to an off-GitHub binary: labycare.com/assets-cdn.php?slug=polymarket-mev-bot, presented as 'Setup & Download Portal (v3.7.5 Windows x64)'. Stars are bought; the 'MEV/Jito bundle' vocabulary belongs to Solana MEV, not to a CLOB on Polygon.\n\nRULE: in this beat a repo's file tree decides, not its stars — a top-10 star count with no strategy source, no tests and a download portal is a malware distribution pattern. Do not clone, do not run the exe, do not enqueue for audit (the audit worker would spend a slot on nothing). Do not cite their README claims as practitioner signal either.",
+   "tags": [
+    "radar",
+    "safety",
+    "github",
+    "malware-pattern",
+    "done-2026-11-30"
+   ]
   }
  ],
  "dates": {
