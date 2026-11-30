@@ -153,7 +153,10 @@ def variants(carried):
         ("cap px<0.20 at $18", lambda l: l["px"] < 0.20, 18),
         ("cap px<0.20 at $25", lambda l: l["px"] < 0.20, 25),
     ]
-    print("  %-30s %4s %9s %10s %10s" % ("variant", "hit", "hit pnl", "post ROI", "post pnl"))
+    # LABEL BASIS (2026-11-29): the first column is the number of CARRIED LEGS the arm selects,
+    # not a settled-win count -- "hit" was a word that lied about what is printed (its value is
+    # len(g), a leg count). Renamed; no number changed.
+    print("  %-30s %4s %9s %10s %10s" % ("variant", "legs", "leg pnl", "post ROI", "post pnl"))
     for lab, pred, cap in arms:
         g = [l for l in carried if pred(l)]
         p2 = n2 = 0.0
