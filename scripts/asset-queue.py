@@ -231,7 +231,12 @@ def cmd_approvals(a: argparse.Namespace) -> int:
             if (i.get("approval") or {}).get("state") == "pending" and i.get("recommendation")]
     pend.sort(key=lambda i: i.get("audited") or "")
     print(f"awaiting approval: {len(pend)}" + ("" if pend else "  (report: no approval asks today)"))
-    for i in pend[: a.limit]:
+    # Lane B repair 2026-11-30: default was --limit 5, so with 6+ pending the report silently lost asks
+    # (it hid polyrank/PolyRank-MCP on 2026-11-23 and 3 of 8 on 2026-11-30). 0 = print every pending item.
+    shown = pend if a.limit == 0 else pend[: a.limit]
+    if len(shown) < len(pend):
+        print(f"(showing {len(shown)} of {len(pend)} — pass --limit 0 for all)")
+    for i in shown:
         r = i["recommendation"]
         print(f"\n{i['id']} · verdict={i['verdict']} · audited {i.get('audited')} · report {i.get('report')}")
         print(f"  rec: {r['text']}")
@@ -700,8 +705,12 @@ def cmd_status(a: argparse.Namespace) -> int:
         print(f"  {i['id']:44s} {i['verdict']:12s} {i.get('audited','')}  {i.get('report') or ''}")
     awaiting = [i for i in q["items"] if (i.get("approval") or {}).get("state") == "pending"]
     if awaiting:
+        # Lane B repair 2026-11-30: this line truncated at 6 with no marker, so `status` named 6 of 8
+        # pending items and a report that trusted it dropped asks. Print all (or a labelled prefix).
+        head = awaiting if len(awaiting) <= 12 else awaiting[:12]
         print(f"  ⏳ awaiting approval ({len(awaiting)}): " + ", ".join(
-            f"{i['id']}[{i['verdict']}]" for i in awaiting[:6])
+            f"{i['id']}[{i['verdict']}]" for i in head)
+            + (f" … {len(awaiting) - len(head)} more (run `approvals`)" if len(head) < len(awaiting) else "")
             + "  ← these must appear in the next daily/weekly report until decided")
     done = [i for i in q["items"] if i.get("result")]
     for i in sorted(done, key=lambda x: x["result"].get("at") or "", reverse=True)[:5]:
@@ -738,7 +747,8 @@ def main() -> int:
     s.add_argument("--decision-rule", dest="decision_rule", help="what would settle it (required with --recommend)")
     s.add_argument("--effort"); s.add_argument("--reversibility"); s.set_defaults(func=cmd_complete)
 
-    s = sub.add_parser("approvals"); s.add_argument("--limit", type=int, default=5)
+    s = sub.add_parser("approvals"); s.add_argument("--limit", type=int, default=0,
+                                                    help="0 = print every pending item (default); N caps the list with a visible 'showing N of M'")
     s.set_defaults(func=cmd_approvals)
 
     s = sub.add_parser("decide"); s.add_argument("id")
