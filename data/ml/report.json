@@ -1,30 +1,30 @@
 {
-  "built_at": "2026-11-29T19:41:21Z",
+  "built_at": "2026-11-30T11:40:56Z",
   "power": {
-    "decisions": 91307,
-    "distinct_markets": 59014,
+    "decisions": 91436,
+    "distinct_markets": 59132,
     "distinct_wallets": 430,
     "note": "rows inside a market share one label -> effective n is the MARKET count, so every CI must cluster on market_id"
   },
   "y_side_win": {
-    "1": 52929,
-    "0": 14468,
-    "null": 23910
+    "1": 52924,
+    "0": 14490,
+    "null": 24022
   },
   "coverage_by_month": {
     "2026-07": {
       "unlabeled": 1679,
       "labeled": 4305,
-      "win": 3118
+      "win": 3117
     },
     "2026-08": {
       "labeled": 27968,
-      "win": 21895,
+      "win": 21886,
       "unlabeled": 6307
     },
     "2026-09": {
       "labeled": 30752,
-      "win": 24698,
+      "win": 24691,
       "unlabeled": 5921
     },
     "2026-10": {
@@ -33,25 +33,25 @@
       "win": 238
     },
     "2026-11": {
-      "unlabeled": 5845,
-      "labeled": 3786,
-      "win": 2980
+      "unlabeled": 5957,
+      "labeled": 3803,
+      "win": 2992
     }
   },
   "database": "/Users/xsnyde2/polymarket-copybot/prisma/dev.db",
-  "markets": 55534,
-  "decisions": 91307,
+  "markets": 55652,
+  "decisions": 91436,
   "label_mix": {
-    "no": 54566,
-    "never_acted": 85670,
-    "has_snapshot": 87387,
-    "no_research_cat": 38823,
-    "yes": 12841,
-    "acted_any": 5637,
+    "no": 54581,
+    "never_acted": 85792,
+    "has_snapshot": 87516,
+    "no_research_cat": 38947,
+    "yes": 12843,
+    "acted_any": 5644,
     "no_market": 3838,
     "no_snapshot": 3920,
-    "abstain_open": 20062,
-    "research_cat": 52484
+    "abstain_open": 20174,
+    "research_cat": 52489
   },
   "label_provenance": {
     "method": "last Book snapshot yesPrice >= 0.90 -> YES, <= 0.10 -> NO, else abstain",
@@ -69,5 +69,5 @@
     "sentiment is joined as-of, see scripts/export-sentiment-features.ts"
   ],
   "purge_key": "resolved_at = first snapshot crossing 0.90/0.10; split must purge on this",
-  "elapsed_s": 78.4
+  "elapsed_s": 10.8
 }
