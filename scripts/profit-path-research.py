@@ -344,6 +344,44 @@ def main():
         print(f"  {c['week']} {c['botId']:13s} n={c['n']:4d} cov={c['coverage_pct']}%")
     con.close()
 
+    # --- 2026-11-30: FILL FRESHNESS by vertical. The filled book's loss (question -50.4%,
+    # esports -53.9%) is measured on legs whose verdicts stopped arriving, while the live
+    # flow (sports, $10 clips) is +45.8% but tail-carried. A class whose newest verdict is
+    # 8 days old is not "still losing" -- it is FROZEN, and no forward evidence is accruing
+    # on it. Print the newest verdict timestamp per vertical so a stale cohort cannot be
+    # read as current flow, and so "the loss is still being booked" is falsifiable.
+    import datetime as _dt
+    fresh = {}
+    for r in filled:  # the class we can PROVE we held; where does its evidence accrue?
+        v = vertical(r)
+        ts = max(r["closedAt"] or 0, r["resolvedAt"] or 0)
+        d = fresh.setdefault(v, {"legs": 0, "pnl": 0.0, "newest": 0, "legs_7d": 0, "pnl_7d": 0.0})
+        d["legs"] += 1
+        d["pnl"] += r["realizedPnl"] or 0
+        d["newest"] = max(d["newest"], ts)
+    now_ms = max((max(r["closedAt"] or 0, r["resolvedAt"] or 0) for r in rows), default=0)
+    for v, d in fresh.items():
+        sub7 = [r for r in filled if vertical(r) == v and
+                max(r["closedAt"] or 0, r["resolvedAt"] or 0) >= now_ms - 7 * 86400000]
+        d["legs_7d"] = len(sub7)
+        d["pnl_7d"] = round(sum(r["realizedPnl"] or 0 for r in sub7), 2)
+        o7 = sorted((r["realizedPnl"] or 0 for r in sub7), reverse=True)
+        d["ex3_7d"] = round(sum(o7[3:]), 2) if len(o7) > 3 else None
+    print("\n=== FILL FRESHNESS by vertical (FILL-CONFIRMED legs; newest verdict vs book clock) ===")
+    ff_out = []
+    for v, d in sorted(fresh.items(), key=lambda kv: -kv[1]["legs"]):
+        age_d = (now_ms - d["newest"]) / 86400000.0 if d["newest"] else None
+        rec = {"vertical": v, "legs": d["legs"], "pnl": round(d["pnl"], 2),
+               "newest_verdict": (_dt.datetime.utcfromtimestamp(d["newest"] / 1000)
+                                  .strftime("%Y-%m-%dT%H:%MZ") if d["newest"] else None),
+               "age_days": round(age_d, 1) if age_d is not None else None,
+               "legs_7d": d["legs_7d"], "pnl_7d": d["pnl_7d"], "ex_top3_pnl_7d": d["ex3_7d"]}
+        ff_out.append(rec)
+        print(f"  {v:9s} legs={d['legs']:4d} pnl={d['pnl']:+9.0f} newest={rec['newest_verdict']} "
+              f"age={rec['age_days']}d  last7d: legs={d['legs_7d']:3d} pnl={d['pnl_7d']:+8.2f} "
+              f"ex-top3={d['ex3_7d']}")
+    art["fill_freshness"] = ff_out
+
     # hold time needs settlement timestamps
     for r in rows:
         ts = r["closedAt"] or r["resolvedAt"]
