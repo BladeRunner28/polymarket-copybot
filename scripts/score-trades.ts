@@ -18,6 +18,7 @@ import { c200HourPolicy, etHourNow, isHourBlackedOut } from "../src/lib/hour-pol
 import { effectiveExposureCap, marketCapDecision, walletCapDecision, longshotConcurrencyDecision, isPortfolioGate } from "../src/lib/exposure-cap";
 import { readWalletCapBaseline, baselineFor } from "../src/lib/wallet-cap-basis";
 import { applyBandSizeFactor, isInBandRange } from "../src/lib/band-size";
+import { classifyMainPathShortTtr, appendMainPathShortTtrShadow, shadowRecord } from "../src/lib/mainpath-ttr-block";
 import { appendWalletCapShadow } from "../src/lib/shadow-wallet-cap";
 import { appendLowConfShadow } from "../src/lib/shadow-lowconf";
 import { log, logError } from "../src/lib/redact";
@@ -1069,6 +1070,43 @@ async function main() {
                   `factor=${rules.c200BandSizeFactor} size ${positionSize.toFixed(2)}→${sized.toFixed(2)} (lane=${result.lane ?? "main"})`
               );
               positionSize = sized;
+            }
+          }
+
+          // 2026-11-29 clip-queue decision (Lane A, operator-approved; card
+          // `profit-mainpath-short-tenor-block`): SKIP a C-200 Kelly-path copy when the FINAL
+          // booked clip is >= mainPathShortTtrSkipClipUsd and the market resolves inside 24h
+          // (2h <= ttr < 24h). Placed HERE, after the Kelly rail, the ET hour haircut and the
+          // band factor, so the predicate reads the size that actually books — the 2026-11-29
+          // proposal measured the booked-size version (-$953.06 booked / 36 legs / 33d, and
+          // -42.9% on the last 14d) and the earlier placement would block a small superset.
+          // Field 0 = OFF: nothing is skipped, and the candidate is journaled to
+          // data/mainpath-ttr-block-shadow.jsonl so the approval stays falsifiable forward.
+          // Keys on the SIZER BRANCH (kellySized), never on price: STANDARD and the $10
+          // short-TTR channel are excluded by construction (score-trades.ts:921).
+          if (kellySized && positionSize) {
+            const verdict = classifyMainPathShortTtr({
+              clipUsd: positionSize,
+              ttrHours: ttr,
+              skipClipUsd: rules.mainPathShortTtrSkipClipUsd ?? 0,
+            });
+            if (verdict.inCohort) {
+              appendMainPathShortTtrShadow(
+                shadowRecord({
+                  marketId: t.marketId,
+                  wallet: t.walletAddress,
+                  clipUsd: positionSize,
+                  ttrHours: typeof ttr === "number" ? ttr : 0,
+                  entryPrice: currentPrice,
+                  enabled: (rules.mainPathShortTtrSkipClipUsd ?? 0) > 0,
+                  wouldSkip: verdict.skip,
+                })
+              );
+            }
+            if (verdict.skip) {
+              log(`[MAINPATH-TTR] ${t.marketId} ${verdict.reason} — skipping copy`);
+              legBlocks.push(`BANKROLL_200: ${verdict.reason}`);
+              continue;
             }
           }
 

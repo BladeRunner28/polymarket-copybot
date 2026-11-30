@@ -90,12 +90,26 @@ def load(c, min_rule=68, since_ms=0, until_ms=None):
 
 
 # ------------------------------------------------------------------ statistics
-def roi(v):
+def roi(v, pnl_of=None):
+    pnl_of = pnl_of or (lambda l: l["pnl"])
     n = sum(l["ntl"] for l in v)
-    return 100.0 * sum(l["pnl"] for l in v) / n if n else float("nan")
+    return 100.0 * sum(pnl_of(l) for l in v) / n if n else float("nan")
 
 
-def boot_pnl(legs, reps=2000, seed=13):
+def booked_pnl(l, cost_of=None):
+    """Fill-aware booking, same rule as src/lib/paper.ts::bookedPnl.
+
+    A leg stamped `unfilled` holds no position, so its realizedPnl is not a return on risk.
+    The card's headline was measured on the raw column; the two differ by $291.66 in this
+    cell (3 legs stamped unfilled but booked), which is why BOTH arms print.
+    """
+    if l["fs"] == "unfilled":
+        return 0.0
+    return l["pnl"]
+
+
+def boot_pnl(legs, reps=2000, seed=13, pnl_of=None):
+    pnl_of = pnl_of or (lambda l: l["pnl"])
     by = {}
     for l in legs:
         by.setdefault(l["market"], []).append(l)
@@ -106,9 +120,9 @@ def boot_pnl(legs, reps=2000, seed=13):
     vals = []
     for _ in range(reps):
         pick = [keys[rng.randrange(len(keys))] for _ in keys]
-        vals.append(sum(l["pnl"] for k in pick for l in by[k]))
+        vals.append(sum(pnl_of(l) for k in pick for l in by[k]))
     vals.sort()
-    return (vals[int(0.025 * len(vals))], vals[int(0.975 * len(vals))], len(keys))
+    return (vals[int(0.025 * len(vals))], vals[int(0.975 * len(vals)) - 1], len(keys))
 
 
 def fmt_ci(ci):
@@ -117,18 +131,22 @@ def fmt_ci(ci):
     return "[%+.1f,%+.1f] (%d mkts)" % (ci[0], ci[1], ci[2])
 
 
-def line(v, label, days=None):
+def line(v, label, days=None, pnl_of=None):
     if not v:
         print("  %-44s n=0" % label)
         return
-    s = sorted(v, key=lambda l: -l["pnl"])
-    ci = boot_pnl(v)
+    pnl_of = pnl_of or (lambda l: l["pnl"])
+    s = sorted(v, key=lambda l: -pnl_of(l))
+    ci = boot_pnl(v, pnl_of=pnl_of)
     extra = ""
     if days:
-        extra = "  %+.2f/day" % (-sum(l["pnl"] for l in v) / days)
+        extra = "  %+.2f/day" % (-sum(pnl_of(l) for l in v) / days)
+    n = sum(l["ntl"] for l in v)
+    p = sum(pnl_of(l) for l in v)
+    r = 100.0 * p / n if n else float("nan")
     print("  %-44s n=%3d mkts=%3d risk=$%7.0f pnl=$%9.2f roi=%+6.1f%% ci=%s ex1=%+.1f%% ex3=%+.1f%%%s"
-          % (label, len(v), len({l["market"] for l in v}), sum(l["ntl"] for l in v),
-             sum(l["pnl"] for l in v), roi(v), fmt_ci(ci), roi(s[1:]), roi(s[3:]), extra))
+          % (label, len(v), len({l["market"] for l in v}), n, p, r, fmt_ci(ci),
+             roi(s[1:], pnl_of), roi(s[3:], pnl_of), extra))
 
 
 def is_cohort(l):
@@ -149,7 +167,7 @@ def maxdd(legs):
 
 # ------------------------------------------------------------------ sections
 def s_population(V, days):
-    print("\n== S1. population (cost = dollars at risk, v68+, deduped, settled) ==")
+    print("\n== S1. population (cost = dollars at risk, v68+, deduped, settled; pnl = realizedPnl) ==")
     print("  %d legs / %d markets / %.1f days of entries / $%.0f at risk / pnl $%.2f (%.1f%%)"
           % (len(V), len({l["market"] for l in V}), days, sum(l["ntl"] for l in V),
              sum(l["pnl"] for l in V), roi(V)))
@@ -164,10 +182,16 @@ def s_population(V, days):
 
 
 def s_cohort(V, E, days):
-    print("\n== S2. the blocked cell, on three fill bases ==")
-    line(E, "booked (the card's basis)", days)
+    print("\n== S2. the blocked cell, on the fill bases ==")
+    print("  basis A/B -- PnL = realizedPnl (the column the 2026-11-29 card quoted) --")
+    line(E, "committed, realizedPnl (the card's basis)", days)
+    print("  basis C -- fill-aware: a leg stamped 'unfilled' books $0 (bookedPnl) --")
+    line(E, "committed, FILL-AWARE booked", days, pnl_of=booked_pnl)
+    E_fill = [l for l in E if l["fs"] != "unfilled"]
+    line(E_fill, "deployed (filled + unstamped), fill-aware", days, pnl_of=booked_pnl)
+    print("  basis D -- the carried/filled arms the 11-27 review quoted --")
     carried = [l for l in E if l["fs"] != "unfilled" or l["pnl"] != 0]
-    line(carried, "carried (has a fill verdict or a PnL)")
+    line(carried, "carried (has a fill verdict or a PnL)", days, pnl_of=booked_pnl)
     v4 = [l for l in E if l["fs"] in ("filled", "")]
     line(v4, "filled + NULL  == the 11-27 review's 'carried'")
     filled = [l for l in E if l["fs"] == "filled"]
@@ -176,11 +200,12 @@ def s_cohort(V, E, days):
     print("  ambiguous legs (stamped unfilled but booked a PnL): %d / $%.2f  <- integrity flag"
           % (len(unf), sum(l["pnl"] for l in unf)))
     K = [l for l in V if l not in E]
-    line(K, "kept book (cell removed)")
-    ci = boot_pnl(E)
-    if ci:
-        print("  delta CI (= -blocked pnl, market-clustered): [%+.1f,%+.1f]  half-width $%.0f"
-              % (-ci[1], -ci[0], (ci[1] - ci[0]) / 2))
+    line(K, "kept book (cell removed), realizedPnl", days)
+    line(K, "kept book (cell removed), FILL-AWARE", days, pnl_of=booked_pnl)
+    delta_ci = boot_pnl(E, pnl_of=booked_pnl)
+    if delta_ci:
+        print("  delta CI (fill-aware, = -blocked pnl, market-clustered): [%+.1f,%+.1f]  half-width $%.0f"
+              % (-delta_ci[1], -delta_ci[0], (delta_ci[1] - delta_ci[0]) / 2))
     med = sorted(l["ms"] for l in E)[len(E) // 2]
     h1 = [l for l in E if l["ms"] <= med]
     h2 = [l for l in E if l["ms"] > med]
@@ -303,6 +328,27 @@ def s_substitute(E):
           % (len(cheap), len(E), 100.0 * len(cheap) / len(E) if E else 0))
 
 
+def s_recent(V, E, window_days=14):
+    """The newest window: is the class still binding, and what does the rest of the book do?
+
+    A 33-day average says what the class cost; this says what it is doing NOW. Both arms are
+    printed on the same fill-aware basis so the pair is comparable — the kept arm is the book
+    the operator actually gets after the block.
+    """
+    print("\n== S11. last %dd: the class vs everything else (fill-aware) ==" % window_days)
+    cut = (max(l["ms"] for l in V) / DAY_MS - window_days) * DAY_MS
+    recent = [l for l in V if l["ms"] >= cut]
+    rc = [l for l in recent if is_cohort(l)]
+    rk = [l for l in recent if not is_cohort(l)]
+    line(recent, "all legs, last %dd" % window_days, window_days, pnl_of=booked_pnl)
+    line(rc, "  the blocked class", window_days, pnl_of=booked_pnl)
+    line(rk, "  kept book (everything else)", window_days, pnl_of=booked_pnl)
+    for lab, pred in (("  kept: main path, not cohort", lambda l: (not l["stair"]) and l["bot"] == "BANKROLL_200"),
+                      ("  kept: short-TTR lane", lambda l: l["stair"]),
+                      ("  kept: STANDARD", lambda l: l["bot"] != "BANKROLL_200")):
+        line([l for l in rk if pred(l)], lab, window_days, pnl_of=booked_pnl)
+
+
 # ------------------------------------------------------------------ selftest
 def selftest():
     # tenor boundary is inclusive at 2 and exclusive at 24
@@ -327,7 +373,14 @@ def selftest():
     legs = [dict(endms=1, pnl=-100.0), dict(endms=2, pnl=50.0), dict(endms=3, pnl=-10.0)]
     dd, cum = maxdd(legs)
     assert abs(dd - (-100.0)) < 1e-9 and abs(cum - (-60.0)) < 1e-9
-    print("selftest 11/11 OK")
+    # fill-aware booking: an unfilled stamp holds no position, whatever the column says
+    assert booked_pnl(dict(fs="unfilled", pnl=45.5)) == 0.0
+    assert booked_pnl(dict(fs="filled", pnl=45.5)) == 45.5
+    assert booked_pnl(dict(fs="", pnl=-18.0)) == -18.0
+    # roi() honours the booking override on the same population
+    assert abs(roi([dict(ntl=100.0, fs="unfilled", pnl=50.0)], booked_pnl) - 0.0) < 1e-9
+    assert abs(roi([dict(ntl=100.0, fs="unfilled", pnl=50.0)]) - 50.0) < 1e-9
+    print("selftest 14/14 OK")
 
 
 def main():
@@ -359,6 +412,7 @@ def main():
     s_drawdown(V, E)
     s_fair_price(E)
     s_substitute(E)
+    s_recent(V, E)
     print("\nre-read: python3 scripts/profit-mainpath-block-read.py --until 2026-11-26")
     return 0
 

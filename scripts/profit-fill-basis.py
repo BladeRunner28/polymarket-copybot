@@ -183,7 +183,7 @@ def load_legs(limit=None, era=LIVE_RULE):
     extra = {}
     for r in c.execute(
             "SELECT p.id AS id, o.conditionId AS conditionId, p.fillResolvedAt AS fra, "
-            "p.fillBasis AS fb FROM PaperTrade p "
+            "p.fillBasis AS fb, d.reasonsJson AS rj FROM PaperTrade p "
             "JOIN DecisionJournal d ON d.id = p.decisionJournalId "
             "LEFT JOIN ObservedTrade o ON o.id = d.observedTradeId"):
         extra[r["id"]] = dict(r)
@@ -195,12 +195,37 @@ def load_legs(limit=None, era=LIVE_RULE):
         if not e.get("conditionId"):
             continue
         l["cid"] = e["conditionId"]
+        l["reasons"] = e.get("rj") or ""
         l["fillResolvedAt"] = e.get("fra")
         l["fillBasis"] = e.get("fb")
         l["settledAt"] = l.get("resolvedAt") or l.get("closedAt")
         out.append(l)
     out.sort(key=lambda x: x["openedTs"])
     return out[:limit] if limit else out
+
+
+def lane_of(leg):
+    """Routing lane, read from the journal the scoring path wrote (never from price).
+
+    short_ttr = the $10 fixed-size channel (decided 2026-08, "daily PnL channel");
+    C200 = BANKROLL_200 main path (Kelly or legacy sized); STD = STANDARD.
+    """
+    if "Short-TTR" in str(leg.get("reasons") or ""):
+        return "short_ttr"
+    return "C200" if leg.get("botId") == "BANKROLL_200" else "STD"
+
+
+def ex_top(legs, k, pnl_of=None):
+    """ROI after removing the k best-PnL legs, and the dollars those legs carried."""
+    pnl_of = pnl_of or booked
+    if not legs:
+        return None
+    order = sorted(legs, key=lambda l: pnl_of(l), reverse=True)
+    keep = order[k:]
+    if not keep:
+        return None
+    r, cost, _ = agg(keep, pnl_of)
+    return r
 
 
 def norm(s):
@@ -644,6 +669,121 @@ def sec_verdict(legs):
     print("  actually got, and its committed-basis number is propped up by capital that never traded.")
 
 
+def sec_lane_band(legs, days=14):
+    """LANE x BAND: is the risk where the edge is, on the fill-aware column?
+
+    The live era's band table (S3) hides the fact that three different sizing
+    regimes book the same price band: C-200 Kelly clips run to $100, the
+    short-TTR channel is a fixed $10, and STANDARD sizes flat. If the sign of a
+    band flips between lanes, a band-level statistic is an average of regimes
+    and the sizing question is a LANE question.
+    """
+    now_ms = int(time.time() * 1000)
+    print("\n## S9  lane x band, booked (fill-aware) basis, deduped, live era")
+    print("      lane      band        n   risk$    booked$    roi% [ci]            ex-t3%  14d  open")
+    tot = dict(n=0, risk=0.0, pnl=0.0, l14=0, op=0)
+    for lane in ("C200", "short_ttr", "STD"):
+        for b in BAND_NAMES:
+            s = [l for l in legs if lane_of(l) == lane and band_of(l["entryPrice"]) == b]
+            if not s:
+                continue
+            r, cost, pnl = agg(s)
+            lo, hi = ci(s)
+            cis = f"[{lo:+.1f},{hi:+.1f}]" if lo is not None else "[n/a]"
+            e3 = ex_top(s, 3)
+            e3s = f"{(e3 or 0.0)*100:+6.1f}%" if e3 is not None else "   n/a"
+            l14 = sum(1 for l in s if now_ms - l["openedTs"] <= days * 86400_000)
+            op = 0  # this loader keeps decided legs only; open legs are counted in S12
+            print(f"      {lane:9s} {b:9s} {len(s):4d} {cost:8,.0f} {pnl:9,.2f} "
+                  f"{r*100:+6.1f}% {cis:17s} {e3s:7s} {l14:4d} {op:5d}")
+            tot["n"] += len(s); tot["risk"] += cost; tot["pnl"] += pnl; tot["l14"] += l14
+    print(f"      {'ALL':9s} {'':9s} {tot['n']:4d} {tot['risk']:8,.0f} {tot['pnl']:9,.2f} "
+          f"{tot['pnl']/tot['risk']*100:+6.1f}% {'':17s} {'':7s} {tot['l14']:4d}")
+    print("  flow share of the last %dd by lane (legs / risk):" % days)
+    for lane in ("C200", "short_ttr", "STD"):
+        s = [l for l in legs if lane_of(l) == lane and now_ms - l["openedTs"] <= days * 86400_000]
+        if not s:
+            continue
+        share_n = len(s) / max(1, tot["l14"])
+        print(f"      {lane:9s} {len(s):4d} legs ({share_n*100:4.1f}% of flow)  "
+              f"${sum(l['simulatedPositionSize'] for l in s):,.0f} risk  "
+              f"roi {fmt(s)}")
+
+
+def sec_lane_truth(legs):
+    """The lane that looks like the book's edge, on the two columns.
+
+    Every roadmap note since 2026-11-28 quotes "short_ttr lane +13.2% on 424
+    legs" from the EXIT column. The exit column credits PnL on legs the resolver
+    later stamped unfilled (S2), and the short-TTR channel is where most of that
+    phantom sits, because a $10 leg that never fills still books the wallet's
+    win. This section prints both columns and the concentration knife.
+    """
+    print("\n## S10  short-TTR lane: the +13% is not all a position")
+    for lane in ("C200", "short_ttr", "STD"):
+        s = [l for l in legs if lane_of(l) == lane]
+        if not s:
+            continue
+        rr, cost, rpnl = agg(s, lambda l: l["realizedPnl"] or 0.0)
+        rb, _, bpnl = agg(s)
+        phantom = rpnl - bpnl
+        dep = [l for l in s if deployed(l)]
+        rd, dcost, _ = agg(dep)
+        e1, e3 = ex_top(s, 1), ex_top(s, 3)
+        print(f"  {lane:10s} n={len(s):4d} risk=${cost:8,.0f} | exit {rr*100:+6.1f}% "
+              f"(${rpnl:+9,.2f}) | booked {rb*100:+6.1f}% (${bpnl:+9,.2f}) | "
+              f"phantom ${phantom:+8,.2f} ({phantom/rpnl*100 if rpnl else 0:+.0f}% of exit PnL)")
+        print(f"  {'':10s} deployed {len(dep):4d} legs ${dcost:8,.0f} -> {rd*100:+6.1f}% | "
+              f"ex-top1 {e1*100:+6.1f}% | ex-top3 {e3*100:+6.1f}%" if e3 is not None else
+              f"  {'':10s} deployed {len(dep):4d} legs ${dcost:8,.0f} -> {rd*100:+6.1f}%")
+
+
+def sec_velocity(legs):
+    """Capital velocity: $ of PnL per $1,000 of risk per day held.
+
+    edge x capital x turnover -- the third factor is the one a flip book gets for
+    free and a book of 6-month markets does not. Days held = settledAt - openedAt;
+    PnL per capital-day = booked$ / (risk$ x days/1000).
+    """
+    print("\n## S11  capital velocity by lane (booked basis)")
+    for lane in ("C200", "short_ttr", "STD"):
+        s = [l for l in legs if lane_of(l) == lane]
+        if not s:
+            continue
+        days = []
+        for l in s:
+            if l.get("openedTs") and l.get("settledAt"):
+                d = (ppi._ms(l["settledAt"]) - l["openedTs"]) / 86400_000
+                if d > 0:
+                    days.append(d)
+        cap_days = 0.0
+        for l in s:
+            if l.get("openedTs") and l.get("settledAt"):
+                d = (ppi._ms(l["settledAt"]) - l["openedTs"]) / 86400_000
+                if d > 0:
+                    cap_days += (l["simulatedPositionSize"] or 0) / 1000.0 * d
+        pnl = sum(booked(l) for l in s)
+        rate = pnl / cap_days if cap_days else None
+        print(f"  {lane:10s} n={len(s):4d} median hold {med(days) or 0:6.2f}d  "
+              f"capital-days {cap_days:9,.1f}k  booked ${pnl:+8,.2f}  "
+              f"${rate:+.2f}/1k-cap-day" if rate is not None else f"  {lane}: n/a")
+    print("  read: a lane can have a positive ROI and still be worthless if the capital-day rate is")
+    print("  below the next best use; a negative rate is negative at ANY turnover.")
+
+
+def sec_open(legs):
+    """Open book, stated so capital-days are not read off a decided-only loader."""
+    c = con()
+    rows = c.execute(
+        "SELECT p.botId, COUNT(*) n, SUM(p.simulatedPositionSize) risk "
+        "FROM PaperTrade p JOIN DecisionJournal d ON d.id=p.decisionJournalId "
+        "WHERE p.isDemo=0 AND p.status NOT IN ('closed','resolved') AND d.ruleSetVersion>=? "
+        "GROUP BY p.botId", (LIVE_RULE,)).fetchall()
+    print("\n## S12  open book (not in any ROI above)")
+    for r in rows:
+        print(f"  {r['botId']:13s} {r['n']:4d} legs  ${r['risk'] or 0:8,.0f} at risk")
+
+
 # ------------------------------------------------------------------ selftest
 
 
@@ -688,6 +828,19 @@ def selftest():
     chk("filled win at 0.20 = +400", abs(ppi.true_pnl(leg_w, 0.20) - 400.0) < 1e-6)
 
     chk("median even", med([1, 2, 3, 4]) == 2.5)
+
+    # lane attribution: the lane is read from the journal, never from price
+    chk("lane short_ttr", lane_of({"botId": "BANKROLL_200", "reasons": "x, Short-TTR lane: resolves in 3.0h"}) == "short_ttr")
+    chk("lane C200", lane_of({"botId": "BANKROLL_200", "reasons": "Score cleared paper_copy threshold"}) == "C200")
+    chk("lane STD", lane_of({"botId": "STANDARD", "reasons": "Short-TTR"}) == "short_ttr"
+        and lane_of({"botId": "STANDARD", "reasons": ""}) == "STD")
+
+    # concentration knife removes the BEST legs, not the biggest ones
+    K = [{"marketId": "a", "simulatedPositionSize": 10.0, "realizedPnl": 90.0, "fillStatus": "filled"},
+         {"marketId": "b", "simulatedPositionSize": 100.0, "realizedPnl": -20.0, "fillStatus": "filled"},
+         {"marketId": "c", "simulatedPositionSize": 100.0, "realizedPnl": 10.0, "fillStatus": "filled"}]
+    chk("ex_top1 of (+90,-20,+10) = -9.1%", abs((ex_top(K, 1) or 0.0) - (-10.0 / 200.0)) < 1e-9, ex_top(K, 1))
+    chk("ex_top on 2 legs -> None", ex_top(K[:2], 5) is None)
     print(f"  {len(fails)} failure(s)")
     return not fails
 
@@ -729,6 +882,10 @@ def main():
         sec_lag(legs)
         sec_delay(legs)
     sec_verdict(legs)
+    sec_lane_band(legs)
+    sec_lane_truth(legs)
+    sec_velocity(legs)
+    sec_open(legs)
 
 
 if __name__ == "__main__":

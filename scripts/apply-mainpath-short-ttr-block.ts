@@ -47,7 +47,9 @@ import {
 const FIELD = "mainPathShortTtrSkipClipUsd";
 const TARGET = 60;
 const REVERT_TO = 0;
-/** The block itself: hours-to-resolution at entry, upper bound EXCLUSIVE (24.00h is NOT blocked). */
+/** The block itself: hours-to-resolution at entry, upper bound EXCLUSIVE (24.00h is NOT blocked).
+ *  The measured cohort starts at 2h only because minTimeToResolutionHours=2 makes anything
+ *  shorter unreachable at admission — the rule carries the upper bound only. */
 const TENOR_MAX_HOURS = 24;
 
 const REASON =
@@ -169,8 +171,9 @@ async function main() {
   log("");
   log("PLANNED CHANGE (one field):");
   log(`  ${FIELD}  ${current} -> ${target}`);
-  log("  effect: a C-200 copy on the KELLY sizer branch (params.kelly) whose post-rail clip is");
-  log(`          >= $${target} and whose time-to-resolution at entry is < ${TENOR_MAX_HOURS}h is`);
+  log("  effect: a C-200 copy on the KELLY sizer branch (params.kelly) whose FINAL booked clip");
+  log(`          (after the Kelly rail, the ET hour haircut and the band factor) is >= $${target}`);
+  log(`          and whose time-to-resolution at entry is below ${TENOR_MAX_HOURS}h is`);
   log("          SKIPPED, with the reason journaled and a shadow row written so the block stays");
   log("          falsifiable. The STANDARD leg of the same decision and the short-TTR lane are");
   log("          untouched; no booking, PnL, exit or band path changes.");

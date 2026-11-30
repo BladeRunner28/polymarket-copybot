@@ -357,6 +357,19 @@ export interface Rules {
   kellyMaxSizeUsd: number; // hard per-position USD cap (executor clamp override)
   kellyMinBetUsd: number; // skip dust below this
   kellyMinEdgePct: number; // skip when f* < this (0.02 = 2%)
+  /**
+   * 2026-11-29 clip-queue decision (Lane A, operator-approved; card
+   * `profit-mainpath-short-tenor-block`): skip a C-200 Kelly-path copy whose FINAL booked
+   * clip is >= this value when the market resolves inside 24h (ttr at entry < 24h). The class
+   * is the book's only measured leak that clears its own CI — fill-aware, 2026-11-30:
+   * 37 legs / $3,700 / -$953.06 (-25.8%) over 33d, and -42.9% on the last 14d, against
+   * +5.9% / +8.3% for everything else on the same clock. It is a VARIANCE STOP (0 wins in
+   * 12 carried cheap legs, P=0.19 at fair prices), not a measured negative edge.
+   * 0 = OFF and byte-identical to v73 behaviour. Read by src/lib/mainpath-ttr-block.ts;
+   * applied by scripts/apply-mainpath-short-ttr-block.ts. Do NOT ship together with a
+   * cheap-band clip cap: 73% of the cohort is px<0.20, so a $25 cap would make this inert.
+   */
+  mainPathShortTtrSkipClipUsd: number;
 }
 
 export const DEFAULT_RULES: Rules = {
@@ -516,6 +529,9 @@ export const DEFAULT_RULES: Rules = {
   kellyMaxSizeUsd: 60,
   kellyMinBetUsd: 2.0,
   kellyMinEdgePct: 0.02,
+  // 0 = OFF: no behaviour change until the operator runs
+  // scripts/apply-mainpath-short-ttr-block.ts --yes (the approved value is 60).
+  mainPathShortTtrSkipClipUsd: 0,
 };
 
 export async function getActiveRules(): Promise<{ rules: Rules; version: number; id: string }> {
