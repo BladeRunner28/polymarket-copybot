@@ -42,6 +42,10 @@ type Item = {
   revert?: string;
   source?: string;
   origin?: string;
+  // Set for items rebuilt from the canonical inbox / research queue: the id of the record in the
+  // SOURCE file, so a decision on the page can be written back to the store it came from.
+  refId?: string;
+  report?: string;
   blockKind?: string;
   attempt?: number;
   decidedAt?: string | null;
@@ -146,6 +150,71 @@ function parseTaskId(out: string): string | null {
   return m ? m[0] : null;
 }
 
+const RESEARCH_QUEUE = join(process.cwd(), "data", "research-asset-queue.json");
+const INBOX = join(process.cwd(), "data", "recommendation-inbox.jsonl");
+
+/**
+ * Write a decision back to the store a recommendation CAME FROM.
+ *
+ * Without this, approving a research/inbox item on the page only moved data/approvals.json: the
+ * source file kept saying "pending", so the next daily brief would re-list the same ask as awaiting
+ * a call and the two stores would disagree forever. Returns '' on success, or a warning string.
+ */
+function persistSourceDecision(item: Item, state: "approved" | "declined" | "pending", note = ""): string {
+  const origin = item.origin ?? "";
+  const ref = item.refId ?? "";
+  if (!ref || (origin !== "research" && origin !== "inbox")) return "";
+  const now = new Date().toISOString();
+  const decidedNote = state === "pending" ? null : note || "decided via the approvals inbox";
+  try {
+    if (origin === "research") {
+      const raw = JSON.parse(readFileSync(RESEARCH_QUEUE, "utf8"));
+      const rows: Record<string, unknown>[] = Array.isArray(raw) ? raw : raw.items ?? raw.queue ?? [];
+      let hit = false;
+      for (const r of rows) {
+        if (r && (r as { id?: string }).id === ref) {
+          (r as { approval?: unknown }).approval = {
+            ...(((r as { approval?: object }).approval) ?? {}),
+            state,
+            decided: state === "pending" ? null : now,
+            decided_note: decidedNote,
+          };
+          hit = true;
+        }
+      }
+      if (!hit) return `source write skipped: ${ref} no longer in the research queue`;
+      const tmp = `${RESEARCH_QUEUE}.tmp`;
+      writeFileSync(tmp, JSON.stringify(raw, null, 1) + "\n");
+      renameSync(tmp, RESEARCH_QUEUE);
+      return "";
+    }
+    const lines = readFileSync(INBOX, "utf8").split("\n").filter((l) => l.trim());
+    let hit = false;
+    const outLines = lines.map((l) => {
+      try {
+        const r = JSON.parse(l);
+        if (r && r.id === ref) {
+          hit = true;
+          r.state = state;
+          r.decided = state === "pending" ? null : now;
+          r.decided_note = decidedNote;
+          return JSON.stringify(r);
+        }
+      } catch {
+        /* unparseable line: keep it verbatim */
+      }
+      return l;
+    });
+    if (!hit) return `source write skipped: ${ref} no longer in the inbox`;
+    const tmp = `${INBOX}.tmp`;
+    writeFileSync(tmp, outLines.join("\n") + "\n");
+    renameSync(tmp, INBOX);
+    return "";
+  } catch (e) {
+    return `source write FAILED for ${ref}: ${(e as Error).message}`;
+  }
+}
+
 function taskBody(item: Item): string {
   // LANE A GUARD: an approval authorises a PROPOSAL, not an apply. Without this the generated task
   // body said nothing about it and a worker could legitimately read "approved" as "go ahead and ship".
@@ -222,6 +291,10 @@ function decideOne(item: Item, action: Action): Outcome {
     item.status = "pending";
     item.decidedAt = null;
     item.decidedVia = null;
+    // Reset the SOURCE too, or the queue it came from still reads "decided" and the item vanishes
+    // from the next brief while the page shows it pending again.
+    const undoWarn = persistSourceDecision(item, "pending");
+    if (undoWarn) warn = warn ? `${warn} ${undoWarn}` : undoWarn;
     // Bump the attempt so a re-approve gets a FRESH idempotency key. Without this the second approve
     // returned the already-finished task and the work never restarted. Verified 2026-11-11.
     item.attempt = (item.attempt ?? 0) + 1;
@@ -245,7 +318,8 @@ function decideOne(item: Item, action: Action): Outcome {
     item.status = "declined";
     item.decidedAt = new Date().toISOString();
     item.decidedVia = "approvals-inbox";
-    return { ...base, ok: true, changed: true, needsDispatch: false, message: "Declined. No task was created.", warn: "" };
+    const declineWarn = persistSourceDecision(item, "declined");
+    return { ...base, ok: true, changed: true, needsDispatch: false, message: "Declined. No task was created.", warn: declineWarn };
   }
 
   // ---------- approve ----------
@@ -262,6 +336,28 @@ function decideOne(item: Item, action: Action): Outcome {
 
   let taskId: string | null = item.kanbanTaskId ?? null;
   let message = "";
+
+  // RESEARCH / INBOX ITEMS ARE DECIDED WHERE THEY LIVE, not on the board: their producer reads its
+  // own file, so creating a kanban task here would dispatch work nobody asked for AND leave the
+  // source still saying "pending".
+  if (item.origin === "research" || item.origin === "inbox") {
+    const warn = persistSourceDecision(item, "approved");
+    if (warn) {
+      return { ...base, ok: false, changed: false, needsDispatch: false, message: "SOURCE WRITE FAILED — item left pending, nothing recorded.", warn };
+    }
+    item.status = "approved";
+    item.decidedAt = new Date().toISOString();
+    item.decidedVia = "approvals-inbox";
+    return {
+      ...base,
+      ok: true,
+      changed: true,
+      needsDispatch: false,
+      message: `Approved and recorded in ${item.origin === "research" ? "the research queue" : "the recommendation inbox"}. No board task created.`,
+      warn: "",
+      taskId: null,
+    };
+  }
 
   if (item.origin === "kanban") {
     if (!taskId) {

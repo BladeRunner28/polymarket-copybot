@@ -26,6 +26,10 @@ import datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROADMAP = os.path.join(ROOT, "data", "roadmap.json")
 STORE = os.path.join(ROOT, "data", "approvals.json")
+# Third source: the canonical inbox any job raises recommendations into (scripts/recommend.py).
+INBOX = os.path.join(ROOT, "data", "recommendation-inbox.jsonl")
+# Fourth source: repo/research audits awaiting a call (asset-queue.py owns the writes).
+RESEARCH_QUEUE = os.path.join(ROOT, "data", "research-asset-queue.json")
 
 PENDING_TAGS = {"awaiting-approval", "needs-approval", "lane-a"}
 
@@ -219,6 +223,116 @@ def kanban_blocked_items(existing):
     return out
 
 
+def inbox_items(existing):
+    """Recommendations raised by ANY job via scripts/recommend.py. Third source.
+
+    Before 2026-12-01 a job's asks lived only in its Discord digest, so a recommendation could be
+    re-asked for weeks while the approvals page said "Waiting on you (0)". Anything raised here is
+    pending until the operator decides it on the page.
+    """
+    if not os.path.exists(INBOX):
+        return []
+    out = []
+    try:
+        with open(INBOX, encoding="utf-8") as fh:
+            raw = [ln.strip() for ln in fh if ln.strip()]
+    except Exception as exc:
+        print(f"FATAL: recommendation inbox unreadable ({exc}); refusing to write a queue that "
+              f"omits {INBOX}", file=sys.stderr)
+        raise SystemExit(1)
+    for line in raw:
+        try:
+            r = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if str(r.get("state")) != "pending":
+            continue
+        rid = str(r.get("id") or "")
+        if not rid:
+            continue
+        out.append({
+            "id": f"apr-{rid}",
+            "lane": str(r.get("lane") or "R"),
+            "status": "pending",
+            "title": first_sentence(r.get("title"), 200),
+            "proposal": first_sentence(r.get("proposal"), 700),
+            "evidence": str(r.get("evidence") or "")[:700],
+            "revert": str(r.get("revert") or "")[:400],
+            "source": f"inbox:{rid}",
+            "origin": "inbox",
+            "blockKind": None,
+            "refId": rid,
+            "requestedBy": str(r.get("source") or ""),
+            "createdAt": r.get("requested"),
+            "decidedAt": None, "decidedVia": None, "kanbanTaskId": None,
+        })
+    return out
+
+
+def research_pending_items(existing):
+    """Repo/research asks still at approval.state='pending'. Fourth source.
+
+    Measured 2026-12-01: 9 items sat pending here, some requested 2026-10-23, and NOTHING in the
+    approvals path read this file -- the only reader was scripts/asset-queue.py. The daily briefs
+    kept listing them as "awaiting your call" against a page that could not show them.
+    """
+    if not os.path.exists(RESEARCH_QUEUE):
+        return []
+    try:
+        with open(RESEARCH_QUEUE, encoding="utf-8") as fh:
+            raw = json.load(fh)
+    except Exception as exc:
+        print(f"FATAL: research queue unreadable ({exc}); refusing to write a queue that omits "
+              f"{RESEARCH_QUEUE}", file=sys.stderr)
+        raise SystemExit(1)
+    rows = raw if isinstance(raw, list) else raw.get("items") or raw.get("queue") or []
+    out = []
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        ap = r.get("approval")
+        if not isinstance(ap, dict) or str(ap.get("state")) != "pending":
+            continue
+        qid = str(r.get("id") or "")
+        if not qid:
+            continue
+        safe = re.sub(r"[^A-Za-z0-9._-]", "-", qid)
+        # `recommendation` is usually a DICT {text, decision_rule, effort, reversibility} -- printing
+        # it raw put a Python repr into the queue's one-line ask. Flatten it into the fields the page
+        # actually renders, and fall back to `note` for the older string-shaped entries.
+        rec = r.get("recommendation")
+        if isinstance(rec, dict):
+            ask = str(rec.get("text") or "").strip()
+            rule = str(rec.get("decision_rule") or "").strip()
+            effort = str(rec.get("effort") or "").strip()
+            rev = str(rec.get("reversibility") or "").strip()
+        else:
+            ask = str(rec or "").strip()
+            rule, effort, rev = "", "", ""
+        note = str(r.get("note") or "").strip()
+        headline = ask or note or qid
+        proposal_bits = [b for b in (ask or note, f"decision rule: {rule}" if rule else "",
+                                     f"effort: {effort}" if effort else "") if b]
+        out.append({
+            "id": f"apr-research-{safe}",
+            "lane": "R",
+            "status": "pending",
+            "title": first_sentence(f"{qid} — {headline}", 200),
+            "proposal": first_sentence(" · ".join(proposal_bits), 700),
+            "evidence": f"verdict={r.get('verdict')} stars={r.get('stars')} "
+                        f"license={r.get('license')} audited={r.get('audited')}",
+            "revert": rev[:400],
+            "source": f"research:{qid}",
+            "origin": "research",
+            "blockKind": None,
+            "refId": qid,
+            "report": str(r.get("report") or ""),
+            "createdAt": ap.get("requested"),
+            "decidedAt": None, "decidedVia": None, "kanbanTaskId": None,
+        })
+    return out
+
+
 def main():
     with open(ROADMAP) as fh:
         raw = json.load(fh)
@@ -286,6 +400,22 @@ def main():
     # cards that are shipped and tagged done (`profit-stop-060-carry`, `standard-maturity-size-factor`)
     # were still sitting there as pending decisions. A roadmap-sourced item whose card is now closed,
     # or whose card no longer exists, is retired instead of resurrected.
+    # Third and fourth sources: the canonical recommendation inbox (ANY job), and the research /
+    # audit queue. Merged in BEFORE `rebuilt` is computed, so a refreshed item's corrected text wins
+    # over the copy already in the store (otherwise the stale entry re-enters via "survive untouched"
+    # and the dedupe below skips the fresh one -- measured 2026-12-01: research titles kept rendering
+    # a raw dict repr after the formatter was fixed).
+    for source_fn in (inbox_items, research_pending_items):
+        for item in source_fn(existing):
+            prior = existing.get(item["id"])
+            if prior and prior.get("status") in ("approved", "declined"):
+                item.update({k: prior.get(k) for k in ("status", "decidedAt", "decidedVia")})
+            else:
+                item["status"] = "pending"
+            item["createdAt"] = (prior or {}).get("createdAt") or item.get("createdAt") or now
+            if not any(i["id"] == item["id"] for i in items):
+                items.append(item)
+
     rebuilt = {i["id"] for i in items}
     retired = []
     for iid, it in existing.items():
