@@ -169,14 +169,49 @@ if [ "${SCOPE_N:--1}" -eq 0 ] && [ "${ALL_N:-0}" -gt 0 ]; then
   exit 1
 fi
 
+# Stage 2b — UNION REFUTATION. The booth evaluates its pre-registered refutation on THIS tick's
+# legs only, so on 2026-12-01 it printed "NOT EVALUABLE: n=199 of the required 300" while the
+# union it feeds already carried 444 mid-carrying legs — a gate the accumulated evidence
+# satisfies must not read unevaluable because the last two hours were small. The reader is
+# committed (scripts/standard-union-refutation.py); it replicates summariseStamps()' widest-bucket
+# semantics and was parity-checked against the booth's own n=199 / -1.32c on the 12-01 snapshot.
+# Speak ONLY when the verdict string changes: this is a decision input, not a heartbeat.
+UR_OUT=$(/usr/bin/env python3 scripts/standard-union-refutation.py 2>&1); URC=$?
+if [ $URC -ne 0 ] || [ ! -f data/standard-fill-stamp-union-refutation.json ]; then
+  echo "standard fill chain: union refutation FAILED (rc=$URC) — the refutation this chain feeds has no evaluated answer this tick. Output tail:"
+  printf '%s\n' "$UR_OUT" | tail -6
+  exit 1
+fi
+UR_LINE=$(printf '%s' "$UR_OUT" | grep -E '^  VERDICT: ' | head -1); UR_LINE=${UR_LINE#  VERDICT: }
+UR_KEY=$(printf '%s' "$UR_OUT" | grep -E '^  VERDICT KEY: ' | head -1); UR_KEY=${UR_KEY#  VERDICT KEY: }
+UR_GATE=$(printf '%s' "$UR_OUT" | grep -oE 'gate 300  (NOT MET|MET)' | head -1)
+if [ -z "$UR_LINE" ] || [ -z "$UR_GATE" ] || [ -z "$UR_KEY" ]; then
+  echo "standard fill chain: union refutation ran but printed no VERDICT/KEY/gate line — interface drift, not a clean no-op. Output tail:"
+  printf '%s\n' "$UR_OUT" | tail -6
+  exit 1
+fi
+# The verdict SENTENCE embeds a live leg count, so it changes on almost every tick and is useless
+# as a change key. The KEY is the decision state (gate met, refutation fired) and is stable until
+# the answer itself moves — that is what this shim speaks on.
+UR_LAST=$(sed -n 's/.*"unionRefutationKey": *"\([^"]*\)".*/\1/p' "$STATE" 2>/dev/null | head -1)
+if [ "$UR_KEY" != "$UR_LAST" ]; then
+  REPORT_SPOKE=1
+  echo "standard fill-aware UNION REFUTATION [$UR_GATE]: $UR_LINE"
+fi
+UNION_REF_KEY=$UR_KEY
+UNION_REF_LINE=$UR_LINE
+
 # Stage 3 — say what happened (or stay quiet).
 report "$BOOTH_OUT" "$MLINE"
 RRC=$?
 
 # State for the next tick: advance only on a tick whose evidence made it into the union.
+# unionRefutation carries the verdict string so stage 2b can speak on CHANGE only; it is
+# JSON-escaped because the verdict is free text owned by the reader script.
 if [ $RRC -eq 0 ]; then
   union_n=$(printf '%s' "$MLINE" | grep -oE 'union=[0-9]+' | head -1); union_n=${union_n#union=}; union_n=${union_n:-0}
-  printf '{"at": %s, "nextSinceMs": %s, "ranAt": "%s", "pending": %s, "unionLegs": %s}\n' \
-    "$(date +%s)" "$RUN_START_MS" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$REPORT_PENDING" "$union_n" > "$STATE"
+  UR_ESC=$(printf '%s' "${UNION_REF_LINE:-}" | sed 's/\\/\\\\/g; s/"/\\"/g')
+  printf '{"at": %s, "nextSinceMs": %s, "ranAt": "%s", "pending": %s, "unionLegs": %s, "unionRefutationKey": "%s", "unionRefutation": "%s"}\n' \
+    "$(date +%s)" "$RUN_START_MS" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$REPORT_PENDING" "$union_n" "${UNION_REF_KEY:-}" "$UR_ESC" > "$STATE"
 fi
 exit $RRC

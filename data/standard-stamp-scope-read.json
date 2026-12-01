@@ -1,0 +1,78 @@
+{
+ "basis": "PaperTrade isDemo=0 AND botId='STANDARD' AND status IN ('closed','resolved') AND\nrealizedPnl IS NOT NULL; dedupe is NOT applied (this is a coverage census, not a PnL read, and\nevery leg is a leg the booth could stamp). Adjudicable = the leg's market has an l2-asset-map\nrow AND at least one of its assetIds has a book file on disk (data/l2/<assetId>.jsonl, or its\ncold-storage symlink target). A book file is NECESSARY, not sufficient: the booth additionally\nneeds a snapshot inside its lag window, which it reports separately.",
+ "l2_epoch_ms": 1788180352649,
+ "anchor_ms": 1793232000000,
+ "union": {
+  "any": 1077,
+  "book": 444,
+  "tape": 194
+ },
+ "by_month": [
+  {
+   "month": "2026-07",
+   "legs": 5415,
+   "bookable": 236,
+   "stamped_any": 0,
+   "stamped_book": 0,
+   "cost": 54857.39999999806,
+   "pnl": 9940.700000000239
+  },
+  {
+   "month": "2026-08",
+   "legs": 3666,
+   "bookable": 440,
+   "stamped_any": 0,
+   "stamped_book": 0,
+   "cost": 44029.39999999971,
+   "pnl": 367.10999999999746
+  },
+  {
+   "month": "2026-09",
+   "legs": 733,
+   "bookable": 148,
+   "stamped_any": 733,
+   "stamped_book": 111,
+   "cost": 13194.0,
+   "pnl": -1561.7099999999991
+  },
+  {
+   "month": "2026-10",
+   "legs": 145,
+   "bookable": 145,
+   "stamped_any": 145,
+   "stamped_book": 145,
+   "cost": 2535.78,
+   "pnl": 168.02999999999992
+  },
+  {
+   "month": "2026-11",
+   "legs": 170,
+   "bookable": 168,
+   "stamped_any": 170,
+   "stamped_book": 167,
+   "cost": 1886.0349999999999,
+   "pnl": 96.03000000000002
+  }
+ ],
+ "total": {
+  "legs": 10129,
+  "bookable": 1137,
+  "stamped_any": 1048,
+  "stamped_book": 423,
+  "cost": 116502.61499999778,
+  "pnl": 9010.160000000238
+ },
+ "gap": {
+  "legs": 859,
+  "bookable": 274,
+  "bookable_unstamped": 0,
+  "stamped_any": 859
+ },
+ "post_anchor": {
+  "legs": 189,
+  "bookable": 187,
+  "bookable_unstamped": 0
+ },
+ "headroom_legs": 0,
+ "gate_reachable_from_disk": false
+}
