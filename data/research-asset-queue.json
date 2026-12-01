@@ -741,6 +741,34 @@
    "status": "audited",
    "url": "https://github.com/darup67/market-lab",
    "verdict": "drop"
+  },
+  {
+   "approval": {
+    "decided": null,
+    "decided_note": null,
+    "requested": "2026-11-30 12:25 CST",
+    "state": "pending"
+   },
+   "audited": "2026-11-30 12:25 CST",
+   "claimed": "2026-11-30 12:20 CST",
+   "claimed_ts": 1796062810.911018,
+   "discovered": "2026-11-30 08:36 CST",
+   "id": "BijectiveLabs/bijective",
+   "license": "Apache-2.0",
+   "note": "Rust venue adapter for Polymarket CLOB: typed book frames at fixed-point scale, PING 10s, best-first normalisation ('live stream sends both sides ascending from",
+   "pushed": "2026-11-29",
+   "recommendation": {
+    "decision_rule": "If >=5% of those legs (>=12) flip to touched, adopt the stated-best correction in the fill instrument and restate the never-reachable share; else drop it and record the 2.3% phantom rate as immaterial",
+    "effort": "~2h, read-only replay over data/l2 + data/l2-events",
+    "reversibility": "measurement-only: delete the replay script; no booked number changes",
+    "text": "Re-derive the 236 never-reachable C-200 legs with the venue's stated best_bid/best_ask as authority (a held level better than the stated best is gone) in the fill instrument"
+   },
+   "report": "drafts/asset-audit-bijective-20261130.md",
+   "source": "agent",
+   "stars": 11,
+   "status": "audited",
+   "url": "https://github.com/BijectiveLabs/bijective",
+   "verdict": "watch"
   }
  ],
  "version": 1
