@@ -55,6 +55,10 @@ TITLE_VERDICT = re.compile(
 # A tag that asserts work finished. Prefix match so "shipped-2026-10-27" counts.
 CLOSED_TAGS = ("done", "closed", "withdrawn", "activated", "shipped", "applied", "refuted", "refused", "declined")
 
+# A card in one of these columns has finished moving; an APPROVED title there really is a closure.
+# Anywhere else an approval can still owe work or a withdrawal decision (see closure_evidence).
+TERMINAL_COLUMNS = {"done", "archived", "closed", "cancelled", "canceled"}
+
 
 def tags_of(card):
     t = card.get("tags")
@@ -88,7 +92,20 @@ def closure_evidence(card):
     title = str(card.get("title") or "")
     m = TITLE_VERDICT.search(title)
     if m:
-        return f"title:{m.group(1).upper()}"
+        verdict = m.group(1).upper()
+        # 2026-12-01 FIX — "APPROVED" is a decision to DO something; it is not proof the doing
+        # finished, nor that nothing is still owed. A non-terminal card can be approved and STILL be
+        # awaiting its own execution-or-withdrawal decision. Live casualty: card
+        # `profit-floor-ttr-24h-standard` sat in column In Progress through FOUR successive
+        # tuning-review asks ("withdraw or apply anyway?") while this rule kept it out of the queue on
+        # the strength of "APPROVED 2026-10-23" in its title -- that approval was the decision to
+        # SHADOW the floor, and the shadow then came back inert (0 of 646 legs change admission), which
+        # is precisely the new question nobody could see. Only a terminal column makes an APPROVED
+        # title a closure; otherwise fall through to the note-stamp test.
+        # Blast radius measured on the live board before shipping: exactly 1 card changes state.
+        col = str(card.get("column") or "").strip().lower()
+        if not (verdict == "APPROVED" and col not in TERMINAL_COLUMNS):
+            return f"title:{verdict}"
     # Note prose: only a STAMP counts, i.e. a segment that opens with the marker
     # ("--- APPLIED AND VERIFIED 2026-10-22"). A marker buried mid-sentence is prose about some other
     # thing that shipped -- measured on the live board, "APPLIED"/"SHIPPED" mid-sentence were the
