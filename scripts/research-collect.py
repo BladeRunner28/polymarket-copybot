@@ -692,14 +692,28 @@ def kalshi_snapshot(skipped: bool = False) -> list[str]:
     same endpoint under a 2-day close window returned $267,000 of summed volume on 18/200
     nonzero rows. So this block asks the close window and prints how many rows are nonzero,
     which makes a genuine zero visible as `0/200` instead of an unexplained `0`.
+
+    The close window alone was NOT enough: measured 2026-12-01, the 48h window still came
+    back 200/200 at 0 because the page was saturated by freshly-created MVE combo (parlay-
+    leg) markets, whose 24h volume is 0 by construction — the same silent zero one layer
+    down. `&mve_filter=exclude` returned real single markets (142/200 nonzero, $1.86 M
+    summed). The filter is asked first and the block falls back to the unfiltered query
+    (labelled) if the venue ever stops accepting the parameter, so a renamed param can
+    never turn this block into a false SOURCE FAILED or a hidden zero.
     """
     if skipped:
         REC.mark("kalshi.markets", "gated_off", "skipped by --skip-venues")
         return ["- (skipped by flag)"]
     now = int(time.time())
-    data, err = fetch_json(
-        "https://api.elections.kalshi.com/trade-api/v2/markets?limit=200&status=open"
-        f"&min_close_ts={now}&max_close_ts={now + KALSHI_CLOSE_WINDOW_S}")
+    base = ("https://api.elections.kalshi.com/trade-api/v2/markets?limit=200&status=open"
+            f"&min_close_ts={now}&max_close_ts={now + KALSHI_CLOSE_WINDOW_S}")
+    data, err = fetch_json(base + "&mve_filter=exclude")
+    mve_filter = True
+    if data is None:
+        # Never let a renamed/rejected parameter read as a dead venue: retry unfiltered and
+        # say which shape the numbers came from.
+        data, err = fetch_json(base)
+        mve_filter = False
     if data is None:
         REC.mark("kalshi.markets", factsheet_status.classify_fetch_note(err), err)
         return [f"- **SOURCE FAILED — Kalshi**: {err}"]
@@ -732,8 +746,10 @@ def kalshi_snapshot(skipped: bool = False) -> list[str]:
 
     vol = sum(vol_of(m) for m in mk)
     nonzero = sum(1 for m in mk if vol_of(m) > 0)
+    shape = "close-window, MVE combos excluded" if mve_filter else \
+            "close-window, MVE filter unavailable — parlay rows included"
     out = [f"- Kalshi: {len(mk)} open markets closing within 48h, summed 24h volume/OI "
-           f"{vol:,.0f} on {nonzero}/{len(mk)} nonzero rows (close-window, not newest-listing)"]
+           f"{vol:,.0f} on {nonzero}/{len(mk)} nonzero rows ({shape})"]
     top = sorted(mk, key=vol_of, reverse=True)[:6]
     for m in top:
         t = (m.get("title") or m.get("ticker") or "")[:76]
