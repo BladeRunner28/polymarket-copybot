@@ -162,6 +162,9 @@ def main():
                  100 * s["ex1"] / s["risk"] if s["risk"] else 0, ci))
 
     print("\nS2  THE CELL: C-200 Kelly path, entry < $0.20")
+    print("  [basis EXIT: hit = share of legs whose FILL-AWARE BOOKED pnl > 0; an unfilled leg books")
+    print("   0.00 and therefore counts as a miss -- this is a booked-positive rate over ATTEMPTS,")
+    print("   not a settlement win rate. The fill-conditioned split is S3.]")
     for name, rows, days in clocks:
         cell = [l for l in rows if l["lane"] == "C-200" and l["px"] < CHEAP_HI]
         if not cell:

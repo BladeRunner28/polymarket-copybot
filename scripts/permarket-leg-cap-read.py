@@ -46,11 +46,20 @@ THE CONFLICT THIS MUST BE ABLE TO SETTLE
 
 Run: python3 scripts/permarket-leg-cap-read.py
 """
+import random
 import sqlite3
 import sys
 from collections import defaultdict
 
-import numpy as np
+# NO NUMPY. This instrument imported numpy, which made it unrunnable under the interpreter the
+# rest of the repo uses: `python3` here is 3.9 while PYTHONPATH can point at a 3.14 venv, and
+# numpy's C extensions then fail to load ("No module named numpy._core._multiarray_umath"),
+# which is how tests/permarket-leg-cap-read.test.ts went red on 2026-12-01. A read-only
+# measurement instrument may not depend on an environment it does not control, so the three
+# numpy calls it actually needed (min, a seeded bootstrap sample, a percentile) are inlined
+# below. `pct` reproduces numpy's default 'linear' interpolation, so the printed CI is the same
+# quantity; the bootstrap draw order is not bit-identical to numpy's (different RNG), and that
+# is stated in the output rather than left to be discovered.
 
 DB = "prisma/dev.db"
 DAY_MS = 86_400_000
@@ -106,7 +115,7 @@ def summary(legs):
     by_day = defaultdict(float)
     for l in legs:
         by_day[l["term"] // DAY_MS] += l["pnl"]
-    daily = np.array(list(by_day.values()))
+    daily = list(by_day.values())
     ordered = sorted(legs, key=lambda l: -l["pnl"])[10:]
     ex_ntl = sum(l["ntl"] for l in ordered)
     # capital-days: a leg occupies its notional for its realised holding period.
@@ -117,13 +126,37 @@ def summary(legs):
         "ntl": ntl,
         "pnl": pnl,
         "roi": 100 * pnl / ntl if ntl else 0.0,
-        "worst_day": float(daily.min()) if len(daily) else 0.0,
-        "worst_day_pct_ntl": 100 * float(daily.min()) / ntl if ntl and len(daily) else 0.0,
+        "worst_day": float(min(daily)) if daily else 0.0,
+        "worst_day_pct_ntl": 100 * float(min(daily)) / ntl if ntl and daily else 0.0,
         "days": len(daily),
         "ex10_roi": (100 * sum(l["pnl"] for l in ordered) / ex_ntl) if ex_ntl else 0.0,
         "cap_days": cap_days,
         "pnl_per_kd": (1000 * pnl / cap_days) if cap_days else 0.0,
     }
+
+
+def pctile(xs, q):
+    """Percentile with numpy's default 'linear' interpolation, for a plain list."""
+    if not xs:
+        return None
+    v = sorted(xs)
+    if len(v) == 1:
+        return float(v[0])
+    pos = (len(v) - 1) * (q / 100.0)
+    lo = int(pos)
+    hi = min(lo + 1, len(v) - 1)
+    return float(v[lo] + (v[hi] - v[lo]) * (pos - lo))
+
+
+def _selftest():
+    """Pins the numpy replacement: interpolation endpoints and the interior."""
+    assert pctile([1, 2, 3, 4], 0) == 1.0 and pctile([1, 2, 3, 4], 100) == 4.0
+    assert pctile([1, 2, 3, 4], 50) == 2.5
+    assert abs(pctile([1, 2, 3, 4], 2.5) - 1.075) < 1e-12
+    assert abs(pctile([1, 2, 3, 4], 97.5) - 3.925) < 1e-12
+    assert pctile([7], 42) == 7.0 and pctile([], 50) is None
+    assert min([-3.0, 5.0]) == -3.0   # the worst-day call the numpy array used to serve
+    print("selftest OK: pctile matches numpy's linear interpolation at 0/2.5/50/97.5/100")
 
 
 def clustered_delta_pnl(base, capped, iters=600, seed=20261027):
@@ -137,14 +170,17 @@ def clustered_delta_pnl(base, capped, iters=600, seed=20261027):
     keys = sorted(set(b) | set(c))
     if not keys:
         return None
-    rng = np.random.default_rng(seed)
+    rng = random.Random(seed)
+    # per-market PnL is precomputed once: a resample then only sums already-reduced numbers, which
+    # is what the numpy version did implicitly and keeps 600 draws cheap without numpy.
+    bp = {k: sum(l["pnl"] for l in b.get(k, [])) for k in keys}
+    cp = {k: sum(l["pnl"] for l in c.get(k, [])) for k in keys}
+    n = len(keys)
     deltas = []
     for _ in range(iters):
-        pick = rng.choice(len(keys), len(keys), replace=True)
-        db = sum(sum(l["pnl"] for l in b.get(keys[i], [])) for i in pick)
-        dc = sum(sum(l["pnl"] for l in c.get(keys[i], [])) for i in pick)
-        deltas.append(dc - db)
-    return float(np.percentile(deltas, 2.5)), float(np.percentile(deltas, 97.5)), float(np.mean(deltas))
+        pick = [rng.randrange(n) for _ in range(n)]
+        deltas.append(sum(cp[keys[i]] for i in pick) - sum(bp[keys[i]] for i in pick))
+    return pctile(deltas, 2.5), pctile(deltas, 97.5), float(sum(deltas)) / len(deltas)
 
 
 def report(label, legs):
@@ -295,7 +331,12 @@ def main():
 
     ap = argparse.ArgumentParser(description="Per-market leg-cap read (read-only).")
     ap.add_argument("--db", default=DB, help="sqlite path (default: prisma/dev.db)")
+    ap.add_argument("--selftest", action="store_true",
+                    help="pin the numpy-free percentile/min replacement and exit")
     args = ap.parse_args()
+    if args.selftest:
+        _selftest()
+        return 0
     db = args.db
 
     legs = load(db)

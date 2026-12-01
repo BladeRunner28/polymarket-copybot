@@ -88,6 +88,47 @@ def row(tag, cells, width=28):
     print("  %-*s %s" % (width, tag, cells))
 
 
+def conc(ls):
+    """Concentration facts for a class: a class ROI is only an edge if it survives these.
+
+    median is the per-leg median (dollars, not ROI: legs differ in size), ex10 is the
+    class with its ten best legs deleted, top1 is the single best leg, pos is how many
+    legs were profitable, and wshare is the share of legs from the busiest wallet.
+    A headline that flips sign between raw and ex10 is ONE leg, not a class.
+    """
+    n = len(ls)
+    if not n:
+        return None
+    pnl = sorted((l["realizedPnl"] or 0.0 for l in ls), reverse=True)
+    ntl = sum(l["simulatedPositionSize"] for l in ls)
+    ex10 = sum(pnl[10:]) if n > 10 else 0.0
+    kept = sorted(ls, key=lambda l: -(l["realizedPnl"] or 0.0))[10:]
+    ex10_ntl = sum(l["simulatedPositionSize"] for l in kept)
+    med = pnl[n // 2] if n % 2 else (pnl[n // 2 - 1] + pnl[n // 2]) / 2.0
+    wc = {}
+    for l in ls:
+        w = l.get("walletAddress") or "?"
+        wc[w] = wc.get(w, 0) + 1
+    top_w = max(wc.values())
+    pos = sum(1 for x in pnl if x > 0)
+    return {"n": n, "median": med, "ex10": ex10,
+            "ex10_roi": (ex10 / ex10_ntl * 100.0) if ex10_ntl else None,
+            "ex10_n": len(kept), "top1": pnl[0], "pos": pos,
+            "wallets": len(wc), "wshare": top_w / float(n) * 100.0,
+            "top1_mkt": max(ls, key=lambda l: (l["realizedPnl"] or 0.0)).get("marketId", "?") if n else "?"}
+
+
+def concline(tag, ls, width=28):
+    c = conc(ls)
+    if c is None:
+        return
+    e = ("%+.0f (%+.1f%%, n=%d)" % (c["ex10"], c["ex10_roi"], c["ex10_n"])
+         if c["ex10_roi"] is not None else "%+.0f (n=%d)" % (c["ex10"], c["ex10_n"]))
+    print("  %-*s med %+7.2f  ex-top-10 %-20s pos %3d/%3d  wallets %2d top %4.1f%%"
+          % (width, tag, c["median"], e, c["pos"], c["n"], c["wallets"], c["wshare"]))
+    print("  %-*s biggest leg %+8.2f  %s" % (width, "", c["top1"], c["top1_mkt"]))
+
+
 def pgap(l):
     return l["trueP"] - l["tape_p0"]
 
@@ -395,6 +436,12 @@ def main():
         print()
         line("  post-fix, print paid-up", pu_post)
         line("  post-fix, through the ask", thr_post)
+        print("\n  CONCENTRATION of the same classes (level=leg; a flip to negative at ex-top-10")
+        print("  means the headline is one leg, not a class):")
+        concline("  post-fix, print paid-up", pu_post)
+        concline("  post-fix, at/below print", [l for l in post if pgap(l) <= 0.0])
+        pre = [l for l in S if l["openedTs"] < fix]
+        concline("  pre-fix,  print paid-up", [l for l in pre if pgap(l) > 0.0])
     print("\n  ONE LINE PER SCORING CYCLE, write-only, no decision:")
     print("    [PAID-UP] legs=%d gap_bid/med=%.2fc gap_ask/med=%.2fc through_ask=%d "
           "post_fix_pu=%d/150 roi=%+.1f%%")
@@ -417,6 +464,29 @@ def selftest():
     assert pgap(l1) > 0.0 and pgap(l2) <= 0.0
     n, ntl, p, r = agg([l1, l2])
     assert (n, ntl, p, r) == (2, 20.0, 0.0, 0.0)
+
+    # CONCENTRATION ARMS. A class ROI is only readable if the helper can see through it:
+    # arm (a) is a dominated class whose raw PnL is positive and whose ex-top-10 is negative,
+    # arm (b) pins the median on an even and an odd count, arm (c) pins the wallet share.
+    def leg(pnl, wallet="w1", sz=10.0, mkt="m1"):
+        return {"trueP": 0.5, "mkt_ask": 0.5, "mkt_mid": 0.5, "tape_p0": 0.5,
+                "simulatedPositionSize": sz, "realizedPnl": pnl,
+                "walletAddress": wallet, "marketId": mkt}
+    dom = [leg(+100.0, "whale", mkt="big")] + [leg(-1.0, "crowd%d" % (i % 4), mkt="m%d" % i)
+                                               for i in range(11)]
+    c = conc(dom)
+    assert c["n"] == 12 and c["top1"] == 100.0
+    assert sum(l["realizedPnl"] for l in dom) > 0.0, "raw class must read positive"
+    assert c["ex10"] < 0.0, "ex-top-10 must flip the dominated class negative"
+    assert c["pos"] == 1 and c["wallets"] == 5
+    assert abs(c["wshare"] - 100.0 * 3 / 12) < 1e-9   # 11 crowd legs over 4 wallets -> 3 max
+    assert c["top1_mkt"] == "big"
+    assert conc([leg(3.0), leg(1.0)])["median"] == 2.0            # even count
+    assert conc([leg(3.0), leg(1.0), leg(2.0)])["median"] == 2.0  # odd count
+    assert conc([]) is None
+    # and the flat class must NOT trip the ex-top-10 warning: same legs, no whale
+    flat = [leg(+2.0, "w%d" % i, mkt="f%d" % i) for i in range(12)]
+    assert conc(flat)["ex10"] > 0.0
     print("  selftest OK")
 
 
