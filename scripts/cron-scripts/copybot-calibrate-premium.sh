@@ -5,4 +5,13 @@
 # to Discord itself. Biweekly cadence (1st & 15th, 06:00).
 set -uo pipefail
 cd /Users/xsnyde2/polymarket-copybot
-./venv-calib/bin/python scripts/calibrate-premium.py
+# The Hermes host exports PYTHONPATH pointing at ITS OWN python3.14 site-packages.
+# Those paths land ahead of this venv's lib/python3.9/site-packages, so `import numpy`
+# resolves to the cp314 build and WangMLE.fit() dies with
+#   ImportError: numpy is required for WangMLE
+# (raised from wang_mle._require_numpy because numpy itself fails to load:
+#  "No module named 'numpy._core._multiarray_umath'").
+# Measured 2026-12-01: with PYTHONPATH inherited the fit raises; with it cleared the
+# same fit runs on 3,102 live Polymarket trades. Nothing in this script needs a
+# foreign site-packages, so drop it for this interpreter only.
+exec env -u PYTHONPATH ./venv-calib/bin/python scripts/calibrate-premium.py
