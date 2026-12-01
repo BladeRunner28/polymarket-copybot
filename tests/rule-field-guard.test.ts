@@ -23,13 +23,22 @@ describe("assertRuleFieldImplemented", () => {
     expect(isRuleFieldImplemented("minLiquidity")).toBe(true);
   });
 
-  it("throws for the staged v73 field, which has no consumer yet", () => {
-    expect(isRuleFieldImplemented("c200BandClipCaps")).toBe(false);
-    expect(() => assertRuleFieldImplemented("c200BandClipCaps")).toThrow(/NOT implemented/);
+  it("throws for a staged field that is not part of the Rules shape", () => {
+    expect(isRuleFieldImplemented("stagedOnly")).toBe(false);
+    expect(() => assertRuleFieldImplemented("stagedOnly")).toThrow(/NOT implemented/);
   });
 
   it("names the offending field in the message", () => {
-    expect(() => assertRuleFieldImplemented("c200BandClipCaps")).toThrow(/c200BandClipCaps/);
+    expect(() => assertRuleFieldImplemented("stagedOnly")).toThrow(/stagedOnly/);
+  });
+
+  it("PASSES for c200BandClipCaps as of 2026-12-01: the reader landed, the staging is over", () => {
+    // The guard's own negative control moved off this field when the consumer shipped
+    // (src/lib/band-size.ts::applyBandClipCaps + the scripts/score-trades.ts call site).
+    // Keeping the old assertion here would make the suite demand that the approved rule stay
+    // unbuildable — see drafts/profit-recs-20261201.md §R1.
+    expect(isRuleFieldImplemented("c200BandClipCaps")).toBe(true);
+    expect(() => assertRuleFieldImplemented("c200BandClipCaps")).not.toThrow();
   });
 
   it("does not accept an inherited member as a rule field", () => {
@@ -79,6 +88,8 @@ describe("countRuleFieldReaders", () => {
     };
     walk("src");
     expect(countRuleFieldReaders("minLiquidity", sources)).toBeGreaterThan(0);
-    expect(countRuleFieldReaders("c200BandClipCaps", sources)).toBe(0);
+    // WAS 0 until 2026-12-01: the field was declared in Rules with no consumer, so the approved
+    // cap could not be applied. src/lib/band-size.ts now parses + applies it.
+    expect(countRuleFieldReaders("c200BandClipCaps", sources)).toBeGreaterThanOrEqual(1);
   });
 });

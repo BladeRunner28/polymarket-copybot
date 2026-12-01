@@ -65,3 +65,60 @@ export function isInBandRange(price: number, range: string): boolean {
   if (!Number.isFinite(price)) return false;
   return price >= parsed.lo && price < parsed.hi;
 }
+
+/**
+ * `c200BandClipCaps` — BAND-SCOPED HARD CLIP, the reader for the rule approved on 2026-11-11
+ * (card `profit-band-clip-rebalance`; draft `drafts/profit-band-clip-rebalance-20261112.md`,
+ * re-priced in `drafts/profit-recs-20261201.md` §R1). Without this reader the field could not be
+ * applied at all: `apply-v73-c200-cheap-band-clip.ts` refuses to write a field that `DEFAULT_RULES`
+ * does not carry, so an operator "yes" had no executable form for 20 days (v74 fixed the same
+ * defect class for `mainPathShortTtrSkipClipUsd` on 2026-11-30).
+ *
+ * SPEC: comma-separated `lo-hi:capUsd` entries, e.g. `"0.0-0.2:10"` or `"0.0-0.2:10,0.8-1.0:25"`.
+ *   - band edges are the SAME as every other band mechanism in this file (lo inclusive, hi
+ *     exclusive) so the two cannot disagree about a boundary price;
+ *   - the cap is a MINIMUM-only clamp: a size at or below the cap is untouched, so this can never
+ *     LIFT a clip — that is what keeps it a risk rail rather than a silent size increase;
+ *   - empty / malformed / non-positive entry => that entry is skipped (disabled), so a revert is
+ *     one rule field and a typo can only ever fail closed;
+ *   - the tightest matching entry wins when ranges overlap (min of caps), so ordering in the
+ *     string cannot change the result.
+ *
+ * NOT a factor: `c200BandSizeFactor` multiplies, this clamps. They compose (factor first, then
+ * cap) and the call site orders them that way.
+ */
+export interface BandClipCap {
+  lo: number;
+  hi: number;
+  capUsd: number;
+}
+
+export function parseBandClipCaps(spec: string | null | undefined): BandClipCap[] {
+  if (!spec || typeof spec !== "string") return [];
+  const out: BandClipCap[] = [];
+  for (const raw of spec.split(",")) {
+    const part = raw.trim();
+    if (!part) continue;
+    const idx = part.lastIndexOf(":");
+    if (idx <= 0) continue;
+    const range = parseBandRange(part.slice(0, idx));
+    if (!range) continue;
+    const capUsd = Number(part.slice(idx + 1));
+    if (!Number.isFinite(capUsd) || capUsd <= 0) continue;
+    out.push({ lo: range.lo, hi: range.hi, capUsd });
+  }
+  return out;
+}
+
+/** Clamp `sizeUsd` to the tightest cap whose band contains `price`. No match / empty spec = unchanged. */
+export function applyBandClipCaps(sizeUsd: number, price: number, spec: string | null | undefined): number {
+  if (!Number.isFinite(sizeUsd) || sizeUsd <= 0) return sizeUsd;
+  if (!Number.isFinite(price)) return sizeUsd;
+  let cap: number | null = null;
+  for (const c of parseBandClipCaps(spec)) {
+    if (price < c.lo || price >= c.hi) continue;
+    cap = cap === null ? c.capUsd : Math.min(cap, c.capUsd);
+  }
+  if (cap === null) return sizeUsd;
+  return Math.min(sizeUsd, cap);
+}

@@ -17,7 +17,7 @@ import { assertPaperOnly, clampPaperSize } from "../src/lib/safety";
 import { c200HourPolicy, etHourNow, isHourBlackedOut } from "../src/lib/hour-policy";
 import { effectiveExposureCap, marketCapDecision, walletCapDecision, longshotConcurrencyDecision, isPortfolioGate } from "../src/lib/exposure-cap";
 import { readWalletCapBaseline, baselineFor } from "../src/lib/wallet-cap-basis";
-import { applyBandSizeFactor, isInBandRange } from "../src/lib/band-size";
+import { applyBandSizeFactor, isInBandRange, applyBandClipCaps } from "../src/lib/band-size";
 import { classifyMainPathShortTtr, appendMainPathShortTtrShadow, shadowRecord } from "../src/lib/mainpath-ttr-block";
 import { appendWalletCapShadow } from "../src/lib/shadow-wallet-cap";
 import { appendLowConfShadow } from "../src/lib/shadow-lowconf";
@@ -1070,6 +1070,24 @@ async function main() {
                   `factor=${rules.c200BandSizeFactor} size ${positionSize.toFixed(2)}→${sized.toFixed(2)} (lane=${result.lane ?? "main"})`
               );
               positionSize = sized;
+            }
+          }
+
+          // 2026-12-01 profit review (Lane B: reader only, field ships EMPTY = OFF; the apply is the
+          // operator's `apply-v73 --yes`, and the approved value is being re-priced to $10): the
+          // band-scoped HARD CLIP the 2026-11-11 approval needed. Placed after Kelly / ET haircut /
+          // band factor and BEFORE the mainpath short-TTR block, so (a) the size that books is the
+          // size every downstream gate measures and (b) the short-TTR predicate reads the CAPPED
+          // clip — without that ordering a $100 cheap clip could be skipped as ">= $60" while the
+          // leg that books is $10. Min-only: this can never raise a size.
+          if (botId === "BANKROLL_200" && positionSize && rules.c200BandClipCaps) {
+            const capped = applyBandClipCaps(positionSize, currentPrice, rules.c200BandClipCaps);
+            if (capped !== positionSize) {
+              log(
+                `[BAND-CLIP] ${t.marketId} entry=${currentPrice.toFixed(3)} spec=${rules.c200BandClipCaps} ` +
+                  `size ${positionSize.toFixed(2)}→${capped.toFixed(2)} (lane=${result.lane ?? "main"})`
+              );
+              positionSize = capped;
             }
           }
 

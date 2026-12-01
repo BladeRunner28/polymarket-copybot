@@ -370,6 +370,28 @@ export interface Rules {
    * cheap-band clip cap: 73% of the cohort is px<0.20, so a $25 cap would make this inert.
    */
   mainPathShortTtrSkipClipUsd: number;
+
+  /**
+   * BAND-SCOPED HARD CLIP for the C-200 lane, spec `"lo-hi:capUsd[,...]"`, parsed and applied by
+   * `src/lib/band-size.ts::applyBandClipCaps` at the same call site as `c200BandSizeFactor`
+   * (scripts/score-trades.ts, after Kelly / ET haircut / band factor, BEFORE the mainpath short-TTR
+   * block, so that predicate reads the size that books).
+   *
+   * WHY IT EXISTS. The cheap Kelly path (entry < $0.20) is the book's largest single loss cell:
+   * fill-aware 2026-12-01, 34d live era, 49 legs / $4,668 / -$851.18 (-18.2%), of which 19 FILLED
+   * legs are -$851.18 (-48.1%) while the same cell's 30 unfilled legs carry only -4.9% as their
+   * p(fill)=1 counterfactual -- the fill itself is adversely selected by 43pp. 45 of the 49 legs
+   * are >= $60 (Kelly-funded to the $100 rail); a $10 cap on 0.0-0.2 is worth +$246.59 over 21d
+   * (+$11.74/day) and +$756.76 over 34d (+$22.16/day) under linear rescale, and $10 dominates the
+   * originally approved $25 on every clock (scripts/profit-cheap-cap-read.py S5).
+   *
+   * 0/empty = OFF and byte-identical to v74 behaviour; no match = no clamp; the clamp can only
+   * LOWER a size. Approved value: "0.0-0.2:10" (apply-v73 writes "0.0-0.2:25" unless edited).
+   * Do NOT ship together with mainPathShortTtrSkipClipUsd as if they were independent: 73% of that
+   * block's cohort is px < 0.20, so this cap makes most of that cohort unreachable, and the block
+   * then only binds on >= $60 clips with px >= 0.20. Ship one, measure, then the other.
+   */
+  c200BandClipCaps: string;
 }
 
 export const DEFAULT_RULES: Rules = {
@@ -532,6 +554,9 @@ export const DEFAULT_RULES: Rules = {
   // 0 = OFF: no behaviour change until the operator runs
   // scripts/apply-mainpath-short-ttr-block.ts --yes (the approved value is 60).
   mainPathShortTtrSkipClipUsd: 0,
+  // "" = OFF: no band-scoped clip. Approved value "0.0-0.2:10" (card profit-band-clip-rebalance,
+  // re-priced 2026-12-01); applied by scripts/apply-v73-c200-cheap-band-clip.ts --yes.
+  c200BandClipCaps: "",
 };
 
 export async function getActiveRules(): Promise<{ rules: Rules; version: number; id: string }> {
