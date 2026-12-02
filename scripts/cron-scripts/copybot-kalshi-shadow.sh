@@ -38,10 +38,21 @@ cd "$REPO"
 # resolves to a managed venv interpreter with no numpy, while this script needs numpy only
 # here (the ledger builder below is stdlib-only, which is why the rest of the run was fine).
 # Fix: pin the interpreter that has numpy and send stderr to the log instead of /dev/null.
-FIT_PY="${FIT_PY:-/usr/bin/python3}"
+#
+# 2026-12-01 (self-audit, Lane B): the 2026-11-09 fix pinned /usr/bin/python3 (3.9.6), whose
+# numpy install is ABI-broken ("No module named 'numpy._core._multiarray_umath'"), so the refit
+# failed on 219 consecutive runs and the artifact stayed frozen at the 2026-11-23 fit. Prefer a
+# Homebrew python3 (verified: /opt/homebrew/bin/python3 = 3.14.7 + numpy 2.5.4), then fall back
+# to the old pin. Also drops the bogus "weekly refit due" signal that a failed refit produced.
+FIT_PY="${FIT_PY:-/opt/homebrew/bin/python3}"
+[ -x "$FIT_PY" ] || FIT_PY=/usr/bin/python3
 if [ ! -f data/shadow-score-model.json ] || [ -n "$(find data/shadow-score-model.json -mmin +10080 2>/dev/null)" ]; then
   echo "-- refitting shadow-score model (interpreter: $FIT_PY)"
-  "$FIT_PY" scripts/shadow-expectancy-model.py --fit 2>>"$LOG" | tail -2 || echo "!! refit failed — reusing existing artifact (stderr appended to $LOG)"
+  if ! "$FIT_PY" scripts/shadow-expectancy-model.py --fit 2>>"$LOG" | tail -2; then
+    echo "!! refit failed with $FIT_PY — retrying with /usr/bin/python3 (stderr appended to $LOG)"
+    "/usr/bin/python3" scripts/shadow-expectancy-model.py --fit 2>>"$LOG" | tail -2 \
+      || echo "!! refit failed — reusing existing artifact (stderr appended to $LOG)"
+  fi
 fi
 
 # 2) rebuild the ledger + summary (idempotent)
