@@ -1,19 +1,34 @@
 #!/usr/bin/env python3
 """
-Deterministic signature of the PENDING-APPROVAL set, for gating a cron job.
+Deterministic signature of the APPROVAL-QUEUE set, for gating a cron job.
 
 WHY: the user wants approval requests "as they come up" AND a 09:00/20:00 digest. A job that simply
 runs often would notify on every tick whether or not anything changed. This prints ONLY the approval
-queue, in a stable order, with no timestamps and no volatile fields — so a cron `monitor` can skip the
+queue, in a stable order, with no timestamps and no volatile fields -- so a cron `monitor` can skip the
 LLM run entirely while the set is unchanged and wake it the moment a NEW approval item appears.
 
-An approval item is a roadmap card carrying the `awaiting-approval` tag. The worker adds that tag when
-it finishes preparing a Lane A proposal; it never removes it. When the user says yes, the worker
-retires the tag and records the decision, which is itself a signature change (correctly — an approval
-leaving the queue is worth knowing about).
+WHAT "IN THE QUEUE" MEANS (corrected 2026-12-01): a card carrying `awaiting-approval` or `lane-a` is a
+DECLARATION by the worker, not a decision by the operator. The operator's decision lives in
+data/approvals.json (the store the page reads and the decide route writes). The first version of this
+gate printed the tag set alone, so a card whose ask had already been approved on the page still printed
+as if it were waiting -- measured 2026-12-01: 36 tagged cards, 33 of them ALREADY DECIDED (approved
+between 2026-11-12 and 2026-11-29, per `apr-<card id>` items in the store), 3 closed and store-excluded,
+0 pending. Every digest since 2026-11-12 that quoted "N cards tagged awaiting-approval" as a pending
+queue was over-reading the tag. The store is the authority; the tag is an assertion to be resolved.
 
-Output contract: one line per item, `<id> | <title>`; empty string when the queue is empty. Must stay
-deterministic or every tick will look changed.
+SINCE 2026-11-11 the cron alert keys on scripts/cron-gates/approval-store-signature.py instead. This
+gate stays useful because roadmap tags are what WORKERS read (and what this digest quotes), so it must
+not restate a decided ask as undecided.
+
+Output contract: one line per item, `<STATE> | <id> | <title>`, stable order; empty string when the
+queue is empty. States:
+  PENDING                tagged and no decision in the store (the safe direction)
+  PENDING-NO-ITEM        tagged, store has no item for it AND does not list it as closed
+  APPROVED:<YYYY-MM-DD>  decided approved on the approvals page (application is the operator's step)
+  DECLINED               decided declined, but the card still advertises the ask -- a real mismatch
+  CLOSED-STORE-EXCLUDED  store excluded/retired it with a reason (card closed, tag left behind)
+  AMBIGUOUS:<n>          more than one store item matches the card id; refuse to guess
+A summary goes to stderr, so stdout stays byte-stable for change detection.
 """
 import json
 import os
@@ -39,6 +54,69 @@ def _find_repo_root(start: str) -> str:
 
 ROOT = _find_repo_root(os.path.dirname(os.path.abspath(__file__)))
 CARD = os.path.join(ROOT, "data", "roadmap.json")
+STORE = os.path.join(ROOT, "data", "approvals.json")
+
+# Truncated ids exist in the store (e.g. apr-profit-mainpath-short-tenor-cl for ...-clip), so a prefix
+# match is needed; the floor keeps it from matching unrelated cards.
+MIN_PREFIX = 18
+
+
+def _norm(s: str) -> str:
+    s = str(s or "")
+    return s[4:] if s.startswith("apr-") else s
+
+
+def resolve(cid: str, items, closed):
+    """Return (state, note) for one card id. Pure: no IO, so the self-test can pin every branch."""
+    hits = []
+    for i in items or []:
+        iid = str(i.get("id") or "")
+        if not iid:
+            continue
+        if iid == "apr-" + cid:
+            hits.append(i)
+            continue
+        nid = _norm(iid)
+        k = min(len(cid), len(nid))
+        if k >= MIN_PREFIX and nid[:k] == cid[:k]:
+            hits.append(i)
+    distinct = {str(i.get("id")): i for i in hits}
+    if len(distinct) > 1:
+        return "AMBIGUOUS:%d" % len(distinct), ",".join(sorted(distinct))
+    if distinct:
+        i = list(distinct.values())[0]
+        st = str(i.get("status") or "pending")
+        if st == "approved":
+            return "APPROVED:%s" % str(i.get("decidedAt") or "")[:10], str(i.get("id"))
+        if st == "declined":
+            return "DECLINED", str(i.get("id"))
+        return "PENDING", str(i.get("id"))
+    for c in closed or []:
+        if str(c.get("card") or "") == cid or str(_norm(c.get("id") or "")) == cid:
+            why = str(c.get("reason") or c.get("why") or "")[:60]
+            return "CLOSED-STORE-EXCLUDED", why
+    return "PENDING-NO-ITEM", ""
+
+
+def collect(roadmap: dict, store: dict):
+    items = (store or {}).get("items") or []
+    closed = list((store or {}).get("excluded") or []) + list((store or {}).get("retired") or [])
+    out = []
+    for c in (roadmap or {}).get("cards", []):
+        tags = [str(t) for t in (c.get("tags") or [])]
+        # 2026-10-27 (user-approved): key on `lane-a` as well, because the tag-only rule made a Lane A
+        # proposal invisible when it was tagged `lane-a`/`proposed` but not `awaiting-approval` --
+        # standard-band-size-shadow sat in that state. A Lane A item cannot hide from the operator again.
+        # `no-resurface` outranks visibility: sizing-rails-dead-and-inverse was explicitly told not to
+        # be re-surfaced. It stays on the board but never pings again.
+        if "no-resurface" in tags:
+            continue
+        if "awaiting-approval" not in tags and not ("lane-a" in tags and str(c.get("column")) != "Done"):
+            continue
+        cid = str(c.get("id", ""))
+        state, note = resolve(cid, items, closed)
+        out.append((state, cid, str(c.get("title", ""))[:110], note))
+    return out
 
 
 def main() -> int:
@@ -49,29 +127,74 @@ def main() -> int:
         print("SIGNATURE-ERROR: cannot read roadmap.json: %s" % e)
         return 0
 
-    items = []
-    for c in d.get("cards", []):
-        tags = [str(t) for t in (c.get("tags") or [])]
-        # 2026-10-27 (user-approved): key on `lane-a` as well, because the tag-only rule made a Lane A
-        # proposal invisible when it was tagged `lane-a`/`proposed` but not `awaiting-approval` --
-        # standard-band-size-shadow sat in that state. A Lane A item cannot hide from the operator again.
-        # A card that is NOT actually awaiting a decision is filtered out by its column below, so this
-        # widens WHO is visible without turning the gate into a noise source.
-        # `no-resurface` outranks visibility: sizing-rails-dead-and-inverse was explicitly told not to
-        # be re-surfaced. It stays on the board but never pings again.
-        if "no-resurface" in tags:
-            continue
-        if "awaiting-approval" in tags or ("lane-a" in tags and str(c.get("column")) != "Done"):
-            items.append((str(c.get("id", "")), str(c.get("title", ""))[:110]))
-
-    if not items:
-        print("")
+    # A missing/unreadable decision store is NOT "nothing decided". Degrade to the loud token so the
+    # gate can never again assert a decided set it did not read.
+    try:
+        with open(STORE) as f:
+            store = json.load(f)
+    except Exception as e:
+        print("DECISION-STORE-UNAVAILABLE | data/approvals.json | %s" % e)
         return 0
 
-    for cid, title in sorted(items):
-        print("%s | %s" % (cid, title))
+    rows = collect(d, store)
+    if not rows:
+        print("")
+        print("approval-queue: 0 items", file=sys.stderr)
+        return 0
+
+    for state, cid, title, note in sorted(rows, key=lambda r: (r[1], r[0])):
+        print("%s | %s | %s" % (state, cid, title))
+
+    counts = {}
+    for state, _cid, _t, _n in rows:
+        key = state.split(":")[0]
+        counts[key] = counts.get(key, 0) + 1
+    print("approval-queue: %d items | %s" % (
+        len(rows), " ".join("%s=%d" % kv for kv in sorted(counts.items()))), file=sys.stderr)
     return 0
 
 
+# ---------------------------------------------------------------- self-test
+def _selftest() -> int:
+    items = [
+        {"id": "apr-card-approved", "status": "approved", "decidedAt": "2026-11-16T10:00:00.000Z"},
+        {"id": "apr-card-truncated-long-ident", "status": "approved", "decidedAt": "2026-11-12T10:00:00Z"},
+        {"id": "apr-card-declined", "status": "declined", "decidedAt": "2026-11-20T10:00:00Z"},
+        {"id": "apr-card-pending", "status": "pending"},
+        {"id": "apr-ambig-card-long-identifier", "status": "approved", "decidedAt": "2026-11-12T10:00:00Z"},
+        {"id": "apr-ambig-card-long-identifier-plus", "status": "pending"},
+    ]
+    closed = [{"card": "card-closed", "reason": "tag:done"}]
+    arms = [
+        ("approved card resolves APPROVED with its date",
+         resolve("card-approved", items, closed)[0] == "APPROVED:2026-11-16", None),
+        ("truncated store id still resolves (prefix rule)",
+         resolve("card-truncated-long-identifier", items, closed)[0] == "APPROVED:2026-11-12", None),
+        ("declined card is NOT reported pending",
+         resolve("card-declined", items, closed)[0] == "DECLINED", None),
+        ("pending item stays PENDING",
+         resolve("card-pending", items, closed)[0] == "PENDING", None),
+        ("untagged-in-store card with no item is PENDING-NO-ITEM, never decided",
+         resolve("card-unknown", items, closed)[0] == "PENDING-NO-ITEM", None),
+        ("store-excluded card reads CLOSED-STORE-EXCLUDED",
+         resolve("card-closed", items, closed)[0] == "CLOSED-STORE-EXCLUDED", None),
+        ("two matching items refuse to guess",
+         resolve("ambig-card-long-identifier-plus", items, closed)[0].startswith("AMBIGUOUS"), None),
+    ]
+    fails = 0
+    for label, ok, _ in arms:
+        print("  [%s] %s" % ("PASS" if ok else "FAIL", label))
+        fails += 0 if ok else 1
+    # mutation arm: a gate that ignored the store would report the approved card as PENDING
+    mutated = resolve("card-approved", [], [])[0]
+    ok = mutated != "APPROVED:2026-11-16"
+    print("  [%s] (mutation) dropping the store changes the verdict for an approved card" % ("PASS" if ok else "FAIL"))
+    fails += 0 if ok else 1
+    print("selftest: %d arms, %d failed" % (len(arms) + 1, fails))
+    return 1 if fails else 0
+
+
 if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        sys.exit(_selftest())
     sys.exit(main())
