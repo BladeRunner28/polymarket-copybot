@@ -1,0 +1,39 @@
+settled deduped legs: 6332
+
+=== S1. FILL CLASSES (dedupe, both bots) — is 'unfilled' the same as 'unaudited'? ===
+class         n      cost       pnl    roi%  has fillResolvedAt
+filled      362      5491      -700   -12.7      362/362   (100.0%)
+unfilled    795     12375      2269    18.3      795/795   (100.0%)
+NULL       5175     57829      5868    10.1        0/5175  (0.0%)
+  stamp provenance (all settled, incl. duplicates):
+    NULL      basis=(none)       n=12179
+    unfilled  basis=book-window  n=799
+    filled    basis=book-window  n=365
+
+=== S2. BOOKED PRICE vs THE ASK THAT SIDE HAD TO PAY (nearest snapshot -1..+15m) ===
+class         n     cost      pnl    roi%   gap_c  spread_c    amb  nosnap
+filled      234     4669     -609   -13.0    1.32      1.83    126       2
+unfilled    585     9891      344     3.5    1.33      1.90    204       6
+NULL       2389    29135     1309     4.5    1.02      1.80   1063    1723
+  booked INSIDE the spread: 2972/3208 legs (92.6%) — the book has no 'crossed' cohort at all
+
+=== S3. VALUE OF THE MID-FILL ASSUMPTION (if the same contracts paid the ask) ===
+class         cost    sub$  sub%risk  mean_px  gap%px
+filled        4669     331     7.09%    0.379   3.49%
+unfilled      9891     671     6.79%    0.394   3.38%
+NULL         29135    1679     5.76%    0.535   1.90%
+  ALL: $2682 on $43695 booked risk = 6.14% of capital
+
+=== S4. THE UNFILLED CLASS'S LARGEST PROFIT LEGS (stamped, so not 'unaudited') ===
+  BANKROLL_200  ufc-prelag-nelari-2026-10-06               px=0.1450 clip=$100 pnl=+589.66 basis=book-window
+  BANKROLL_200  will-anthropic-have-the-best-ai-model-at-t px=0.1000 clip=$100 pnl=+575.00 basis=book-window
+  BANKROLL_200  will-forgotten-island-opening-weekend-box- px=0.0500 clip=$20 pnl=+380.00 basis=book-window
+  BANKROLL_200  fif-arg-bur-2026-10-03-total-5pt5          px=0.0650 clip=$20 pnl=+287.69 basis=book-window
+  BANKROLL_200  cbb-utsa-sea-2026-11-11                    px=0.0694 clip=$20 pnl=+268.02 basis=book-window
+
+=== S5. ARITHMETIC BOUND ON ITEM 1 (maker) — spread capture alone, on the filled cohort ===
+  filled cohort: n=234 cost=$4669 pnl=$-609 roi=-13.0%
+  mean gap-to-ask 1.32c on mean price 0.379 = 3.49% of stake by arithmetic mean, 8.26% dollar-weighted
+  a PERFECT mid fill on the same legs returns $386 = 8.26pp of ROI
+  => best case -4.8% vs the +5pp bar (needs >= -8.0%)
+  this bounds PRICE improvement only; a maker that also avoids adverse prints can beat it
