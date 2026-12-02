@@ -352,6 +352,15 @@ def main():
 
     now = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     items, skipped_closed, added, kept = [], [], 0, 0
+    # 2026-12-02 self-audit (Lane B): `new` counted ONLY roadmap-sourced items. An inbox row from
+    # scripts/recommend.py (any job's ask) and a blocked board card were appended without touching
+    # either counter, so the cron one-liner printed "new 0" while the queue grew -- measured
+    # 2026-12-02 06:55: two raised asks took the store 76 -> 78 and pending 0 -> 2, and the intake
+    # still reported "pending 2 | new 0 | refreshed 47". "new 0" is what the digest and the operator
+    # read to decide whether anything arrived; the asks that mattered were the ones it excluded.
+    inbox_new = 0
+    board_new = 0
+    survived = 0
 
     for card in cards:
         tags = tags_of(card)
@@ -415,6 +424,11 @@ def main():
             item["createdAt"] = (prior or {}).get("createdAt") or item.get("createdAt") or now
             if not any(i["id"] == item["id"] for i in items):
                 items.append(item)
+                # "new" must mean NEW TO THE STORE, not "rebuilt this hour": every pending ask is
+                # re-emitted by its source on every run, so counting appends would print the same
+                # non-zero number forever and make the line unreadable. Measured 2026-12-02.
+                if prior is None:
+                    inbox_new += 1
 
     rebuilt = {i["id"] for i in items}
     retired = []
@@ -433,6 +447,7 @@ def main():
                             "why": "card closed, de-tagged or absent from the roadmap"})
             continue
         items.append(it)
+        survived += 1
 
     # Second source: blocked board cards. Sticky decisions apply here too.
     for item in kanban_blocked_items(existing):
@@ -444,6 +459,8 @@ def main():
         item["createdAt"] = (prior or {}).get("createdAt") or now
         if not any(i["id"] == item["id"] for i in items):
             items.append(item)
+            if prior is None:
+                board_new += 1
 
     order = {"pending": 0, "approved": 1, "declined": 2}
     items.sort(key=lambda i: (order.get(i.get("status"), 3), str(i.get("createdAt") or "")))
@@ -487,7 +504,9 @@ def main():
     os.replace(tmp, STORE)
 
     print(f"approvals-intake: {len(items)} items | pending {store['counts']['pending']} "
-          f"| new {added} | refreshed {kept} | excluded {len(skipped_closed)} | retired {len(retired)}")
+          f"| new {added + inbox_new + board_new} (roadmap {added}, inbox/research {inbox_new}, "
+          f"board {board_new}) | roadmap refreshed {kept} | survived {survived} "
+          f"| excluded {len(skipped_closed)} | retired {len(retired)}")
     for e in skipped_closed:
         print(f"  excluded [{e['reason']}] {e['card']} ({e['column'] or 'no column'})")
     return 0
