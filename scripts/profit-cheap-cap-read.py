@@ -214,6 +214,40 @@ def main():
             print("     %-13s $%-5d %5d %6d %+8.2f %+8.2f %+9.2f %+8.2f"
                   % (name, cap, bind, len(cell), b0, v, v - b0, (v - b0) / days))
 
+    # ---------------- S5b (added 2026-12-02, Lane B repair)
+    # S5 measures the cell on the WHOLE live era, but RuleSet v74 (2026-11-30T14:17:45Z) blocks
+    # clip >= $60 AND ttr 2-24h in this lane, and that cohort is the cell's entire loss. A reader
+    # who quotes S5 alone will price a cap against a population the live ruleset no longer admits.
+    print("\nS5b POST-v74 RESIDUAL: what the cap would touch on the book as it is now")
+    c2 = con()
+    try:
+        r74 = c2.execute("select createdAt from RuleSet where version=74").fetchone()
+        v74_ms = int(r74["createdAt"]) if r74 and r74["createdAt"] else None
+    except Exception:
+        v74_ms = None
+    cell_all = [dict(l) for l in L if l["lane"] == "C-200" and l["px"] < CHEAP_HI]
+    for l in cell_all:
+        row = c2.execute(
+            "select timeToResolution t from MarketSnapshot where marketId=? and collectedAt<=? "
+            "and timeToResolution is not null order by collectedAt desc limit 1",
+            (l["market"], l["op"] + 900_000)).fetchone()
+        l["ttr"] = float(row["t"]) if row and row["t"] is not None else None
+    c2.close()
+    blocked = [l for l in cell_all
+               if l["ntl"] >= 60 and l["ttr"] is not None and 2 <= l["ttr"] < 24]
+    resid = [l for l in cell_all if l not in blocked]
+    print("     cell %d legs $%.0f booked %+.2f  minus v74's cohort %d legs ($%.0f, booked %+.2f)"
+          % (len(cell_all), sum(x["ntl"] for x in cell_all), sum(x["b"] for x in cell_all),
+             len(blocked), sum(x["ntl"] for x in blocked), sum(x["b"] for x in blocked)))
+    b0 = sum(x["b"] for x in resid)
+    print("     RESIDUAL %d legs $%.0f booked %+.2f  <-- the population a cap touches today"
+          % (len(resid), sum(x["ntl"] for x in resid), b0))
+    for cap in (10, 25, 40):
+        v, nb = cap_shadow(resid, cap)
+        print("     residual cap $%-3d -> %+8.2f  delta %+8.2f  binds %d" % (cap, v, v - b0, nb))
+    post = [l for l in cell_all if v74_ms and l["op"] >= v74_ms]
+    print("     cell openings since v74 (settled): %d legs" % len(post))
+
     print("\nS6  same shadow, whole book (so the cell's share of the lever is visible)")
     for name, rows, days in clocks:
         b0 = sum(x["b"] for x in rows)
