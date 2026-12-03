@@ -33,6 +33,7 @@ import argparse
 import json
 import os
 import sqlite3
+import re
 import statistics
 import sys
 import time
@@ -49,6 +50,21 @@ LIVE_ERA_MS = 1793000000000
 
 # Price bands. Edges are inclusive-low, exclusive-high, except the last which is closed.
 BANDS = [(0.00, 0.05), (0.05, 0.20), (0.20, 0.40), (0.40, 0.60), (0.60, 0.80), (0.80, 0.90), (0.90, 1.01)]
+
+
+def norm_outcome(x):
+    """
+    Canonical form for comparing OUR outcome label against the venue's winner label.
+
+    These two vocabularies do NOT agree in case: our ObservedTrade rows carry 'YES' / 'NO' /
+    'UNDER' / 'RAVENS', while the CLOB snapshot carries 'Yes' / 'No' / 'Under' / 'Luis Gurule'.
+    A raw == therefore scores every settled refusal as a loss, which is what this instrument did on
+    its first full run - it reported a 1.0% hit rate overall and 0.6% on legs bought at 0.94,
+    i.e. a market inverted, which is impossible. Fixed here, once, so no caller re-implements it.
+    """
+    if x is None:
+        return None
+    return re.sub(r"\s+", " ", str(x)).strip().lower()
 
 
 def band_of(p):
@@ -131,7 +147,11 @@ def main():
         p = float(r["p"])
         if not (0.0 < p < 1.0):
             continue
-        won = (r["oc"] == t["winner"])
+        our_out = norm_outcome(r["oc"])
+        win_out = norm_outcome(t["winner"])
+        if our_out is None or win_out is None:
+            continue
+        won = (our_out == win_out)
         pnl = (1.0 - p) if won else (-p)
         b = band_of(p)
         c = cells[b]
@@ -187,7 +207,9 @@ def main():
                   "else 0. Per-unit PnL = (1-p) win / -p loss. Break-even hit = mean price. "
                   "NO fill-probability, fee, spread, or exit-timing modelling — read a positive "
                   "result as an upper bound on what the filter costs, and a negative one as "
-                  "evidence the filter was right."),
+                  "evidence the filter was right. Outcome labels are compared case-insensitively "
+                  "(our YES/NO/team-name vs the venue's Yes/No/team-name) - a raw comparison scores "
+                  "every leg as a loss."),
         "since_ms": args.since,
         "refusal_rows": len(rows),
         "settled_refusals": total_n,

@@ -342,6 +342,75 @@ living. Reaching the $1,750/7d ladder gate is still a year-2 question.
 
 ---
 
+## THE REFUSAL COUNTERFACTUAL — 13,478 settled refusals, and it changes the diagnosis
+
+The backfill completed: **3,460 markets fetched, 0 failed**. The counterfactual went from settling 18
+refusals to settling **13,478**. First run returned an impossible result (1.0% overall hit rate,
+0.6% on legs bought at 0.94) — a pure case mismatch, our `'YES'`/`'RAVENS'` against the venue's
+`'Yes'`/`'Luis Gurule'`, which scored every leg as a loss. Fixed and re-run:
+
+| band | n | hit% | pay% | edge | pnl/$1 |
+|---|---|---|---|---|---|
+| 0.00–0.05 | 199 | 0.5% | 1.1% | −0.6 | −0.006 |
+| 0.05–0.20 | 686 | 8.7% | 12.9% | −4.1 | −0.041 |
+| 0.20–0.40 | 2,221 | 28.1% | 31.7% | −3.5 | −0.035 |
+| **0.40–0.60** | **8,065** | **46.0%** | **49.7%** | **−3.6** | **−0.036** |
+| 0.60–0.80 | 1,686 | 43.7% | 67.3% | **−23.6** | **−0.236** |
+| 0.80–0.90 | 291 | 79.4% | 85.3% | −5.9 | −0.059 |
+| 0.90–1.01 | 330 | 93.0% | 93.9% | −0.9 | −0.009 |
+| **ALL** | **13,478** | **42.1%** | **48.2%** | **−6.1** | **−0.061** |
+
+### Finding A — the rule engine has been right all along
+
+**Every single band of refusals would have lost money.** The filters were never the problem; they
+were blocking losses. The 0.60–0.80 band is the striking case: those candidates looked like
+reasonable favourites and won only **43.7%** of the time against a **67.3%** price — a **−23.6pp**
+hole, **−$0.236 per dollar**, that our rules avoided entirely. That is direct evidence the
+admission logic is doing real work.
+
+### Finding B — the loss is a property of the POPULATION, not of our picks
+
+This is the finding that actually matters:
+
+| population | n | hit | pay | edge |
+|---|---|---|---|---|
+| **0.40–0.60 refusals** (what we decline) | 8,065 | 46.0% | 49.7% | **−3.6pp** |
+| **our actual book** (what we take) | 221 | 38.0% | 41.5% | **−3.5pp** |
+
+**They agree to within 0.1pp.** Our book is not a badly-chosen subset of a good population — it is a
+*typical* subset of a population that carries −3.6pp before any selection happens. Picking any 221 of
+those 8,065 legs, or all 8,065, produces the same expectancy. **No filter can fix a negative-mean
+population**, which is why every conditional rule tested over five weeks failed: they were all
+re-slicing a stream that was already negative.
+
+### Finding C — my own favourite-band recommendation does not survive the test
+
+I raised `rec-08212f631767` on the strength of the documented +0.3–0.8% favourite premium. Tested
+against our own refusals:
+
+- **330 favourites at p ≥ 0.90: hit 93.0% vs 93.9% paid = −0.9pp.** 95% CI on the hit rate is
+  **[90.3%, 95.8%]**, which **contains break-even**. The point estimate is negative; it is also
+  statistically indistinguishable from the documented edge.
+- **Resolving a 0.5pp edge at a 93% base rate requires ~10,004 legs. We have 330.**
+- **The Crypto/Politics filter has no supply.** The band's 330 legs are sports 173 (‑1.8pp),
+  other 152 (‑0.0pp), esports 5 (+4.0pp). **Zero crypto, zero politics** — the two categories the
+  literature says carry the bias are absent from our candidate stream entirely.
+
+**Verdict on the favourite band: not refuted, but not supported either, and unfalsifiable at our
+volume.** The documented edge is smaller than our detection floor by a factor of ~30. Recommending it
+would have meant committing capital to an effect we cannot measure for years. **I am withdrawing that
+recommendation** rather than leaving it queued as if the evidence supported it.
+
+### What this leaves
+
+**There is no measured positive-expectancy direction available to this bot today.** Not copying, not
+the favourite band, not any filter on either. That is the honest state. The next step is not another
+rule — it is deciding whether to (a) keep the book small and purely observational while the edge scan
+looks for a *large*-effect mechanism, or (b) stop paper risk on a population with a measured negative
+mean. Both are defensible; neither reaches profitability in two months.
+
+---
+
 ## Verdict (final, internal + external)
 
 1. **The copy paradigm as currently operated has no edge, and this is now measured rather than

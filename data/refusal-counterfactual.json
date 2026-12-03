@@ -1,0 +1,98 @@
+{
+  "generated_at_utc": "2026-12-03T18:50:40Z",
+  "generator": "scripts/refusal-counterfactual.py",
+  "basis": "Back each refused candidate at priceAtDecision, hold to settlement, pay 1 on a win else 0. Per-unit PnL = (1-p) win / -p loss. Break-even hit = mean price. NO fill-probability, fee, spread, or exit-timing modelling \u2014 read a positive result as an upper bound on what the filter costs, and a negative one as evidence the filter was right. Outcome labels are compared case-insensitively (our YES/NO/team-name vs the venue's Yes/No/team-name) - a raw comparison scores every leg as a loss.",
+  "since_ms": 1793000000000,
+  "refusal_rows": 14546,
+  "settled_refusals": 13478,
+  "unjoined_rows": 0,
+  "no_truth_file": 3,
+  "truth_not_decisive": 457,
+  "truth_markets_loaded": 20921,
+  "bands": [
+    {
+      "band": "0.00-0.05",
+      "n": 199,
+      "distinct_markets": 60,
+      "distinct_wallets": 11,
+      "hit_rate": 0.5,
+      "mean_price": 1.13,
+      "edge_pp": -0.63,
+      "pnl_per_unit": -0.00629,
+      "verdict": "flat"
+    },
+    {
+      "band": "0.05-0.20",
+      "n": 686,
+      "distinct_markets": 278,
+      "distinct_wallets": 20,
+      "hit_rate": 8.75,
+      "mean_price": 12.88,
+      "edge_pp": -4.13,
+      "pnl_per_unit": -0.04135,
+      "verdict": "cost"
+    },
+    {
+      "band": "0.20-0.40",
+      "n": 2221,
+      "distinct_markets": 619,
+      "distinct_wallets": 29,
+      "hit_rate": 28.14,
+      "mean_price": 31.65,
+      "edge_pp": -3.51,
+      "pnl_per_unit": -0.03512,
+      "verdict": "cost"
+    },
+    {
+      "band": "0.40-0.60",
+      "n": 8065,
+      "distinct_markets": 1537,
+      "distinct_wallets": 36,
+      "hit_rate": 46.03,
+      "mean_price": 49.67,
+      "edge_pp": -3.64,
+      "pnl_per_unit": -0.03641,
+      "verdict": "cost"
+    },
+    {
+      "band": "0.60-0.80",
+      "n": 1686,
+      "distinct_markets": 554,
+      "distinct_wallets": 26,
+      "hit_rate": 43.71,
+      "mean_price": 67.3,
+      "edge_pp": -23.59,
+      "pnl_per_unit": -0.23585,
+      "verdict": "cost"
+    },
+    {
+      "band": "0.80-0.90",
+      "n": 291,
+      "distinct_markets": 219,
+      "distinct_wallets": 14,
+      "hit_rate": 79.38,
+      "mean_price": 85.29,
+      "edge_pp": -5.91,
+      "pnl_per_unit": -0.05912,
+      "verdict": "cost"
+    },
+    {
+      "band": "0.90-1.01",
+      "n": 330,
+      "distinct_markets": 218,
+      "distinct_wallets": 15,
+      "hit_rate": 93.03,
+      "mean_price": 93.92,
+      "edge_pp": -0.89,
+      "pnl_per_unit": -0.00888,
+      "verdict": "flat"
+    }
+  ],
+  "all": {
+    "n": 13478,
+    "hit_rate": 42.09,
+    "mean_price": 48.17,
+    "edge_pp": -6.08,
+    "pnl_per_unit": -0.06077
+  }
+}
