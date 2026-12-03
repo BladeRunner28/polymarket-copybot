@@ -157,6 +157,89 @@ At an average entry of 41.5c, break-even requires a **41.5% hit rate**. We produ
 
 ---
 
+## The time horizon, computed rather than asserted
+
+The gap is **+3.5pp** of hit rate (38.0% realised → 41.5% required at our price). What it takes to
+*confirm* an effect of that size, at 80% power and α=0.05, is a sample-size question:
+
+| question | answer |
+|---|---|
+| filled legs to confirm +3.5pp | **1,523** |
+| our actual throughput | **5.9 filled legs/day** (221 over 37.3 days) |
+| ⇒ time to confirm | **257 days = 8.5 months** |
+| what a 61-day window can resolve | only **+7.2pp** or larger |
+
+**Throughput is the binding constraint, and it is the one lever that is fully under our control:**
+
+| volume | legs/day | months to confirm +3.5pp | 2-month resolution |
+|---|---|---|---|
+| 1× (today) | 5.9 | **8.5** | +7.2pp |
+| 2× | 11.8 | 4.2 | +5.1pp |
+| 3× | 17.7 | 2.8 | +4.2pp |
+| 5× | 29.5 | 1.7 | +3.2pp |
+| 10× | 59.0 | 0.9 | +2.3pp |
+
+And effect size dominates everything (months to confirm, at today's 5.9/day):
+
+| edge | months |
+|---|---|
+| +3.5pp | 8.47 |
+| +7pp | 2.13 |
+| +10pp | 1.05 |
+| +15pp | 0.46 |
+
+### Verdict on the horizon
+
+- **A marginal improvement is not discoverable inside two months.** At current volume the window
+  resolves only effects ≥7.2pp. Any plan built on "we will find another 3.5 points" is a plan to
+  learn nothing by February.
+- **The realistic horizon to profitability is 3–4 months, and only under two conditions**: a
+  large-effect direction is found (≥7pp), *and* paper throughput is raised 3–5× so it can be
+  confirmed rather than hoped at.
+- **If only marginal edges exist, the horizon is 10–12 months** — 8.5 months to confirm at today's
+  rate, then whatever it takes to earn from an edge that small.
+- **The $1,750/7d ladder gate is not a two-month question at all.** A genuine +5pp edge on ~$450/day
+  of risk is roughly **+$22/day ≈ $154/week**. Reaching $1,750/week requires either an edge order of
+  magnitude larger or risk an order of magnitude larger. That is a year-2 milestone.
+
+**Therefore the two-month goal should not be "profit".** It should be *knowing whether a
+positive-expectancy direction exists*, with throughput raised so that the answer arrives in weeks.
+
+---
+
+## Continual external research — the channel that makes this possible
+
+`scripts/pm-edge-scan.py` (cron **`69f32469caf4`**, every 4h, no-LLM, silent when nothing is new).
+
+| source | status 2026-12-03 | note |
+|---|---|---|
+| GitHub | **OK** | 6 repo queries, sorted by last push |
+| HuggingFace | **OK** | models + datasets |
+| arXiv | **OK** | q-fin queries, newest-first |
+| Hacker News | **OK** | Algolia story search |
+| Reddit | **FAILED** | `www.reddit.com` is **403** on `.json` and **404/429** on `.rss` from this host; pullpush.io used as a flaky substitute |
+| X / Twitter | **UNAVAILABLE** | `xurl` not installed, no credentials in `~/.hermes/.env` |
+
+Design decisions worth recording: relevance is weighted toward **large-expectancy mechanisms**
+(market making, liquidity rewards, arbitrage, favourite-longshot bias, calibration, copy lead-lag)
+and away from generic "I built a bot" posts — because the maths above says a small edge cannot be
+confirmed in time. A failed source is always named, never silently dropped. First live run: **33
+candidates**, second run **NEW=0 in 31s** (dedupe verified), `--quiet` emits **0 bytes** on a
+no-news run.
+
+**First-run observation, recorded deliberately:** several 0-star repos created on the same day with
+near-identical names (`prediction-market-arb-radar`, `predmarket-arb-radar`,
+`prediction-market-arbitrage`, `pred-arbitrage`, `autonomous-prediction-arbitrage-wire`) match the
+dropper pattern previously seen in the two highest-starred "Polymarket copy bots". One item looked
+substantive: `mbordash/DRADIS` (Rust, 38 stars, updated today). Nothing from this run has been
+executed or vendored.
+
+**Two credential decisions are outstanding** and each costs a source:
+Reddit needs OAuth (`REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` in `~/.hermes/.env`) to stop relying
+on pullpush; X needs `xurl` installed plus API credentials. Neither is passable through chat.
+
+---
+
 ## Verdict (internal evidence, final)
 
 1. **The copy paradigm as currently operated has no edge, and this is now measured rather than
