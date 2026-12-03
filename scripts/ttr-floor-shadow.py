@@ -29,6 +29,11 @@ controls armed (lane disabled -> 75 cases move; lane window 2-12h -> 15; lane sc
 conclusion as `reach` and prints it beside the verdict, so a FLIP message never reads
 as "this will block the band" when it blocks nothing.
 
+  The probe is RUN on every pass (0.55 s, deterministic, read-only) and its own case
+  count, ruleset and clock go into the artifact. Before 2026-12-03 those numbers were a
+  literal pasted in on 2026-11-23 under RuleSet v73, printed beside a ruleset_version_read
+  that had moved on to v74 -- a claim about "the live ruleset" measured on another one.
+
 THE DECISION -- n-DRIVEN (user chose option A, 2026-10-23):
   At n >= 150 settled legs in the at-risk band, FLIP LIVE unless the band's net ROI
   is >= +3.0%. A band that returns +3% or better is profitable work we would be
@@ -73,7 +78,10 @@ Read-only. Writes data/ttr-floor-shadow.json only.
 """
 import json
 import os
+import re
+import shutil
 import sqlite3
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -127,6 +135,78 @@ def live_lane_window(c):
                 int(row[1]))
     except Exception:
         return FALLBACK_SHORT_TTR_MIN_H, FALLBACK_SHORT_TTR_MAX_H, None
+
+
+def run_reach_probe():
+    """Run scripts/ttr-floor-reach-probe.ts and return what it MEASURED on this pass.
+
+    2026-12-03 (self-audit, Lane B). Until now the shadow carried the probe's conclusion as a
+    LITERAL -- "0 of 22464 grid cases change under the live ruleset; controls A/B/C reach
+    75/15/1115" -- written 2026-11-23 while RuleSet v73 was live, printed in the same artifact
+    as `ruleset_version_read`, which is whatever is live AT READ TIME (v74 on 2026-12-03).
+    A claim about "the live ruleset" was therefore attached to a ruleset it had never been
+    measured on, and it would have gone on saying INERT with the same case count no matter
+    what the rules did next: a cached conclusion wearing a fresh measurement's clothes.
+    The probe is deterministic, read-only and takes 0.55 s (measured 2026-12-03 12:57Z), so it
+    is RUN each pass and its own numbers, ruleset and clock are recorded. If it cannot run,
+    `ok` is False and the text says PROBE-ERROR -- callers then refuse to quote a case count
+    rather than falling back to the old literal.
+
+    TTR_REACH_PROBE_CMD overrides the command (used to prove the failure path in a harness);
+    unset in cron, where the default is npx with a node_modules/.bin/tsx fallback.
+    """
+    cmd = os.environ.get("TTR_REACH_PROBE_CMD")
+    argv = cmd.split() if cmd else ["npx", "tsx", "scripts/ttr-floor-reach-probe.ts"]
+    if not cmd and not shutil.which("npx"):
+        local_tsx = os.path.join(ROOT, "node_modules", ".bin", "tsx")
+        if os.path.exists(local_tsx):
+            argv = [local_tsx, "scripts/ttr-floor-reach-probe.ts"]
+    rec = {
+        "ok": False, "reached": None, "cases": None, "controls": {}, "armed": None,
+        "ruleset": None, "cmd": " ".join(argv),
+        "asOf": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "error": None,
+    }
+    try:
+        p = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, timeout=180)
+    except Exception as exc:                       # noqa: BLE001 — reported, never swallowed
+        rec["error"] = "%s: %s" % (type(exc).__name__, exc)
+        return rec
+    text = (p.stdout or "") + "\n" + (p.stderr or "")
+    m = re.search(r"active RuleSet\s+(v\d+)", text)
+    if m:
+        rec["ruleset"] = m.group(1)
+    m = re.search(r"reached\s+(\d+)\s*/\s*(\d+)", text)
+    if m:
+        rec["reached"], rec["cases"] = int(m.group(1)), int(m.group(2))
+    m = re.search(r"controls:\s*A=(\d+)\s+B=(\d+)\s+C=(\d+)\s*->\s*(ARMED|BROKEN)", text)
+    if m:
+        rec["controls"] = {"A": int(m.group(1)), "B": int(m.group(2)), "C": int(m.group(3))}
+        rec["armed"] = m.group(4) == "ARMED"
+    if p.returncode != 0:
+        tail = (p.stderr or p.stdout or "").strip().splitlines()
+        rec["error"] = "exit %d: %s" % (p.returncode, tail[-1][:200] if tail else "no output")
+        return rec
+    if rec["cases"] is None or rec["armed"] is None:
+        rec["error"] = "output not parseable (the reached/cases or controls line is missing)"
+        return rec
+    rec["ok"] = True
+    return rec
+
+
+def reach_probe_text(pr):
+    """One honest sentence about the probe, shared by the report line and the artifact."""
+    if not pr["ok"]:
+        return ("`%s` DID NOT RUN as of %s (%s) -- the grid case count is UNKNOWN, not 0, so read "
+                "the INERT verdict as resting on the last run that did"
+                % (pr.get("cmd"), pr["asOf"], pr.get("error")))
+    txt = ("`%s` run %s on %s: %s of %s grid cases move; controls A=%d B=%d C=%d %s"
+           % (pr.get("cmd"), pr["asOf"], pr["ruleset"] or "(ruleset unread)",
+              format(pr["reached"], ","), format(pr["cases"], ","),
+              pr["controls"]["A"], pr["controls"]["B"], pr["controls"]["C"],
+              "ARMED" if pr["armed"] else "BROKEN"))
+    if not pr["armed"]:
+        txt += " -- a control reached ZERO cases, so the probe cannot fail: discount the case count"
+    return txt
 
 
 def main():
@@ -392,12 +472,16 @@ def main():
             why += ("; the originally-drafted %d-day deadline has elapsed but is RETIRED -- n is "
                     "the only trigger" % SHADOW_DAYS_SUPERSEDED)
 
+    # Run the reach probe on THIS pass: its numbers, ruleset and clock are recorded rather
+    # than a conclusion pasted in on 2026-11-23 (see run_reach_probe).
+    probe = run_reach_probe()
+    probe_txt = reach_probe_text(probe)
+
     flip_effect = (
         "INERT: %d of %d settled band legs would change admission under the live ruleset "
         "(%d already take the short-TTR lane path; %d are main-path legs whose only added skip "
-        "is the floor's and are rescued back onto the same path). Measure with "
-        "`npx tsx scripts/ttr-floor-reach-probe.ts` (0 of 22,464 grid cases move; controls armed)."
-        % (len(reachable), b["legs"], len(lane_band), len(main_band))
+        "is the floor's and are rescued back onto the same path). Grid probe: %s."
+        % (len(reachable), b["legs"], len(lane_band), len(main_band), probe_txt)
     ) if not reachable else (
         "%d of %d settled band legs are NOT rescued by the lane window and would be BLOCKED"
         "%s."
@@ -465,7 +549,13 @@ def main():
             "band_legs": b["legs"],
             "unresolved_eligibility": len(unresolved),
             "probe": "npx tsx scripts/ttr-floor-reach-probe.ts",
-            "probe_result": "0 of 22464 grid cases change under the live ruleset; controls A/B/C reach 75/15/1115",
+            "probe_result": probe_txt,
+            "probe_ok": probe["ok"],
+            "probe_asof": probe["asOf"],
+            "probe_ruleset": probe["ruleset"],
+            "probe_controls": probe["controls"],
+            "probe_armed": probe["armed"],
+            "probe_error": probe["error"],
             "note": (
                 "reachable_band_legs counts settled band legs the rescue would NOT clear, i.e. the "
                 "legs a 2->24h raise would actually block. A band-removal counterfactual over ALL "
