@@ -240,7 +240,109 @@ on pullpush; X needs `xurl` installed plus API credentials. Neither is passable 
 
 ---
 
-## Verdict (internal evidence, final)
+## External evidence (returned 2026-12-03) — what the literature says
+
+Ranked brief with 26 citations. The short version:
+
+| family | grade | measured edge | solo-feasible |
+|---|---|---|---|
+| **Favourite band p≥0.90** | **documented** | **+0.3–0.8%/trade** (58.7M PM buys, $9.66B) | **YES — existing bot** |
+| Market making (be the maker) | documented | +1.12%/trade aggregate | **NO** — back-of-queue −0.33c/share |
+| Liquidity-rewards farming | documented | 0.70× modelled accrual | NO — live pilot net negative |
+| Cross-venue Kalshi arb | practitioner | 0.87c gap vs 1.32c risk | NO |
+| NegRisk sum-to-one arb | documented | ~$40M captured industry-wide | NO — already captured |
+| News-latency sniping | practitioner | $85 total per event | NO — "the print-taker strategy is dead" |
+| **Copy-trading a wallet** | **no-evidence** | **Spearman 0.011 (24.2M legs)** | **NO — four independent nulls** |
+| Forecasting alpha | no-evidence | +20pp hit rate for top earners | Not transferable as a recipe |
+
+**Four independent nulls on copy-trading**, three of them external and large:
+Akey et al. (2.48M wallets, $67B) find month-to-month persistence only "modest";
+an independent split-half test on **24.2M fill legs / 6,119 wallets** returns
+Spearman 0.011 (p=0.39), with the **best past decile (+47%) returning −4.7% out of sample**
+and 160 wallets that made >$10k collectively **losing $95k**; and our own book independently
+returns **ρ=+0.048**. That agreement across three datasets is as close to settled as this gets.
+
+**The mechanism behind the losing side is order-book role, not wallet choice.** Every
+large-sample study decomposing by role finds makers beat takers — Akey et al. (+9.0pp per SD,
+top earners 47.3% maker volume vs 17.1%), Becker (72.1M trades, +1.12% vs −1.12%), Whelan
+(−9.64% vs −31.46%). **Our book is a taker book.** That is the documented losing side.
+
+---
+
+## THE FEE IS THE MISSING PIECE — and our book was quietly gross
+
+`src/lib/fee.ts` carries **"STATUS: NOT WIRED. Nothing in the live path imports this module yet."**
+`realizedPnl` is documented as *the price-path number*, and no fee columns exist on `PaperTrade`.
+So every figure this book has ever reported is **gross of taker fees**. Measured on our 221 legs
+using the venue's own law (`fee = C × rate × p × (1−p)`):
+
+| | value |
+|---|---|
+| gross PnL (what we report) | **−$916.74 (−18.3%)** |
+| entry taker fees at documented rates | $143.92 |
+| exit fee on early exits | $21.39 |
+| **net after fees** | **−$1,082.06 (−21.6%)** |
+| average fee drag | **2.87% of notional** |
+| **break-even hit rate** | **41.52% price-only → 42.73% with fees** |
+
+**Our real gap is −4.7pp, not −3.5pp.** And the fee curve explains why:
+
+```
+price band    fee as % of notional (0.05 rate)
+0.00-0.05          4.88%
+0.05-0.20          4.38%
+0.40-0.60          2.50%   <- we trade here (avg 0.415)
+0.80-0.90          0.75%
+0.90-1.00          0.25%   <- 11x cheaper
+```
+
+The fee is `rate × (1−p)`, so it is **largest exactly where we live and smallest exactly where the
+documented edge is.** We pay 2.87% of notional to run a strategy with no information edge. That is
+not bad luck; that is the transfer the studies describe.
+
+---
+
+## The revised two-month plan
+
+**1. Stop copying. It is not a tuning problem, it is a closed question.** Four nulls. Every further
+conditional rule re-slices the same noise. v75's clip cut and 168h skip remain correct as damage
+control.
+
+**2. Test the favourite band (p ≥ 0.90) as the replacement lane.** This is the only documented edge
+expressible with the bot we already have: **+0.3–0.8% per trade**, fee-advantaged **11×**, and we
+already have the supply — our **853 refusals over 29 days at mean price 0.956** are precisely this
+band, currently declined by an entry ceiling. Pre-registered decision rule and refutation below.
+
+**3. Wire the fee before any further measurement.** Every number this book produces is optimistic by
+~2.9% of notional. Card `fee-booking-net-ledger` is approved in principle; the columns do not exist.
+Until this lands, no result — ours or the new lane's — is trustworthy.
+
+**4. Keep the edge scan running** (cron `69f32469caf4`, every 4h) so the next candidate arrives
+without anyone remembering to look.
+
+### Honest expected value of the favourite-band switch
+
+The brief is blunt and I am not dressing it up: **+0.3–0.8% per trade ≈ $100–200/month on a $1,900
+book, with multi-week drawdowns**, because at p=0.956 you lose the entire stake 4.4% of the time.
+It is worth doing **because it replaces a −4.7pp hole and stops the bleed**, not because it is a
+living. Reaching the $1,750/7d ladder gate is still a year-2 question.
+
+### The decision rule, stated before the test
+
+- **Hypothesis:** C-200 entries at entry price ≥0.90, Crypto and Politics categories only, held to
+  settlement, net positive after fees.
+- **Kills it:** net ROI ≤ 0% over ≥300 filled legs, or edge absent in Crypto/Politics specifically.
+- **Does NOT kill it:** a losing streak inside a multi-week drawdown — at 4.4% tail loss the mean is
+  invisible without hundreds of legs (see the horizon section).
+- **Known weak half:** favourites bought by *accepting* the offer earn +0.64% vs +0.46% higher for
+  those who *post* it. We are a taker, so we take the weaker half. That is already priced into the
+  +0.3–0.8% figure, not the headline +0.83c.
+- **Documented refutation to watch:** the FLB is "robust in Crypto and Politics but surprisingly
+  absent in Sports". A sports-heavy favourite book may have **no edge at all**.
+
+---
+
+## Verdict (final, internal + external)
 
 1. **The copy paradigm as currently operated has no edge, and this is now measured rather than
    suspected.** Not execution, not size, not scoring, not tenor, not band. Selection.
