@@ -1,5 +1,5 @@
 {
-  "_doc": "Machine-checkable apply-state map for card approval-apply-state-audit. One row per APPROVED card the approval gate prints. state = the verdict; probe = the observation that must hold for the verdict to stand (a disagreement prints PROBE-MISMATCH and exits 1). measurement-only rows carry no probe because there is nothing to apply by the decision's own wording.",
+  "_doc": "Machine-checkable apply-state map for card approval-apply-state-audit. One row per APPROVED card the approval gate prints. state = the verdict; probe = the observation that must hold for the verdict to stand (a disagreement prints PROBE-MISMATCH and exits 1). measurement-only and WITHDRAWN rows now carry a basis probe too (2026-12-03): the instrument or artifact that produced their number, PLUS the live anchor that would move if the decision were ever applied (a RuleSet value, a board tag). A probe is a falsifier for the verdict, never a substitute for it.",
   "rows": {
     "c200-intent-link-repair": {
       "state": "APPLIED",
@@ -34,12 +34,14 @@
     "kalshi-maker-read-prereg": {
       "state": "MEASUREMENT-ONLY",
       "change": "a pre-registered resting-order fill read; no rule, size or gate is changed by the decision",
-      "evidence": "card tag read-delivered-2026-11-11; the read is the deliverable"
+      "evidence": "card tag read-delivered-2026-11-11; the read is the deliverable",
+      "probe": {"kind": "all", "probes": [{"kind": "json", "path": "data/kalshi-maker-read.json", "key": "card", "expect": "kalshi-maker-read-prereg"}, {"kind": "json", "path": "data/kalshi-maker-read.json", "key": "pre_registration.our_size_contracts", "expect": 100.0}, {"kind": "roadmap_tags", "card": "kalshi-maker-read-prereg", "present": ["read-delivered-2026-11-11"]}]}
     },
     "ladder-credit-confirmed-filled": {
       "state": "WITHDRAWN",
       "change": "move the ladder's credit onto 'confirmed filled' only",
-      "evidence": "the card reads WITHDRAW - refuted by its own test on 2026-11-17; nothing to apply"
+      "evidence": "the card reads WITHDRAW - refuted by its own test on 2026-11-17; nothing to apply",
+      "probe": {"kind": "all", "probes": [{"kind": "file_contains", "path": "drafts/profit-recs-20261117.md", "contains": ["Withdraw `ladder-credit-confirmed-filled`", "refuted by the test it wrote itself"]}, {"kind": "roadmap_tags", "card": "ladder-credit-confirmed-filled", "present": ["credit-basis"]}]}
     },
     "ladder-credit-positions-only": {
       "state": "NOT-APPLIED",
@@ -74,7 +76,8 @@
     "paid-up-entry-cohort": {
       "state": "MEASUREMENT-ONLY",
       "change": "a cohort read on paying above the market at dispatch; its pre-registered bar has not landed",
-      "evidence": "no rule is named by the decision; the bar is calendar-bound (80/150 print basis, 3 executable)"
+      "evidence": "no rule is named by the decision; the bar is calendar-bound (80/150 print basis, 3 executable)",
+      "probe": {"kind": "all", "probes": [{"kind": "roadmap_tags", "card": "paid-up-entry-cohort", "present": ["bar-not-met"]}, {"kind": "file_contains", "path": "scripts/paid-up-book-gap.py", "contains": ["CONCENTRATION", "bestAsk"]}]}
     },
     "permarket-legs-seat-release": {
       "state": "NOT-APPLIED",
@@ -97,17 +100,20 @@
     "profit-c200-clip-cap-25": {
       "state": "WITHDRAWN",
       "change": "cap C-200's per-leg clip at $25 lane-wide",
-      "evidence": "card tags falsified-2026-11-24, closed-2026-11-29, superseded-by-block; the lane-wide cap was measured and dropped"
+      "evidence": "card tags falsified-2026-11-24, closed-2026-11-29, superseded-by-block; the lane-wide cap was measured and dropped",
+      "probe": {"kind": "all", "probes": [{"kind": "roadmap_tags", "card": "profit-c200-clip-cap-25", "present": ["falsified-2026-11-24", "closed-2026-11-29"]}, {"kind": "ruleset", "field": "kellyMaxSizeUsd", "expect": 100}]}
     },
     "profit-c200-price-frame-sizing": {
       "state": "NOT-APPLIED",
       "change": "size/admit C-200 on the price actually paid, not the sibling token's price",
-      "evidence": "the card's blocker (which writer puts the correct price on the row) is open and no frame correction exists in the sizing path; profit-clip-frame-probe.ts is a read"
+      "evidence": "the card's blocker (which writer puts the correct price on the row) is open and no frame correction exists in the sizing path; profit-clip-frame-probe.ts is a read",
+      "probe": {"kind": "all", "probes": [{"kind": "roadmap_tags", "card": "profit-c200-price-frame-sizing", "present": ["awaiting-approval", "price-side"]}, {"kind": "ruleset", "field": "kellyMaxSizeUsd", "expect": 100}]}
     },
     "profit-cheap-refusal-ask-price": {
       "state": "WITHDRAWN",
       "change": "re-order the cheap-refusal checks to read the spread before refusing",
-      "evidence": "card note 2026-11-19: WITHDRAWAL RECOMMENDED - the +13.9pp/+108.5% case was a label basis error; token basis reads -2.1pp and NOTHING APPLIED"
+      "evidence": "card note 2026-11-19: WITHDRAWAL RECOMMENDED - the +13.9pp/+108.5% case was a label basis error; token basis reads -2.1pp and NOTHING APPLIED",
+      "probe": {"kind": "all", "probes": [{"kind": "roadmap_tags", "card": "profit-cheap-refusal-ask-price", "present": ["superseded-in-part", "basis-defect"]}, {"kind": "ruleset", "field": "maxSpread", "expect": 0.06}]}
     },
     "profit-clip-queue-decision-20261127": {
       "state": "APPLIED",
@@ -124,7 +130,8 @@
     "profit-fill-class-basis": {
       "state": "MEASUREMENT-ONLY",
       "change": "split the book by fill-aware class (filled / unfilled / unresolved) in published tables",
-      "evidence": "a reporting read; the booking flip it measures is separate and live by default since 2026-10-28"
+      "evidence": "a reporting read; the booking flip it measures is separate and live by default since 2026-10-28",
+      "probe": {"kind": "all", "probes": [{"kind": "sqlite", "sql": "SELECT COUNT(*) FROM pragma_table_info('PaperTrade') WHERE name='fillResolvedAt'", "expect": 1}, {"kind": "file_contains", "path": "scripts/profit-fill-class-read.py", "contains": ["S1. FILL CLASSES"]}]}
     },
     "profit-fill-never-reachable": {
       "state": "PARTIAL",
@@ -141,7 +148,8 @@
     "profit-item2-question-gate-basis": {
       "state": "MEASUREMENT-ONLY",
       "change": "pre-register a price tolerance for item 2's question-class gate (36.0% booked vs 80.9% at +1c)",
-      "evidence": "the ask is a pre-registration decision on a gate that is not in the RuleSet; nothing is applied by it"
+      "evidence": "the ask is a pre-registration decision on a gate that is not in the RuleSet; nothing is applied by it",
+      "probe": {"kind": "file_contains", "path": "scripts/profit-question-fill-read.py", "contains": ["COVERAGE OF THE QUESTION CLASS"]}
     },
     "profit-lambda-owned-population": {
       "state": "NOT-APPLIED",
@@ -170,7 +178,8 @@
     "profit-residual-cheap-longdated-clip": {
       "state": "WITHDRAWN",
       "change": "cap C-200 at $40 where px<0.20 and ttr>=168h",
-      "evidence": "card closed 2026-11-29 with tag cap-on-a-winning-cell; v74 owns the loss the cap was aimed at"
+      "evidence": "card closed 2026-11-29 with tag cap-on-a-winning-cell; v74 owns the loss the cap was aimed at",
+      "probe": {"kind": "all", "probes": [{"kind": "roadmap_tags", "card": "profit-residual-cheap-longdated-clip", "present": ["closed-2026-11-29", "cap-on-a-winning-cell"]}, {"kind": "ruleset", "field": "mainPathShortTtrSkipClipUsd", "expect": 60}]}
     },
     "repo-growth-budget-vs-irreducible-tape": {
       "state": "NOT-APPLIED",

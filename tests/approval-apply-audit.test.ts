@@ -7,9 +7,10 @@
  * that merely restates the map would be able to drift away from the tree silently, which is the
  * same lie in a new costume — so the assertions here are about agreement, not about a count:
  *
- *   1. the audit's own fixture arms pass (10/10), including two mutation arms that REQUIRE a
- *      disagreement to be caught: adding the delete call to the source, and a map value that
- *      contradicts live;
+ *   1. the audit's own fixture arms pass (16/16), including five mutation arms that REQUIRE a
+ *      disagreement to be caught: adding the delete call to the source, a map value that
+ *      contradicts live, a dropped roadmap tag, an EMPTY `all` composite (must refuse to pass)
+ *      and an unknown sub-kind (must fail closed);
  *   2. on the live tree, every card the approval gate prints as APPROVED has a map entry and
  *      every probe AGREES with the tree (exit 0). A non-zero exit is the failure mode;
  *   3. the state vocabulary is closed — no free-text verdict can leak into the artifact.
@@ -25,7 +26,7 @@ const STATES = ["APPLIED", "PARTIAL", "NOT-APPLIED", "WITHDRAWN", "MEASUREMENT-O
 describe("approval-apply-audit", () => {
   it("fixture arms pass, including both mutation arms", () => {
     const out = execFileSync("python3", [SCRIPT, "--selftest"], { encoding: "utf8" });
-    expect(out).toContain("10/10 arms");
+    expect(out).toContain("16/16 arms");
     expect(out).not.toContain("FAIL ");
   }, 60_000);
 
@@ -48,6 +49,17 @@ describe("approval-apply-audit", () => {
       .map((l) => l.split(/\s+/)[0]);
     expect(verdicts.length).toBe(rows);
     for (const v of verdicts) expect(STATES).toContain(v);
+  }, 120_000);
+
+  it("every approved row is machine-probed — none rests on a cited reading", () => {
+    // The 2026-12-03 pass gave the last nine rows (4 MEASUREMENT-ONLY, 4 WITHDRAWN, 1 NOT-APPLIED)
+    // probes. A cited-reading row is a verdict nobody can falsify from the tree, which is the defect
+    // class this instrument exists to close; a new one must not appear silently.
+    const r = spawnSync("python3", [SCRIPT], { encoding: "utf8", cwd: ROOT });
+    const m = r.stdout.match(/PROBED\s+(\d+)\/(\d+) rows machine-checked; (\d+) judged on a cited reading/);
+    expect(m).not.toBeNull();
+    expect(Number(m![1])).toBe(Number(m![2]));
+    expect(Number(m![3])).toBe(0);
   }, 120_000);
 
   it("a stale NOT-APPLIED row is old enough to be the operator's call", () => {

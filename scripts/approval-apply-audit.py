@@ -17,7 +17,10 @@ WHAT IT DOES
               WITHDRAWN / MEASUREMENT-ONLY
   probe       the observation that must hold for that verdict, executed READ-ONLY against the
               live tree: the active RuleSet row (sqlite, mode=ro), a JSON artifact, a source
-              file, the PaperTrade schema, the cron job list, or a scoped grep.
+              file, the PaperTrade schema, the cron job list, a scoped grep, or a roadmap
+              card's own tags. `all` composes several probes and holds only if EVERY one holds,
+              so a row that needs two observations (e.g. "the card is closed" AND "the live
+              RuleSet does not carry the capped value") cannot be satisfied by half of them.
               A probe that DISAGREES prints PROBE-MISMATCH and exits 1 — the map may not
               assert a state the live tree contradicts.
   age         a card that reads NOT-APPLIED with a decidedAt older than 14 days is the
@@ -238,6 +241,41 @@ class Probe:
                     n += len(re.findall(spec["pattern"], text))
             return n == spec["expect"], f"grep {spec['pattern']!r} -> {n} hit(s) (expect {spec['expect']})"
 
+        if kind == "roadmap_tags":
+            path = os.path.join(self.root, "data", "roadmap.json")
+            if not os.path.isfile(path):
+                return False, "data/roadmap.json MISSING"
+            doc = json.load(open(path, encoding="utf-8"))
+            card = next((c for c in doc.get("cards", []) if c.get("id") == spec.get("card")), None)
+            if card is None:
+                return False, f"roadmap card {spec.get('card')} NOT FOUND"
+            tags = card.get("tags") or []
+            missing = [t for t in spec.get("present", []) if t not in tags]
+            unexpected = [t for t in spec.get("absent", []) if t in tags]
+            bits = []
+            if missing:
+                bits.append(f"missing {missing}")
+            if unexpected:
+                bits.append(f"unexpected {unexpected}")
+            if bits:
+                return False, f"roadmap {spec['card']}: " + "; ".join(bits)
+            return True, (f"roadmap {spec['card']}: {len(tags)} tags, "
+                          f"{len(spec.get('present', []))} required present")
+
+        if kind == "all":
+            subs = spec.get("probes") or []
+            if not subs:
+                return False, "all: no sub-probes (an empty composite must never pass)"
+            details = []
+            ok_all = True
+            for s in subs:
+                if not isinstance(s, dict) or "kind" not in s:
+                    return False, f"all: malformed sub-probe {s!r}"
+                ok, detail = self.run(s)
+                ok_all = ok_all and ok
+                details.append(("ok: " if ok else "FAILED: ") + detail)
+            return ok_all, " | ".join(details)
+
         return False, f"UNKNOWN probe kind {kind!r}"
 
 
@@ -379,6 +417,10 @@ def selftest() -> int:
         open(os.path.join(d, "src", "b.ts"), "w").write("c200MarketLegs.set(k, 1)\n")
         open(os.path.join(d, "data", "art.json"), "w").write(json.dumps({"pe": 7987.32}))
         open(os.path.join(d, "cron.json"), "w").write("[]")
+        json.dump({"cards": [
+            {"id": "c-closed", "column": "Done", "title": "t",
+             "tags": ["lane-a", "closed-2026-11-29", "cap-on-a-winning-cell"]},
+        ]}, open(os.path.join(d, "data", "roadmap.json"), "w"))
 
         rows_file = os.path.join(d, "rows.txt")
         open(rows_file, "w").write(
@@ -387,6 +429,8 @@ def selftest() -> int:
             "APPROVED:2026-11-20 | c-old | t\n"
             "APPROVED:2026-11-20 | c-art | t\n"
             "APPROVED:2026-11-20 | c-unmapped | t\n"
+            "APPROVED:2026-11-20 | c-tagged | t\n"
+            "APPROVED:2026-11-20 | c-composite | t\n"
             "CLOSED-STORE-EXCLUDED | c-skip | t\n"
         )
         map_path = os.path.join(d, "map.json")
@@ -395,6 +439,8 @@ def selftest() -> int:
             "c-absent": {"state": "NOT-APPLIED", "change": "", "evidence": "", "probe": {"kind": "grep_count", "globs": ["src/*.ts"], "pattern": "c200MarketLegs.delete", "expect": 0}},
             "c-old": {"state": "MEASUREMENT-ONLY", "change": "", "evidence": ""},
             "c-art": {"state": "APPLIED", "change": "", "evidence": "", "probe": {"kind": "json", "path": "data/art.json", "key": "pe", "expect": 7987.32}},
+            "c-tagged": {"state": "WITHDRAWN", "change": "", "evidence": "", "probe": {"kind": "roadmap_tags", "card": "c-closed", "present": ["closed-2026-11-29"], "absent": ["reopened"]}},
+            "c-composite": {"state": "WITHDRAWN", "change": "", "evidence": "", "probe": {"kind": "all", "probes": [{"kind": "roadmap_tags", "card": "c-closed", "present": ["closed-2026-11-29"]}, {"kind": "ruleset", "field": "blk", "expect": 60}]}},
         }}, open(map_path, "w"))
 
         rows, bad = audit(d, rows_file, map_path, db, os.path.join(d, "cron.json"))
@@ -407,6 +453,9 @@ def selftest() -> int:
         arm("json probe matches a float exactly", by["c-art"]["probeOk"] is True, by["c-art"]["probe"])
         arm("unmapped card is UNMAPPED and counts as bad", by["c-unmapped"]["state"] == "UNMAPPED" and bad >= 1)
         arm("measurement-only row carries no probe", by["c-old"]["probeOk"] is None)
+        arm("roadmap_tags probe matches tags on the live board", by["c-tagged"]["probeOk"] is True, by["c-tagged"]["probe"])
+        arm("all: a composite passes when every sub-probe holds", by["c-composite"]["probeOk"] is True, by["c-composite"]["probe"])
+        arm("all: the composite reports each sub-probe", "ok: " in (by["c-composite"]["probe"] or ""), by["c-composite"]["probe"])
         arm("age computed in days", by["c-applied"]["ageDays"] is not None and by["c-applied"]["ageDays"] >= 0)
 
         # MUTATION: the code gains the delete call -> the NOT-APPLIED verdict must break.
@@ -420,6 +469,25 @@ def selftest() -> int:
         rows3, bad3 = audit(d, rows_file, map_path, db, os.path.join(d, "cron.json"))
         by3 = {r["card"]: r for r in rows3}
         arm("mutation: a map claiming 25 while live reads 60 MISMATCHes", by3["c-applied"]["probeOk"] is False)
+
+        # MUTATION: dropping a required roadmap tag must flip its probe (and the composite).
+        # The ruleset mutation above replaced the map, so restore the two rows this arm reads.
+        json.dump({"rows": {
+            "c-tagged": {"state": "WITHDRAWN", "change": "", "evidence": "", "probe": {"kind": "roadmap_tags", "card": "c-closed", "present": ["closed-2026-11-29"]}},
+            "c-composite": {"state": "WITHDRAWN", "change": "", "evidence": "", "probe": {"kind": "all", "probes": [{"kind": "roadmap_tags", "card": "c-closed", "present": ["closed-2026-11-29"]}, {"kind": "ruleset", "field": "blk", "expect": 60}]}},
+        }}, open(map_path, "w"))
+        json.dump({"cards": [{"id": "c-closed", "column": "Backlog", "title": "t", "tags": ["lane-a"]}]},
+                  open(os.path.join(d, "data", "roadmap.json"), "w"))
+        rows4, bad4 = audit(d, rows_file, map_path, db, os.path.join(d, "cron.json"))
+        by4 = {r["card"]: r for r in rows4}
+        arm("mutation: a dropped roadmap tag MISMATCHes", by4["c-tagged"]["probeOk"] is False, by4["c-tagged"]["probe"])
+
+        # MUTATION: an empty composite must never pass, and an unknown sub-kind must fail closed.
+        probe = Probe(d, db, os.path.join(d, "cron.json"))
+        ok_empty, det_empty = probe.run({"kind": "all", "probes": []})
+        arm("mutation: an empty 'all' refuses to pass", ok_empty is False, det_empty)
+        ok_unk, det_unk = probe.run({"kind": "all", "probes": [{"kind": "nonsense"}]})
+        arm("mutation: an unknown sub-kind fails closed", ok_unk is False, det_unk)
 
     print(f"selftest: {arms - fails}/{arms} arms")
     return 0 if fails == 0 else 1
