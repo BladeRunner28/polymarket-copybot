@@ -9,6 +9,7 @@ import { log, logError } from "../src/lib/redact";
 import { appendSellPrint } from "../src/lib/sell-log";
 import { toProvenanceColumns } from "../src/lib/provenance-persistence";
 import { fillIdentityKey } from "../src/lib/outcome-identity";
+import { fetchFailLine, isTotalFetchFailure } from "../src/lib/monitor-fetch-fail";
 import { priceForOutcome } from "../src/lib/outcome-price";
 import {
   MAX_OBSERVE,
@@ -260,6 +261,10 @@ async function main() {
     ...copyWallets.map((w) => ({ address: w.address, observationOnly: false })),
     ...observeWallets.map((w) => ({ address: w.address, observationOnly: true })),
   ];
+  // rec-45076ed8d5d8 (approved 2026-12-02, Lane B): the cycle's own wallet count, captured
+  // before the pool drains `queue`. Every later comparison that uses `queue.length` after
+  // this point reads 0 — which is why a total fetch failure could read as a clean cycle.
+  const walletCount = queue.length;
   const workers = Array.from({ length: Math.min(CONCURRENCY, queue.length) }, async () => {
     while (queue.length > 0) {
       const w = queue.shift()!;
@@ -300,9 +305,18 @@ async function main() {
     );
   }
   if (failures.length) {
+    // One line per failed cycle, so a lossy cycle is countable from the log alone
+    // (headers == complete + fetch-fail). Additive output only: retry counts, timeouts
+    // and MONITOR_CONCURRENCY are deliberately untouched.
+    const outcome = { wallets: walletCount, failed: failures.length, newTrades, newObserved };
+    log(fetchFailLine(outcome) as string);
     logError(`Failures (${failures.length}):\n` + failures.slice(0, 5).join("\n"));
-    if (newTrades + newObserved === 0 && failures.length === queue.length) {
-      throw new Error("All wallet activity fetches failed — see errors above.");
+    // The guard read `failures.length === queue.length`, and `queue` is EMPTY by the time the
+    // pool has drained — so 65 failures against 0 queued compared false and a total fetch
+    // failure was recorded as a completed cycle (the 12-01 window: 3 cycles). It now reads the
+    // wallet count the cycle started with, through the unit-tested predicate.
+    if (newTrades + newObserved === 0 && isTotalFetchFailure(outcome)) {
+      throw new Error(`All ${walletCount} wallet activity fetches failed — see errors above.`);
     }
   }
 }
