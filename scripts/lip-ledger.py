@@ -670,6 +670,16 @@ def build(args):
     live_fam = collections.Counter(p["market_ticker"].split("-")[0] for p in live_above)
     print("live above-gate families: " + (", ".join("%s:%d" % (f, n) for f, n in live_fam.most_common(10))
                                           or "none"))
+    # WHICH live program is the ceiling high-water mark, and what does its window look like? "0 above
+    # gate" is only decisive if the nearest miss is named: a near-miss at an 8h window is a candidate
+    # to watch, a 15x miss at 48h is a structural close. Print the top 3 by ceiling so the next run
+    # can tell "the menu moved" from "the same near-miss persisted".
+    print("live top-3 by ceiling (ticker | window h | pool$ | ceiling $/contract-hour | status):")
+    for p in sorted(live, key=lambda x: -ceiling_of(x, div))[:3]:
+        print("  %-26s %8.1f  %10.0f  %.6f  %s"
+              % (p["market_ticker"][:26], p["_hours"],
+                 (p.get("period_reward") or 0) / div, ceiling_of(p, div),
+                 ",".join(sorted(p.get("_statuses") or []))))
     sched = read_schedules(programs, div, do_fetch=args.schedules) if args.schedules else None
 
     qt = quote_tickers()
