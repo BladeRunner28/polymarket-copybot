@@ -392,6 +392,18 @@ export interface Rules {
    * then only binds on >= $60 clips with px >= 0.20. Ship one, measure, then the other.
    */
   c200BandClipCaps: string;
+  /**
+   * Skip a C-200 entry whose hours-to-resolution at entry is >= this value. 0 = OFF.
+   *
+   * WHY: the long-dated class cannot resolve inside the hold, so the spread sets the return
+   * rather than the event. Measured on the live era (drafts/profit-recs-20261202.md §S4/S5):
+   * 22 legs / $1,322 / -$285.22 = -21.6% at ttr >= 168h, against +17.9% at >= 72h and -17.0%
+   * at >= 168h — the sign flips at 168h and that boundary is structural (it is the
+   * `staleExitHardHours` horizon, not a fitted parameter). 8 of 23 resolved vs 90.4% below
+   * 168h, and the realised result (-$221.45) matches mark-to-today (-$221.46), so it is not an
+   * exit artefact. Approved 2026-12-02; shipped default-OFF by scripts/apply-c200-exposure-cut.ts.
+   */
+  c200MaxTimeToResolutionHours: number;
 }
 
 export const DEFAULT_RULES: Rules = {
@@ -557,6 +569,9 @@ export const DEFAULT_RULES: Rules = {
   // "" = OFF: no band-scoped clip. Approved value "0.0-0.2:10" (card profit-band-clip-rebalance,
   // re-priced 2026-12-01); applied by scripts/apply-v73-c200-cheap-band-clip.ts --yes.
   c200BandClipCaps: "",
+  // 0 = OFF. Approved value 168 (= staleExitHardHours), applied by
+  // scripts/apply-c200-exposure-cut.ts --yes. Skips C-200 entries whose ttr at entry is >= this.
+  c200MaxTimeToResolutionHours: 0,
 };
 
 export async function getActiveRules(): Promise<{ rules: Rules; version: number; id: string }> {

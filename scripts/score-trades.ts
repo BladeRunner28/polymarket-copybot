@@ -19,6 +19,7 @@ import { effectiveExposureCap, marketCapDecision, walletCapDecision, longshotCon
 import { readWalletCapBaseline, baselineFor } from "../src/lib/wallet-cap-basis";
 import { applyBandSizeFactor, isInBandRange, applyBandClipCaps } from "../src/lib/band-size";
 import { classifyMainPathShortTtr, appendMainPathShortTtrShadow, shadowRecord } from "../src/lib/mainpath-ttr-block";
+import { classifyLongDated } from "../src/lib/longdated-skip";
 import { appendWalletCapShadow } from "../src/lib/shadow-wallet-cap";
 import { appendLowConfShadow } from "../src/lib/shadow-lowconf";
 import { log, logError } from "../src/lib/redact";
@@ -1047,6 +1048,26 @@ async function main() {
                 `${positionSize.toFixed(2)} → ${(positionSize * hourPolicy.sizeFactor).toFixed(2)}`
             );
             positionSize *= hourPolicy.sizeFactor;
+          }
+
+          // 2026-12-03 (Lane A, operator-approved; sibling of the short-TTR clip block below):
+          // SKIP a C-200 entry whose hours-to-resolution at entry is >= c200MaxTimeToResolutionHours.
+          // 0 = OFF. Predicate + rationale live in src/lib/longdated-skip.ts (unit-tested
+          // boundaries); the apply is scripts/apply-c200-exposure-cut.ts.
+          if (botId === "BANKROLL_200" && (rules.c200MaxTimeToResolutionHours ?? 0) > 0) {
+            const ld = classifyLongDated({
+              ttrHours: ttr,
+              maxHours: rules.c200MaxTimeToResolutionHours,
+            });
+            if (ld.skip) {
+              log(`[C200-LONGDATED] ${t.marketId} ${ld.reason} — skipping copy`);
+              legBlocks.push(`BANKROLL_200: ${ld.reason}`);
+              continue;
+            }
+            if (!ld.inCohort) {
+              // Unknown tenor: journal it rather than acting on a missing input.
+              log(`[C200-LONGDATED] ${t.marketId} ${ld.reason}`);
+            }
           }
 
           // v60 (2026-09-20 daily report change 1, user-approved): band-scoped size
