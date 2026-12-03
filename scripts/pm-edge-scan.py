@@ -42,6 +42,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import urllib.error
@@ -310,6 +311,71 @@ def src_reddit(cutoff: datetime) -> tuple[list, str]:
     return out, "OK via pullpush (www.reddit.com is 403 from this host)"
 
 
+# X / Twitter via the xurl CLI (installed 2026-12-03, v1.3.4, /opt/homebrew/bin/xurl).
+# COST: X has NO free tier in 2026. Reads are metered at $0.005 per post, +$0.010 per author
+# profile since 2026-11-22. New accounts get one-time credits ($20 on first purchase + up to $50
+# matching first auto-recharge, expiring 90 days). So this source is deliberately TINY: one query
+# per run, 10 posts, no author expansion. At a 4h cadence that is ~60 post reads/day = ~$0.30/day
+# = ~$9/month, which the free credits cover for months. Do NOT raise max_results without the
+# operator approving the spend.
+X_QUERIES = ["polymarket market making", "polymarket arbitrage", "kalshi arbitrage"]
+
+
+def src_x(cutoff: datetime) -> tuple[list, str]:
+    xurl = "/opt/homebrew/bin/xurl"
+    if not os.path.exists(xurl):
+        return [], "UNAVAILABLE (xurl not installed)"
+    # "Not configured" must read as UNAVAILABLE, never FAILED: a permanent FAILED on a source that
+    # simply has no credentials looks identical to a broken source and gets ignored within a week.
+    try:
+        chk = subprocess.run([xurl, "auth", "apps", "list"], capture_output=True, text=True, timeout=20)
+        listing = (chk.stdout or "") + (chk.stderr or "")
+        if chk.returncode != 0:
+            return [], f"UNAVAILABLE (auth probe rc={chk.returncode})"
+        if "no apps registered" in listing.lower():
+            return [], "UNAVAILABLE (no X app registered - needs client-id/secret)"
+    except Exception as e:
+        return [], f"UNAVAILABLE (auth probe {type(e).__name__})"
+
+    q = X_QUERIES[int(time.time() // 3600) % len(X_QUERIES)]
+    url = ("/2/tweets/search/recent?query=" + urllib.parse.quote(q + " -is:retweet lang:en")
+           + "&max_results=10&tweet.fields=created_at,public_metrics")
+    try:
+        r = subprocess.run([xurl, "--auth", "app", url], capture_output=True, text=True, timeout=40)
+    except Exception as e:
+        return [], f"FAILED (xurl call {type(e).__name__})"
+    if r.returncode != 0:
+        detail = (r.stderr or r.stdout).strip()
+        if "auth" in detail.lower() or "credential" in detail.lower() or "401" in detail:
+            return [], f"UNAVAILABLE (auth: {detail[:90]})"
+        return [], f"FAILED (xurl rc={r.returncode}: {detail[:100]})"
+    try:
+        j = json.loads(r.stdout)
+    except Exception:
+        return [], "FAILED (xurl returned non-JSON)"
+    if "errors" in j and "data" not in j:
+        return [], f"FAILED ({str(j['errors'])[:100]})"
+
+    out: list = []
+    for t in j.get("data", []):
+        ca = t.get("created_at") or ""
+        when = None
+        if ca:
+            try:
+                when = datetime.fromisoformat(ca.replace("Z", "+00:00"))
+            except Exception:
+                pass
+        if when and when < cutoff:
+            continue
+        m = t.get("public_metrics") or {}
+        add(out, "x", (t.get("text") or "")[:180],
+            f"https://x.com/i/web/status/{t.get('id')}", when, t.get("text") or "",
+            f"likes={m.get('like_count')} rt={m.get('retweet_count')}")
+    if not out:
+        return [], "EMPTY (no matching posts in window)"
+    return out, "OK via xurl (metered: $0.005/post read)"
+
+
 def load_seen() -> dict:
     if os.path.exists(SEEN):
         try:
@@ -347,7 +413,7 @@ def main() -> int:
     seen = state.get("seen", {})
 
     sources = [("github", src_github), ("huggingface", src_huggingface),
-               ("arxiv", src_arxiv), ("hn", src_hn), ("reddit", src_reddit)]
+               ("arxiv", src_arxiv), ("hn", src_hn), ("reddit", src_reddit), ("x", src_x)]
     found: list = []
     health: dict = {}
     for name, fn in sources:
