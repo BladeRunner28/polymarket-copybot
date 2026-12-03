@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T13:20:11Z",
+  "generated_at": "2026-12-02T13:20:11Z",
   "mode": "forward",
   "approval_date": "2026-10-23",
   "basis_corrected_at": "2026-11-23",
@@ -7,7 +7,7 @@
   "decision_population": "ALL",
   "window": "n-driven (no calendar deadline)",
   "superseded_shadow_days": 14,
-  "days_elapsed": 39.56,
+  "days_elapsed": 40.56,
   "bot": "ALL",
   "lanes_reported": [
     "BANKROLL_200",
@@ -30,13 +30,13 @@
   "population_basis": "PaperTrade isDemo=0, every botId unless --only-bot, settled (closed|resolved, realizedPnl not null), openedAt >= approval, deduped to one leg per bot|wallet|market|outcome",
   "bands": {
     "at_risk_2_24h": {
-      "legs": 730,
-      "markets": 640,
-      "notional": 12152.68,
-      "pnl": -1156.88,
-      "roi": -0.09519548140213743,
-      "resolved_legs": 699,
-      "resolved_roi": -0.08854005298357456
+      "legs": 749,
+      "markets": 658,
+      "notional": 12349.25,
+      "pnl": -1160.24,
+      "roi": -0.0939522508251384,
+      "resolved_legs": 718,
+      "resolved_roi": -0.08730963347916804
     },
     "kept_24h_plus": {
       "legs": 156,
@@ -60,13 +60,13 @@
   "by_lane": {
     "BANKROLL_200": {
       "at_risk_2_24h": {
-        "legs": 585,
-        "markets": 577,
-        "notional": 10801.81,
-        "pnl": -915.96,
-        "roi": -0.0847968789110876,
-        "resolved_legs": 554,
-        "resolved_roi": -0.07624523156847915
+        "legs": 601,
+        "markets": 592,
+        "notional": 10976.14,
+        "pnl": -935.96,
+        "roi": -0.0852722221914689,
+        "resolved_legs": 570,
+        "resolved_roi": -0.07691328691639304
       },
       "kept_24h_plus": {
         "legs": 96,
@@ -89,13 +89,13 @@
     },
     "STANDARD": {
       "at_risk_2_24h": {
-        "legs": 145,
-        "markets": 142,
-        "notional": 1350.87,
-        "pnl": -240.92,
-        "roi": -0.17834498636059118,
-        "resolved_legs": 145,
-        "resolved_roi": -0.17834498636059118
+        "legs": 148,
+        "markets": 145,
+        "notional": 1373.11,
+        "pnl": -224.28,
+        "roi": -0.16333724173591338,
+        "resolved_legs": 148,
+        "resolved_roi": -0.16333724173591338
       },
       "kept_24h_plus": {
         "legs": 60,
@@ -120,13 +120,13 @@
   "by_lane_undeduped": {
     "BANKROLL_200": {
       "at_risk_2_24h": {
-        "legs": 587,
-        "markets": 577,
-        "notional": 10829.78,
-        "pnl": -915.96,
-        "roi": -0.08457787760147592,
-        "resolved_legs": 556,
-        "resolved_roi": -0.07602971532197568
+        "legs": 603,
+        "markets": 592,
+        "notional": 11004.11,
+        "pnl": -935.96,
+        "roi": -0.085055482139702,
+        "resolved_legs": 572,
+        "resolved_roi": -0.07669964620245909
       },
       "kept_24h_plus": {
         "legs": 99,
@@ -149,13 +149,13 @@
     },
     "STANDARD": {
       "at_risk_2_24h": {
-        "legs": 147,
-        "markets": 142,
-        "notional": 1368.87,
-        "pnl": -203.54,
-        "roi": -0.14869252994268975,
-        "resolved_legs": 147,
-        "resolved_roi": -0.14869252994268975
+        "legs": 150,
+        "markets": 145,
+        "notional": 1391.11,
+        "pnl": -186.9,
+        "roi": -0.13435314245458663,
+        "resolved_legs": 150,
+        "resolved_roi": -0.13435314245458663
       },
       "kept_24h_plus": {
         "legs": 66,
@@ -179,22 +179,22 @@
   },
   "band_admission_path": {
     "short_ttr_lane": {
-      "legs": 478,
-      "markets": 472,
-      "notional": 5586.13,
-      "pnl": 433.01,
-      "roi": 0.07751525025832531,
-      "resolved_legs": 454,
-      "resolved_roi": 0.0958341180540208
+      "legs": 494,
+      "markets": 487,
+      "notional": 5760.46,
+      "pnl": 413.01,
+      "roi": 0.07169745273316983,
+      "resolved_legs": 470,
+      "resolved_roi": 0.08909121137712298
     },
     "main_funnel": {
-      "legs": 252,
-      "markets": 171,
-      "notional": 6566.55,
-      "pnl": -1589.89,
-      "roi": -0.24211949037039046,
-      "resolved_legs": 245,
-      "resolved_roi": -0.2518644802083501
+      "legs": 255,
+      "markets": 174,
+      "notional": 6588.8,
+      "pnl": -1573.25,
+      "roi": -0.23877655065736927,
+      "resolved_legs": 248,
+      "resolved_roi": -0.24813923047325945
     },
     "note": "Admission path is read from DecisionJournal.reasonsJson ('Short-TTR lane: ...'), not inferred from price or size. Both paths are inside the lane window [2, 72]h, so a floor raise is cleared by the rescue on either."
   },
@@ -208,22 +208,22 @@
     "lane_max_drift": 0.05,
     "ruleset_version_read": 74,
     "reachable_band_legs": 0,
-    "band_legs": 730,
+    "band_legs": 749,
     "unresolved_eligibility": 0,
     "probe": "npx tsx scripts/ttr-floor-reach-probe.ts",
     "probe_result": "0 of 22464 grid cases change under the live ruleset; controls A/B/C reach 75/15/1115",
     "note": "reachable_band_legs counts settled band legs the rescue would NOT clear, i.e. the legs a 2->24h raise would actually block. A band-removal counterfactual over ALL band legs (scripts/profit-tenor.py \u00a7S15) is NOT this number -- it prices a block that cannot happen."
   },
-  "raw_undeduped_band_legs": 734,
+  "raw_undeduped_band_legs": 753,
   "bands_undeduped": {
     "at_risk_2_24h": {
-      "legs": 734,
-      "markets": 640,
-      "notional": 12198.65,
-      "pnl": -1119.5,
-      "roi": -0.09177247070458794,
-      "resolved_legs": 703,
-      "resolved_roi": -0.08486015591353674
+      "legs": 753,
+      "markets": 658,
+      "notional": 12395.22,
+      "pnl": -1122.86,
+      "roi": -0.09058813589953393,
+      "resolved_legs": 722,
+      "resolved_roi": -0.08369779044044104
     },
     "kept_24h_plus": {
       "legs": 165,
@@ -245,16 +245,16 @@
     }
   },
   "dedupe_note": "bands/by_lane are the decision basis (one leg per bot|wallet|market|outcome, the basis of the S15 measurement and the 2026-11-21 profit review). bands_undeduped is the pre-2026-11-23 basis and the one the historical calibration reproduces; it is reported so a reader can see what the dedupe moves rather than having to trust it.",
-  "opened_legs_in_band": 745,
+  "opened_legs_in_band": 773,
   "trailing_rate_window_days": 14,
-  "trailing_openings_per_day": 26.71,
-  "projected_days_to_n": -22,
+  "trailing_openings_per_day": 28.07,
+  "projected_days_to_n": -21,
   "unclassified_ttr": 0,
   "verdict": "FLIP",
   "verdict_population": "ALL",
-  "action": "DO NOT APPLY: the raise is INERT under the live ruleset (0 of 730 band legs change admission). A floor raise cannot block a band the short-TTR lane window [2, 72]h already rescues; to block it, move shortTtrMaxHours below 24 (Lane A), or size the main-path band legs instead (Lane A).",
-  "reason": "band net ROI -9.52% < +3.0% at n=730",
-  "flip_effect": "INERT: 0 of 730 settled band legs would change admission under the live ruleset (478 already take the short-TTR lane path; 252 are main-path legs whose only added skip is the floor's and are rescued back onto the same path). Measure with `npx tsx scripts/ttr-floor-reach-probe.ts` (0 of 22,464 grid cases move; controls armed).",
+  "action": "DO NOT APPLY: the raise is INERT under the live ruleset (0 of 749 band legs change admission). A floor raise cannot block a band the short-TTR lane window [2, 72]h already rescues; to block it, move shortTtrMaxHours below 24 (Lane A), or size the main-path band legs instead (Lane A).",
+  "reason": "band net ROI -9.40% < +3.0% at n=749",
+  "flip_effect": "INERT: 0 of 749 settled band legs would change admission under the live ruleset (494 already take the short-TTR lane path; 255 are main-path legs whose only added skip is the floor's and are rescued back onto the same path). Measure with `npx tsx scripts/ttr-floor-reach-probe.ts` (0 of 22,464 grid cases move; controls armed).",
   "not_yet_evaluable": [
     "refutation (b): flat 0.6-1.0 cells widening to >= +10% on 150 forward legs",
     "refutation (c): 3-7d ex-top-10 below 0% on a 60d read"

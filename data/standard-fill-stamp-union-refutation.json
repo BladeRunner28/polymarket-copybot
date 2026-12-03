@@ -1,91 +1,91 @@
 {
  "basis": "data/standard-fill-stamp.jsonl union; per leg widest lag bucket; midC = (snapshot mid \u2212 PaperTrade decisionPrice) * 100; |mean| <= 0.3c fires; TS constants GATE_LEGS=300, MID_BAND_C=0.3 copied from src/lib/standard-fill-stamp.ts",
- "union_legs": 1080,
+ "union_legs": 1091,
  "gate": 300,
  "band_c": 0.3,
  "widest": {
-  "n": 447,
-  "midN": 447,
-  "meanMidC": -1.1826,
+  "n": 457,
+  "midN": 457,
+  "meanMidC": -1.16,
   "medianMidC": 0.0,
-  "moneyWeightedMidC": -1.3274,
-  "shareWithinBand": 0.5414,
-  "meanDeltaC": -0.4923,
-  "shareAtOrBetter": 0.2953
+  "moneyWeightedMidC": -1.3085,
+  "shareWithinBand": 0.5427,
+  "meanDeltaC": -0.4713,
+  "shareAtOrBetter": 0.2954
  },
  "first": {
-  "n": 447,
-  "midN": 447,
-  "meanMidC": 0.2498,
+  "n": 457,
+  "midN": 457,
+  "meanMidC": 0.2454,
   "medianMidC": 0.0,
-  "moneyWeightedMidC": 0.2733,
-  "shareWithinBand": 0.6868,
-  "meanDeltaC": 1.0296,
-  "shareAtOrBetter": 0.1029
+  "moneyWeightedMidC": 0.2697,
+  "shareWithinBand": 0.6893,
+  "meanDeltaC": 1.0239,
+  "shareAtOrBetter": 0.1028
  },
  "per_bucket": {
   "0-10s": {
-   "n": 176,
-   "midN": 176,
-   "meanMidC": 0.1358,
+   "n": 179,
+   "midN": 179,
+   "meanMidC": 0.1335,
    "medianMidC": 0.0,
-   "moneyWeightedMidC": 0.0924,
-   "shareWithinBand": 0.6989,
-   "meanDeltaC": 0.9403,
-   "shareAtOrBetter": 0.0966
+   "moneyWeightedMidC": 0.0912,
+   "shareWithinBand": 0.7039,
+   "meanDeltaC": 0.9304,
+   "shareAtOrBetter": 0.095
   },
   "10-30s": {
-   "n": 291,
-   "midN": 291,
-   "meanMidC": 0.171,
+   "n": 297,
+   "midN": 297,
+   "meanMidC": 0.1641,
    "medianMidC": 0.0,
-   "moneyWeightedMidC": 0.1606,
-   "shareWithinBand": 0.7148,
-   "meanDeltaC": 0.9326,
-   "shareAtOrBetter": 0.0825
+   "moneyWeightedMidC": 0.1563,
+   "shareWithinBand": 0.7172,
+   "meanDeltaC": 0.9224,
+   "shareAtOrBetter": 0.0842
   },
   "30-60s": {
-   "n": 299,
-   "midN": 299,
-   "meanMidC": 0.1418,
+   "n": 305,
+   "midN": 305,
+   "meanMidC": 0.1357,
    "medianMidC": 0.0,
-   "moneyWeightedMidC": 0.128,
-   "shareWithinBand": 0.7191,
-   "meanDeltaC": 0.905,
-   "shareAtOrBetter": 0.0903
+   "moneyWeightedMidC": 0.1243,
+   "shareWithinBand": 0.7213,
+   "meanDeltaC": 0.8956,
+   "shareAtOrBetter": 0.0918
   },
   "1-5m": {
-   "n": 366,
-   "midN": 366,
-   "meanMidC": -0.0658,
+   "n": 373,
+   "midN": 373,
+   "meanMidC": -0.0633,
    "medianMidC": 0.0,
-   "moneyWeightedMidC": -0.0918,
-   "shareWithinBand": 0.6749,
-   "meanDeltaC": 0.6798,
+   "moneyWeightedMidC": -0.0898,
+   "shareWithinBand": 0.6756,
+   "meanDeltaC": 0.6792,
    "shareAtOrBetter": 0.1448
   },
   "5-30m": {
-   "n": 446,
-   "midN": 446,
-   "meanMidC": -0.7786,
+   "n": 456,
+   "midN": 456,
+   "meanMidC": -0.7637,
    "medianMidC": 0.0,
-   "moneyWeightedMidC": -0.8669,
-   "shareWithinBand": 0.5807,
-   "meanDeltaC": -0.0752,
-   "shareAtOrBetter": 0.2489
+   "moneyWeightedMidC": -0.8546,
+   "shareWithinBand": 0.5833,
+   "meanDeltaC": -0.0612,
+   "shareAtOrBetter": 0.2478
   },
   "30-60m": {
-   "n": 447,
-   "midN": 447,
-   "meanMidC": -1.1826,
+   "n": 457,
+   "midN": 457,
+   "meanMidC": -1.16,
    "medianMidC": 0.0,
-   "moneyWeightedMidC": -1.3274,
-   "shareWithinBand": 0.5414,
-   "meanDeltaC": -0.4923,
-   "shareAtOrBetter": 0.2953
+   "moneyWeightedMidC": -1.3085,
+   "shareWithinBand": 0.5427,
+   "meanDeltaC": -0.4713,
+   "shareAtOrBetter": 0.2954
   }
  },
  "gate_met": true,
  "fired": false,
- "verdict": "NOT REFUTED \u2014 mean(mid \u2212 booked) = -1.18c over 447 union legs (|mean| > 0.3c); 54.1% of legs sit inside the band."
+ "verdict": "NOT REFUTED \u2014 mean(mid \u2212 booked) = -1.16c over 457 union legs (|mean| > 0.3c); 54.3% of legs sit inside the band."
 }

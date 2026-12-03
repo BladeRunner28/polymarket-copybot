@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-02T04:24:11.661Z",
+  "asOf": "2026-12-03T04:24:12.232Z",
   "kind": "forward-venue-shadow",
   "windowStart": "2026-09-13T15:16:51.397Z",
   "note": "Forward-only venue comparison: each C-200 copy booked at Polymarket's actual entry and at Kalshi's own top-of-book, same size, each venue's own taker fee. Not a backfill — Kalshi order books are not archived.",
@@ -12,12 +12,12 @@
     "no real Kalshi orders were placed and none will be — paper only."
   ],
   "coverage": {
-    "copiesSeen": 1990,
-    "inWindow": 1595,
+    "copiesSeen": 2021,
+    "inWindow": 1626,
     "withKalshiQuote": 2,
     "crossListRate": 0.001,
     "staleSkips": 395,
-    "quoteFailures": 1495,
+    "quoteFailures": 1526,
     "unverifiedMatches": 98,
     "rejectionReasons": {
       "pre_guard_quote": 1,
@@ -57,14 +57,14 @@
   "deterministic": {
     "enabled": true,
     "attempted": 0,
-    "resolved": 619,
+    "resolved": 650,
     "verdicts": {
-      "OTHER_CLASS": 277,
-      "NO_EVENT_MATCH": 297,
-      "EQUIV": 43,
+      "OTHER_CLASS": 290,
+      "NO_EVENT_MATCH": 314,
+      "EQUIV": 44,
       "AMBIGUOUS_EVENT": 2
     },
-    "equiv": 43,
+    "equiv": 44,
     "priced": 7,
     "derivationVersion": 2,
     "restamp": {
@@ -76,11 +76,11 @@
     },
     "stampedVersionCounts": {
       "v1": 401,
-      "v2": 218
+      "v2": 249
     },
-    "coverage": 0.069,
+    "coverage": 0.068,
     "fuzzyEquiv": 0,
-    "detOnlyEquiv": 43,
+    "detOnlyEquiv": 44,
     "book": {
       "n": 7,
       "pmPnl": 2.73,
@@ -96,17 +96,6 @@
       "venueRoiPct": -104.51
     },
     "pairs": [
-      {
-        "question": "Spread: Nevada (-13.5)",
-        "detTicker": "KXNCAAFSPREAD-26NOV21HAWNEV-NEV14",
-        "detTitle": "Nevada wins by over 13.5 points",
-        "ourSideIsYes": false,
-        "detEntry": null,
-        "pmEntry": 0.6962999999999999,
-        "fuzzyTicker": null,
-        "fuzzyVerified": false,
-        "note": "not_tradeable:finalized stale_stamp_v2: side changed (KXNCAAFSPREAD-26NOV21HAWNEV-NEV14/true -> KXNCAAFSPREAD-26NOV21HAWNEV-NEV14/false)"
-      },
       {
         "question": "Spread: Nevada (-14.5)",
         "detTicker": "KXNCAAFSPREAD-26NOV21HAWNEV-NEV15",
@@ -421,16 +410,27 @@
         "pmEntry": 0.6513,
         "fuzzyTicker": null,
         "fuzzyVerified": false
+      },
+      {
+        "question": "Will Liverpool FC vs. Sunderland AFC end in a draw?",
+        "detTicker": "KXEPLGAME-26DEC02LFCSUN-LFC",
+        "detTitle": "Liverpool wins",
+        "ourSideIsYes": null,
+        "detEntry": null,
+        "pmEntry": 0.16332,
+        "fuzzyTicker": null,
+        "fuzzyVerified": false,
+        "note": "not_tradeable:active"
       }
     ]
   },
   "settlementBasis": {
-    "population": 43,
+    "population": 44,
     "known": 41,
     "agree": 29,
     "exitLossVenueWin": 12,
     "exitWinVenueLoss": 0,
-    "venueUnknown": 2,
+    "venueUnknown": 3,
     "exitUnknown": 0,
     "disagree": 12,
     "exitWins": 5,
@@ -440,8 +440,8 @@
     "venueBasis": "Kalshi /markets/<ticker> result on our side as adjudicated by the pair audit (PM token winner only as the fallback)",
     "clock": {
       "openedAtFrom": "2026-11-16T18:10:45.463Z",
-      "openedAtTo": "2026-11-26T16:44:18.948Z",
-      "readAt": "2026-12-02T04:24:11.662Z"
+      "openedAtTo": "2026-12-02T08:38:19.291Z",
+      "readAt": "2026-12-03T04:24:12.233Z"
     },
     "quoterun": {
       "attempted": 0,

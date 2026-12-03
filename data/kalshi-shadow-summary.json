@@ -1,6 +1,6 @@
 {
-  "asOf": "2026-12-01T22:20:12-0600",
-  "asOfMs": 1796185212142,
+  "asOf": "2026-12-02T22:20:12-0600",
+  "asOfMs": 1796271612712,
   "kind": "counterfactual-attribution",
   "note": "C-200 book attributed across candidate Kalshi venue rules. Rows are priced at the Polymarket reference because live Kalshi routing is retired; slice PnL is an attribution, not venue P&L.",
   "model": {
@@ -15,13 +15,13 @@
     ]
   },
   "live": {
-    "n": 3217,
-    "n_settled": 3206,
-    "n_open": 11,
-    "pnl": 5355.13,
-    "staked": 34670.94,
-    "roi_pct": 15.45,
-    "win_rate_pct": 40.6
+    "n": 3248,
+    "n_settled": 3233,
+    "n_open": 15,
+    "pnl": 5302.47,
+    "staked": 35054.07,
+    "roi_pct": 15.13,
+    "win_rate_pct": 40.3
   },
   "liveByVenue": {
     "Kalshi": {
@@ -34,35 +34,35 @@
       "win_rate_pct": 41.9
     },
     "Polymarket": {
-      "n": 3124,
-      "n_settled": 3113,
-      "n_open": 11,
-      "pnl": 5402.76,
-      "staked": 33764.73,
-      "roi_pct": 16.0,
-      "win_rate_pct": 40.5
+      "n": 3155,
+      "n_settled": 3140,
+      "n_open": 15,
+      "pnl": 5350.1,
+      "staked": 34147.85,
+      "roi_pct": 15.67,
+      "win_rate_pct": 40.3
     }
   },
   "liveSinceSep5": {
-    "n": 1927,
-    "n_settled": 1916,
-    "n_open": 11,
-    "pnl": 5221.33,
-    "staked": 27209.96,
-    "roi_pct": 19.19,
-    "win_rate_pct": 33.3
+    "n": 1958,
+    "n_settled": 1943,
+    "n_open": 15,
+    "pnl": 5168.67,
+    "staked": 27593.08,
+    "roi_pct": 18.73,
+    "win_rate_pct": 32.9
   },
   "liveSinceSep5Settled": {
-    "n": 1967,
-    "n_settled": 1967,
+    "n": 1994,
+    "n_settled": 1994,
     "n_open": 0,
-    "pnl": 5495.34,
-    "staked": 27596.69,
-    "roi_pct": 19.91,
-    "win_rate_pct": 33.5
+    "pnl": 5442.68,
+    "staked": 27979.81,
+    "roi_pct": 19.45,
+    "win_rate_pct": 33.1
   },
-  "liveFeeEntryUsd": 1142.97,
-  "livePnlNetEntryFee": 4212.16,
+  "liveFeeEntryUsd": 1156.74,
+  "livePnlNetEntryFee": 4145.73,
   "variants": {
     "gate_as_written": {
       "label": "conf > 0.8 AND copyScore >= 80 (live rule, structurally unsatisfiable post-v37)",
@@ -91,7 +91,7 @@
         "2026-09-08": 89.01,
         "2026-11-04": 13.56
       },
-      "delta_vs_all_pm": -5341.57,
+      "delta_vs_all_pm": -5288.91,
       "fee_entry_usd": 27.4,
       "pnl_net_entry_fee": -13.84,
       "in_sample": true
@@ -99,13 +99,13 @@
     "gate_pre_v37": {
       "label": "copyScore >= 87.5 (confidence read from the post-boost score, pre-v37 semantics)",
       "selected": {
-        "n": 221,
-        "n_settled": 221,
+        "n": 223,
+        "n_settled": 223,
         "n_open": 0,
-        "pnl": -273.85,
-        "staked": 4715.55,
-        "roi_pct": -5.81,
-        "win_rate_pct": 33.9
+        "pnl": -291.84,
+        "staked": 4751.54,
+        "roi_pct": -6.14,
+        "win_rate_pct": 33.6
       },
       "share_of_book_pct": 6.9,
       "series_cum": {
@@ -171,11 +171,12 @@
         "2026-11-27": -289.82,
         "2026-11-28": -273.85,
         "2026-11-29": -273.85,
-        "2026-11-30": -273.85
+        "2026-11-30": -273.85,
+        "2026-12-02": -291.84
       },
-      "delta_vs_all_pm": -5628.98,
-      "fee_entry_usd": 171.94,
-      "pnl_net_entry_fee": -445.79,
+      "delta_vs_all_pm": -5594.31,
+      "fee_entry_usd": 173.19,
+      "pnl_net_entry_fee": -465.03,
       "in_sample": true
     },
     "gate_repaired_raw": {
@@ -189,7 +190,7 @@
         "roi_pct": 1.76,
         "win_rate_pct": 59.5
       },
-      "share_of_book_pct": 1.2,
+      "share_of_book_pct": 1.1,
       "series_cum": {
         "2026-07-25": 3.32,
         "2026-07-26": 23.06,
@@ -202,7 +203,7 @@
         "2026-09-08": 82.63,
         "2026-11-04": 7.18
       },
-      "delta_vs_all_pm": -5347.95,
+      "delta_vs_all_pm": -5295.29,
       "fee_entry_usd": 12.51,
       "pnl_net_entry_fee": -5.33,
       "in_sample": true
@@ -210,15 +211,15 @@
     "shadow_model": {
       "label": "shadow expectancy score > 0 (model call, decision-time features only)",
       "selected": {
-        "n": 1808,
-        "n_settled": 1800,
-        "n_open": 8,
-        "pnl": 5318.1,
-        "staked": 24689.01,
-        "roi_pct": 21.54,
-        "win_rate_pct": 35.3
+        "n": 1830,
+        "n_settled": 1820,
+        "n_open": 10,
+        "pnl": 5273.9,
+        "staked": 25004.57,
+        "roi_pct": 21.09,
+        "win_rate_pct": 34.9
       },
-      "share_of_book_pct": 56.2,
+      "share_of_book_pct": 56.3,
       "series_cum": {
         "2026-07-24": 12.05,
         "2026-07-25": -89.3,
@@ -331,11 +332,12 @@
         "2026-11-28": 5379.26,
         "2026-11-29": 5377.93,
         "2026-11-30": 5338.1,
-        "2026-12-01": 5318.1
+        "2026-12-01": 5318.1,
+        "2026-12-02": 5273.9
       },
-      "delta_vs_all_pm": -37.03,
-      "fee_entry_usd": 938.18,
-      "pnl_net_entry_fee": 4379.92,
+      "delta_vs_all_pm": -28.57,
+      "fee_entry_usd": 950.34,
+      "pnl_net_entry_fee": 4323.56,
       "in_sample": true
     }
   },
@@ -460,7 +462,8 @@
       "2026-11-28",
       "2026-11-29",
       "2026-11-30",
-      "2026-12-01"
+      "2026-12-01",
+      "2026-12-02"
     ],
     "liveCum": [
       -41.38,
@@ -581,7 +584,8 @@
       5417.96,
       5416.63,
       5375.13,
-      5355.13
+      5355.13,
+      5302.47
     ],
     "kalshiShadowCum": [
       0.0,
@@ -702,7 +706,8 @@
       5379.26,
       5377.93,
       5338.1,
-      5318.1
+      5318.1,
+      5273.9
     ],
     "pmOnlyCum": [
       -41.38,
@@ -823,67 +828,70 @@
       38.7,
       38.7,
       37.03,
-      37.03
+      37.03,
+      28.57
     ]
   },
   "shadowScoreSplit": {
     "selected": {
-      "n": 1808,
-      "n_settled": 1800,
-      "n_open": 8,
-      "pnl": 5318.1,
-      "staked": 24689.01,
-      "roi_pct": 21.54,
-      "win_rate_pct": 35.3
+      "n": 1830,
+      "n_settled": 1820,
+      "n_open": 10,
+      "pnl": 5273.9,
+      "staked": 25004.57,
+      "roi_pct": 21.09,
+      "win_rate_pct": 34.9
     },
     "rejected": {
-      "n": 1409,
-      "n_settled": 1406,
-      "n_open": 3,
-      "pnl": 37.03,
-      "staked": 9981.93,
-      "roi_pct": 0.37,
-      "win_rate_pct": 47.4
+      "n": 1418,
+      "n_settled": 1413,
+      "n_open": 5,
+      "pnl": 28.57,
+      "staked": 10049.49,
+      "roi_pct": 0.28,
+      "win_rate_pct": 47.2
     },
     "inSample": true,
     "oosSinceFit": {
-      "n": 3,
-      "n_settled": 0,
-      "n_open": 3,
-      "pnl": 0,
-      "staked": 0,
-      "roi_pct": 0.0,
-      "win_rate_pct": 0.0,
+      "n": 25,
+      "n_settled": 16,
+      "n_open": 9,
+      "pnl": -44.2,
+      "staked": 275.71,
+      "roi_pct": -16.03,
+      "win_rate_pct": 6.2,
       "exTop1": {
-        "n": 3,
-        "n_settled": 0,
-        "n_open": 3,
-        "pnl": 0,
-        "staked": 0,
-        "roi_pct": 0.0,
+        "n": 24,
+        "n_settled": 15,
+        "n_open": 9,
+        "pnl": -67.99,
+        "staked": 265.74,
+        "roi_pct": -25.59,
         "win_rate_pct": 0.0,
-        "droppedTradeId": null,
-        "droppedPnl": 0.0
+        "droppedTradeId": "cmx5kilym0016qj0jz05zv9c6",
+        "droppedPnl": 23.79,
+        "n_settled_before": 16
       }
     },
     "oosRejected": {
-      "n": 1,
-      "n_settled": 0,
-      "n_open": 1,
-      "pnl": 0,
-      "staked": 0,
-      "roi_pct": 0.0,
-      "win_rate_pct": 0.0,
+      "n": 10,
+      "n_settled": 5,
+      "n_open": 5,
+      "pnl": -8.46,
+      "staked": 47.72,
+      "roi_pct": -17.73,
+      "win_rate_pct": 20.0,
       "exTop1": {
-        "n": 1,
-        "n_settled": 0,
-        "n_open": 1,
-        "pnl": 0,
-        "staked": 0,
-        "roi_pct": 0.0,
+        "n": 9,
+        "n_settled": 4,
+        "n_open": 5,
+        "pnl": -9.92,
+        "staked": 42.81,
+        "roi_pct": -23.17,
         "win_rate_pct": 0.0,
-        "droppedTradeId": null,
-        "droppedPnl": 0.0
+        "droppedTradeId": "cmx6a23ss003aqj0jott0kiko",
+        "droppedPnl": 1.46,
+        "n_settled_before": 5
       }
     },
     "oosStartedMs": 1796171499164
