@@ -28,6 +28,17 @@ BASIS PRINTED WITH EVERY NUMBER: population = DecisionJournal rows with
 decision='skip'; level = one row; clock = the row's own createdAt (UTC);
 db = prisma/dev.db, opened read-only.
 
+WINDOW CLOCK (fixed 2026-12-04, Lane B)
+    The 24h/7d/30d windows were anchored on `max(createdAt)` — the last row the
+    journal happens to hold — so "last 24h" meant "the final 24h of observed
+    rows", and a dead writer slid every window backwards with it. Two hollow
+    passes followed: the windows still printed a full, healthy day about a
+    population that ended days ago, and `--since` past the last row printed
+    "ASSERT PASS — 0 skip row(s) written at/after X" over ZERO examined rows.
+    The windows now anchor on the wall clock and print the lag; a population
+    older than --max-age-h (default 6h) exits 1 as STALE, and a --since with
+    nothing after it exits 1 as VACUOUS. Both are in --selftest.
+
 USAGE
     python3 scripts/journal-era-coverage.py
     python3 scripts/journal-era-coverage.py --since 2026-12-04T02:00:00Z
@@ -95,17 +106,26 @@ def has_era(r) -> bool:
     return isinstance(v, int) and v > 0
 
 
-def coverage(rows):
-    """Counts over the whole population. Returns a dict; no printing, so --selftest can assert on it."""
+def coverage(rows, now_ms=None):
+    """Counts over the whole population. Returns a dict; no printing, so --selftest can assert on it.
+
+    WINDOW CLOCK = WALL CLOCK, not the newest row. Anchoring "last 24h" on max(createdAt) made the
+    window the last 24h of *observed* rows: if the writer stopped, every window slid backwards with it
+    and printed a full, healthy-looking day of skips (or "0 skips | 0 unattributed (—)") about a
+    population that ended days ago. A reader asking "is the stamp still landing" would be answered by
+    a number that cannot move. `last` stays available so the lag can be printed and asserted.
+    """
     total = len(rows)
     unattr = [r for r in rows if not has_era(r)]
-    now = max([r["createdAt"] for r in rows], default=None)
+    last = max([r["createdAt"] for r in rows], default=None)
+    if now_ms is None:
+        now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
     per_window = {}
     for name, span in WINDOWS:
-        if now is None:
+        if last is None:
             per_window[name] = (0, 0)
             continue
-        cut = now - span
+        cut = now_ms - span
         win = [r for r in rows if r["createdAt"] >= cut]
         per_window[name] = (len(win), sum(1 for r in win if not has_era(r)))
     classes = {}
@@ -119,7 +139,9 @@ def coverage(rows):
         "total": total,
         "unattributed": len(unattr),
         "first": min([r["createdAt"] for r in rows], default=None),
-        "last": now,
+        "last": last,
+        "now": now_ms,
+        "lag_h": (None if last is None else (now_ms - last) / 3_600_000.0),
         "windows": per_window,
         "classes": classes,
     }
@@ -135,11 +157,15 @@ def pct(n, d):
     return "—" if not d else f"{100.0 * n / d:.2f}%"
 
 
-def report(rows, since_ms=None):
-    cv = coverage(rows)
+def report(rows, since_ms=None, now_ms=None, max_age_h=6.0):
+    cv = coverage(rows, now_ms)
     print("JOURNAL ERA COVERAGE — DecisionJournal, decision='skip'")
     print("basis: population = skip rows · level = one row · clock = row createdAt (UTC) · db read-only")
     print("       'without a rule-set era' = ruleSetVersion NULL or non-positive (an era is a positive integer)")
+    print(
+        f"window clock = wall clock {fmt_ms(cv['now'])} · newest skip row {fmt_ms(cv['last'])}"
+        + (f" (lag {cv['lag_h']:.2f}h)" if cv["lag_h"] is not None else " (no rows)")
+    )
     print(
         f"lifetime: {cv['total']:,} skips | {cv['unattributed']:,} without a rule-set era "
         f"({pct(cv['unattributed'], cv['total'])}) | span {fmt_ms(cv['first'])} .. {fmt_ms(cv['last'])}"
@@ -147,15 +173,28 @@ def report(rows, since_ms=None):
     for name, _ in WINDOWS:
         tot, un = cv["windows"][name]
         print(f"  last {name:<3}: {tot:,} skips | {un:,} unattributed ({pct(un, tot)})")
+    rc = 0
+    # Freshness is a precondition for every window above: a stale population makes "last 24h" a
+    # statement about a day that ended before the last row, not about today.
+    if cv["lag_h"] is None:
+        print(f"STALE — no skip row at all in the journal; every window above is UNKNOWN, not clean.")
+        rc = 1
+    elif cv["lag_h"] > max_age_h:
+        print(
+            f"STALE — newest skip row is {cv['lag_h']:.1f}h old (> {max_age_h:g}h): the windows above "
+            f"describe the population that ENDED at {fmt_ms(cv['last'])}, not the last 24h/7d/30d. "
+            f"The writer has stopped; this is NOT a clean coverage read."
+        )
+        rc = 1
     if cv["classes"]:
         print("unattributed classes (lifetime, ~class = risksJson[0]):")
         for k, v in sorted(cv["classes"].items(), key=lambda kv: -kv[1]["n"]):
             print(f"  {v['n']:>7,}  {fmt_ms(v['first'])} .. {fmt_ms(v['last'])}  {k[:110]}")
     else:
         print("unattributed classes: none")
-    rc = 0
     if since_ms is not None:
         bad = assert_clean(rows, since_ms)
+        n_after = sum(1 for r in rows if r["createdAt"] >= since_ms)
         if bad:
             print(
                 f"ASSERT FAIL — {len(bad)} skip row(s) created at/after {fmt_ms(since_ms)} carry no rule-set era "
@@ -164,8 +203,17 @@ def report(rows, since_ms=None):
             for r in bad[:5]:
                 print(f"  {fmt_ms(r['createdAt'])}  {class_of(r.get('risksJson') or '')[:100]}")
             rc = 1
+        elif n_after == 0:
+            # THE HOLLOW PASS. With no row at/after the cutoff, "0 without an era" is true and
+            # meaningless: nothing was examined, so the writer may have been dead the whole time.
+            # Measured failure mode 2026-12-04: point --since at a stalled writer and the old code
+            # printed "ASSERT PASS — 0 skip row(s)" and exited 0.
+            print(
+                f"ASSERT VACUOUS — 0 skip row(s) written at/after {fmt_ms(since_ms)}: nothing was checked, "
+                f"so this is NOT a pass (the writer may be silent; see the freshness line above)."
+            )
+            rc = 1
         else:
-            n_after = sum(1 for r in rows if r["createdAt"] >= since_ms)
             print(
                 f"ASSERT PASS — {n_after:,} skip row(s) written at/after {fmt_ms(since_ms)}, "
                 f"0 without a rule-set era."
@@ -217,12 +265,54 @@ def selftest():
         assert cv["total"] == 0 and cv["windows"]["24h"] == (0, 0)
         assert pct(0, 0) == "—", "0/0 must not print as 0.00%"
 
+    def a6():  # the window is wall-clock, not "the newest N hours of observed rows"
+        # writer stopped 3 days before `now`: the last 24h must read ZERO rows, not the final day of data
+        stopped = [row(t0 - 3 * day, 74), row(t0 - 3 * day + 1000, 74), row(t0 - 3 * day + 2000, 74)]
+        cv = coverage(stopped, t0)
+        assert cv["windows"]["24h"] == (0, 0), f"last 24h must be empty, got {cv['windows']['24h']}"
+        assert cv["windows"]["7d"][0] == 3, f"7d must hold the 3 old rows, got {cv['windows']['7d']}"
+        assert round(cv["lag_h"], 1) == 72.0, f"lag must be stated, got {cv['lag_h']}"
+
+    def a7():  # a stale population is NOT a clean read
+        import contextlib, io
+        stopped = [row(t0 - 3 * day, 74)]
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = report(stopped, None, t0, 6.0)
+        out = buf.getvalue()
+        assert rc == 1, f"a 72h-old population must exit 1, got {rc}"
+        assert "STALE" in out, "the stale read must say STALE"
+
+    def a8():  # --since with nothing after the cutoff is VACUOUS, not a pass
+        import contextlib, io
+        rows = [row(t0 - 10 * day, 74)]
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = report(rows, t0, t0, 6.0)
+        out = buf.getvalue()
+        assert rc == 1, f"0 rows after the cutoff must exit 1, got {rc}"
+        assert "VACUOUS" in out and "ASSERT PASS" not in out, "must not print a pass over 0 rows"
+
+    def a9():  # ...and a non-vacuous clean window still passes
+        import contextlib, io
+        rows = [row(t0 - 10 * day, None), row(t0 + 1000, 75), row(t0 + 2000, 75)]
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = report(rows, t0, t0, 6.0)
+        out = buf.getvalue()
+        assert rc == 0, f"a clean window must exit 0, got {rc}"
+        assert "ASSERT PASS — 2 " in out, out[-300:]
+
     for name, fn in (
         ("clean window passes, historical rows still counted", a1),
         ("unattributed row after the cutoff FAILS", a2),
         ("a stamped 0 is not an era (fails the assertion)", a3),
         ("unparseable risksJson is named as a class", a4),
         ("empty population is explicit", a5),
+        ("windows anchor on wall clock, not the newest row", a6),
+        ("stale population exits 1 and says STALE", a7),
+        ("--since over 0 rows is VACUOUS, not a pass", a8),
+        ("non-vacuous clean window still passes", a9),
     ):
         arm(name, fn)
 
@@ -237,6 +327,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="DecisionJournal rule-set-era coverage (read-only)")
     ap.add_argument("--since", help="ISO-8601 instant; exit 1 if any skip row at/after it has no era")
     ap.add_argument("--db", default=DB, help="sqlite path (default prisma/dev.db)")
+    ap.add_argument("--max-age-h", type=float, default=6.0,
+                    help="exit 1 when the newest skip row is older than this (default 6h)")
+    ap.add_argument("--now", help="ISO-8601 instant to use as 'now' (testing the window clock)")
     ap.add_argument("--selftest", action="store_true")
     args = ap.parse_args(argv)
 
@@ -253,7 +346,8 @@ def main(argv=None):
         return 2
 
     since = parse_iso(args.since) if args.since else None
-    return report(rows, since)
+    now_ms = parse_iso(args.now) if args.now else None
+    return report(rows, since, now_ms, args.max_age_h)
 
 
 if __name__ == "__main__":
