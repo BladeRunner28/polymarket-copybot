@@ -45,6 +45,7 @@ USAGE
 """
 import json
 import random
+import re
 import sqlite3
 import sys
 
@@ -305,6 +306,51 @@ def s6(con, out):
     out["s6_ceiling_pct_of_rung"] = out.get("s6_ceiling_pct_of_rung")
 
 
+def dnorm(value) -> str:
+    """Comparison key for a token label: alphanumerics only, uppercased.
+
+    Same contract as normalizeOutcomeLabel in src/lib/resolution.ts (and dnorm in
+    scripts/analyze-calibration.py): the venue writes "Yes"/"No", dev.db stores
+    "YES"/"NO", and team markets carry real names like "Hawks".
+    """
+    return re.sub(r"[^A-Za-z0-9]", "", value or "").upper()
+
+
+def outcome_labels(con, ids):
+    """paperTradeId -> latest OutcomeReview.finalOutcome.
+
+    An id absent from this map is NOT a loss: it is unknown, and the OUTCOME arm below
+    keeps it out of its denominator instead of guessing a label.
+    """
+    out = {}
+    for i in range(0, len(ids), 400):
+        chunk = ids[i:i + 400]
+        q = ("SELECT paperTradeId, finalOutcome FROM OutcomeReview WHERE paperTradeId IN (%s) "
+             "ORDER BY createdAt" % ",".join("?" * len(chunk)))
+        for ptid, final in con.execute(q, chunk):
+            if ptid and final:
+                out[ptid] = final  # last review wins
+    return out
+
+
+def pct(num, den):
+    """Percentage of den, or None when den is zero -- never a 0.0 that reads as a real read."""
+    return (100.0 * num / den) if den else None
+
+
+def hit_arms(rs, settle):
+    """(exit_hits, exit_n, outcome_hits, outcome_n) on ONE population, two bases.
+
+    EXIT    = booked realizedPnl > 0 -- a read on the exit policy, not on settlement.
+    OUTCOME = the token we hold is the review's winning label -- a settlement call.
+    A leg with no label is excluded from the OUTCOME arm, never counted as a loss.
+    """
+    exit_hits = sum(1 for r in rs if r["pnl"] > 0)
+    known = [r for r in rs if settle.get(r["id"])]
+    out_hits = sum(1 for r in known if dnorm(settle[r["id"]]) == dnorm(r["outcome"]))
+    return exit_hits, len(rs), (out_hits if known else None), len(known)
+
+
 def s7(con, out):
     print("\nS7  LAST NEGATIVE CELL after v75: C-200 filled 0.2-0.4 (60d)")
     rs = [r for r in legs(con, "BANKROLL_200", 60, fill="filled") if 0.2 <= r["entryPrice"] < 0.4]
@@ -316,6 +362,8 @@ def s7(con, out):
     lo, hi = clustered_ci([(r["marketId"], r["cost"], r["pnl"]) for r in rs])
     hit = sum(1 for r in rs if r["pnl"] > 0) / len(rs)
     px = sum(r["entryPrice"] for r in rs) / len(rs)
+    settle = outcome_labels(con, [r["id"] for r in rs])
+    _ex_hit, _ex_n, out_hit, out_n = hit_arms(rs, settle)
     wallets = {}
     for r in rs:
         w = wallets.setdefault(r["walletAddress"], [0, 0.0, 0.0])
@@ -325,13 +373,26 @@ def s7(con, out):
     neg = sum(1 for w in wallets.values() if w[2] < 0)
     print(f"    {len(rs)} legs / {len(set(r['marketId'] for r in rs))} markets / {len(wallets)} wallets")
     print(f"    cost ${c:.2f}  pnl ${p:+.2f}  roi {100*roi(p,c):+.2f}%  CI95 [{100*lo:+.1f}, {100*hi:+.1f}]")
-    print(f"    hit {100*hit:.1f}% vs mean price {px:.4f} -> headroom {100*(hit-px):+.1f}pp")
+    # SETTLEMENT BASIS (2026-12-04, Lane B): the arm below is OUR EXIT SIGN. Comparing it
+    # to the mean entry price reads as calibration ("did the token win vs what we paid")
+    # while it is really exit policy, so both bases are now printed on the same legs and
+    # the OUTCOME arm's cost is its coverage, printed with it and never extrapolated.
+    print("    [basis EXIT: hit = share of legs whose booked realizedPnl > 0 -- an exit-policy read, NOT a settlement call]")
+    print(f"    EXIT    hit {100*hit:.1f}% vs mean price {px:.4f} -> headroom {100*(hit-px):+.1f}pp  (n={len(rs)})")
+    if out_hit is None:
+        print(f"    OUTCOME not printed: 0 of {len(rs)} legs carry a settlement label")
+    else:
+        print(f"    OUTCOME hit {pct(out_hit, out_n):.1f}% vs mean price {px:.4f} -> headroom "
+              f"{pct(out_hit, out_n)-100*px:+.1f}pp  (n={out_n}, {len(rs)-out_n} legs excluded: no label)")
     print(f"    wallets negative: {neg}/{len(wallets)} (a band effect, not one wallet)")
     out.setdefault("s7", []).append(dict(legs=len(rs), markets=len(set(r["marketId"] for r in rs)),
                                          wallets=len(wallets), wallets_negative=neg, cost=round(c, 2),
                                          pnl=round(p, 2), roi_pct=round(100 * roi(p, c), 2),
                                          ci=[round(100 * lo, 1), round(100 * hi, 1)],
-                                         hit_pct=round(100 * hit, 1), mean_px=round(px, 4)))
+                                         hit_pct=round(100 * hit, 1), mean_px=round(px, 4),
+                                         hit_basis="EXIT (booked realizedPnl>0)",
+                                         outcome_hit_pct=(round(pct(out_hit, out_n), 1) if out_hit is not None else None),
+                                         outcome_n=out_n, outcome_excluded=len(rs) - out_n))
 
 
 def selftest():
@@ -358,7 +419,19 @@ def selftest():
     min_scale = lambda sz, cap: min(sz, cap)  # noqa: E731
     assert min_scale(100.0, 25.0) == 25.0 and min_scale(7.0, 10.0) == 7.0
     ok += 1
-    print(f"selftest {ok}/6 PASS")
+    # basis split: t1 won and booked a LOSS (exit miss, outcome hit); t2 has no label and
+    # must NOT enter the OUTCOME denominator; t3 held NO but the review says Yes.
+    fake = [dict(id="t1", outcome="YES", entryPrice=0.3, pnl=-5.0),
+            dict(id="t2", outcome="NO", entryPrice=0.3, pnl=2.0),
+            dict(id="t3", outcome="NO", entryPrice=0.3, pnl=1.0)]
+    e_hit, e_n, o_hit, o_n = hit_arms(fake, {"t1": "Yes", "t3": "Yes"})
+    assert (e_hit, e_n, o_hit, o_n) == (2, 3, 1, 2), (e_hit, e_n, o_hit, o_n)
+    ok += 1
+    # every printed arm goes through pct(), and a zero denominator is None, not 0.0 --
+    # the 2026-12-04 draft printed a COUNT as a percentage (3200.0%) because of this
+    assert abs(pct(2, 3) - 66.6667) < 1e-3 and pct(3, 0) is None and pct(0, 4) == 0.0
+    ok += 1
+    print(f"selftest {ok}/8 PASS")
     return 0
 
 

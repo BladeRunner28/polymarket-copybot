@@ -130,6 +130,7 @@ DERIV = {
 # score zero by simply being absent from this dict.
 CENSUS = {
  "scripts/analyze-calibration.py": "exit+outcome (both printed)",
+ "scripts/profit-ceiling.py": "EXIT+OUTCOME (both printed in S7; 2026-12-04)",
  "scripts/analyze-band-exit-exemption.ts": "outcome (settlementSource per row)",
  "scripts/analyze-score-separation.py": "EXIT (closed+resolved, realizedPnl>0)",
  "scripts/analyze-change2-gates.py": "EXIT (closed+resolved, pnl>0)",
