@@ -42,6 +42,13 @@ const WS_URL = "wss://ws-subscriptions-clob.polymarket.com/ws/market";
 const GAMMA = "https://gamma-api.polymarket.com/markets"; // NOTE: no trailing slash — /markets?slug= 404s with one
 const L2_DIR = join(__dirname, "..", "data", "l2");
 const L2_EVENTS = join(__dirname, "..", "data", "l2-events");
+// Fallback for assets whose primary tape file is not writable by THIS process. The cold-archive job
+// (2026-11-24) replaced 43,458 tape files in data/l2 with symlinks onto /Volumes/Storage; the
+// recorder can no longer append through those links (EPERM, measured 16,356 failed appends across 8
+// assets by 2026-12-04) even though a shell in the same user can. Dropping the snapshot silently
+// makes every later fill verdict on that market unprovable, so snapshots spill here instead and a
+// later merge can append them onto the cold file.
+const L2_SPILL = join(__dirname, "..", "data", "l2-spill");
 // assetId -> marketId map. The L2 corpus is one file per CLOB asset id, and the DB does NOT
 // carry token ids (ObservedTrade.rawTradeJson is empty for all 283k rows), so without this map
 // every analysis has to re-resolve each file through Gamma (~300ms each). Append-only, one line
@@ -61,6 +68,7 @@ const PIN_TTL_MS = Number(process.env.L2_PIN_TTL_MS ?? 2 * 3_600_000);
 
 mkdirSync(L2_DIR, { recursive: true });
 mkdirSync(L2_EVENTS, { recursive: true });
+mkdirSync(L2_SPILL, { recursive: true });
 
 interface BookState {
   bids: Map<string, number>; // price -> size
@@ -75,11 +83,34 @@ let lastMsgAt = 0;
 let msgCount = 0;
 let reconnectDelay = 2000;
 
+const spillCount = new Map<string, number>(); // assetId -> snapshots spilled (visible in the heartbeat)
+let spillTotal = 0;
+
 function append(assetId: string, line: unknown) {
+  const payload = JSON.stringify(line) + "\n";
   try {
-    appendFileSync(join(L2_DIR, `${assetId}.jsonl`), JSON.stringify(line) + "\n");
+    appendFileSync(join(L2_DIR, `${assetId}.jsonl`), payload);
+    return;
   } catch (e) {
-    console.error(`[l2] append failed ${assetId}: ${e instanceof Error ? e.message : e}`);
+    const code = (e as NodeJS.ErrnoException)?.code ?? "ERR";
+    // Primary tape is a cold-archive symlink this process cannot write. Spill locally, and log the
+    // fact ONCE per asset -- the old per-tick log wrote 16,356 identical lines in 10 days and still
+    // nobody saw it, because an unbounded repeat is not an alert.
+    try {
+      appendFileSync(join(L2_SPILL, `${assetId}.jsonl`), payload);
+    } catch (e2) {
+      console.error(`[l2] spill failed ${assetId}: ${e2 instanceof Error ? e2.message : e2}`);
+      return;
+    }
+    spillTotal++;
+    const n = (spillCount.get(assetId) ?? 0) + 1;
+    spillCount.set(assetId, n);
+    if (n === 1) {
+      console.error(
+        `[l2] SPILL ${assetId}: primary not writable (${code}) -> data/l2-spill/ (recording continues; ` +
+          `run scripts/l2-spill-report.py to see which markets this affects)`
+      );
+    }
   }
 }
 
@@ -412,7 +443,7 @@ async function main() {
     const pollAge = lastPinPollAt ? Math.round((Date.now() - lastPinPollAt) / 1000) : -1;
     console.log(
       `[l2] heartbeat conns=${connections.size} open=${open} books=${books.size} lastMsg=${age}s ago ` +
-        `pinned=${pinned.size} pins=${pinCount} lastPoll=${pollAge}s ago`
+        `pinned=${pinned.size} pins=${pinCount} lastPoll=${pollAge}s ago spill=${spillTotal}/${spillCount.size}assets`
     );
   }, 15_000);
 
