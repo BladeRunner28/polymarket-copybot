@@ -167,6 +167,15 @@ def main():
     print(f"settled refusals: {settled:,}   no join to ObservedTrade: {unmatched_cid:,}   "
           f"no truth file: {no_truth:,}   truth not decisive: {undecided:,}")
     print()
+    # label-basis-census (2026-12-03, Lane B): this table's two probability columns were
+    # printed without a basis, which is the exact class card label-integrity-stdout-basis
+    # closed (the census gates every arm below a banner). The basis is the venue's own
+    # winner label, NOT our exit sign: a refusal never had a leg to exit.
+    print(
+        "[basis OUTCOME: hit% = share of REFUSED candidates whose held token is the venue's winning "
+        "token (data/.clob-truth-raw winner flag); pay% = mean priceAtDecision, i.e. the break-even hit "
+        "rate; edge_pp = hit% - pay%. Hold-to-settlement, no fill/fee/spread/exit modelling.]"
+    )
     print(f"{'band':10s} {'n':>7s} {'mkts':>6s} {'hit%':>7s} {'pay%':>7s} {'edge_pp':>8s} {'pnl/$1':>9s} {'verdict':>12s}")
     print("-" * 74)
 

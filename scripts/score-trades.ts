@@ -12,6 +12,7 @@ import { researchCategoryFor } from "../src/lib/research-categories";
 import { aggregateSentimentForCategory } from "../src/lib/forecasting/sentiment";
 import { priceForOutcome, isYesSideOutcome } from "../src/lib/outcome-price";
 import { decisionProvenanceFields } from "../src/lib/decision-provenance";
+import { preScoringSkipJournalData, DEDUPE_SKIP_REASON, observeOnlySkipReason } from "../src/lib/pre-scoring-skip";
 import { openPaperTrade, mapBankroll200Size, applyKellyBandRails, C200_BAND_DEFAULTS } from "../src/lib/paper";
 import { assertPaperOnly, clampPaperSize } from "../src/lib/safety";
 import { c200HourPolicy, etHourNow, isHourBlackedOut } from "../src/lib/hour-policy";
@@ -425,22 +426,25 @@ async function main() {
       // it leaves the unscored queue permanently. Unjournaled skips were
       // re-processed every run and could re-book once per run — the failure
       // signature behind the 5 post-guard duplicate pairs (#22).
+      // journal-era-stamp (2026-12-03, Lane B): this arm writes the row from the
+      // shared builder, which stamps `ruleSetVersion`. Before it, 22,031 dedupe
+      // rows carried no rule-set era and the skip histogram could not attribute
+      // them (measured lifetime on 2026-12-04T02:0xZ: 22,098 of 343,077 skips).
       try {
-        await prisma.decisionJournal.create({
-          data: {
-            observedTradeId: t.id,
-            walletAddress: t.walletAddress,
-            marketId: t.marketId,
-            decision: "skip",
-            copyScore: 0,
-            confidence: 0,
-            reasonsJson: "[]",
-            risksJson: JSON.stringify([
-              "coalesced into open copy — same wallet/market/outcome already open (v52 option-A dedupe; v54 journaling)",
-            ]),
-            isDemo: t.isDemo,
-          },
+        const dedupeData = preScoringSkipJournalData({
+          observedTradeId: t.id,
+          walletAddress: t.walletAddress,
+          marketId: t.marketId,
+          isDemo: t.isDemo,
+          ruleSetVersion: version,
+          reason: DEDUPE_SKIP_REASON,
         });
+        if (dedupeData.ruleSetVersion === null) {
+          logError(
+            `[DEDUPE] journal row for ${t.id} has no rule-set era — getActiveRules returned no usable version (${String(version)})`
+          );
+        }
+        await prisma.decisionJournal.create({ data: dedupeData });
       } catch (e) {
         logError(`[DEDUPE] journal write failed for ${t.id}: ${e instanceof Error ? e.message : e}`);
       }
@@ -458,22 +462,23 @@ async function main() {
       log(
         `[OBSERVE-ONLY] ${t.walletAddress.slice(0, 6)}… ${t.marketId} — wallet outside the current top-${MAX_TRACKED} copy set; observed, not copied`
       );
+      // journal-era-stamp (2026-12-03, Lane B): same builder as the dedupe arm —
+      // 67 observe-only rows written on 2026-10-14 carried no rule-set era.
       try {
-        await prisma.decisionJournal.create({
-          data: {
-            observedTradeId: t.id,
-            walletAddress: t.walletAddress,
-            marketId: t.marketId,
-            decision: "skip",
-            copyScore: 0,
-            confidence: 0,
-            reasonsJson: "[]",
-            risksJson: JSON.stringify([
-              `observation-only: wallet outside the current top-${MAX_TRACKED} copy set (v61 observation/copy split)`,
-            ]),
-            isDemo: t.isDemo,
-          },
+        const observeData = preScoringSkipJournalData({
+          observedTradeId: t.id,
+          walletAddress: t.walletAddress,
+          marketId: t.marketId,
+          isDemo: t.isDemo,
+          ruleSetVersion: version,
+          reason: observeOnlySkipReason(MAX_TRACKED),
         });
+        if (observeData.ruleSetVersion === null) {
+          logError(
+            `[OBSERVE-ONLY] journal row for ${t.id} has no rule-set era — getActiveRules returned no usable version (${String(version)})`
+          );
+        }
+        await prisma.decisionJournal.create({ data: observeData });
       } catch (e) {
         logError(`[OBSERVE-ONLY] journal write failed for ${t.id}: ${e instanceof Error ? e.message : e}`);
       }
