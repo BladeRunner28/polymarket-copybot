@@ -453,19 +453,19 @@
    "claimed": "2026-11-03 08:20 CST",
    "claimed_ts": 1793715638.7398882,
    "decay": {
-    "action": "stalled",
-    "clause": "stalled-ask",
-    "days": 21,
+    "action": "expired",
+    "at": "2026-12-03 12:20 CST",
+    "clause": "abandoned-approved",
+    "days": 30,
     "rule": "asset-queue-decay-v1",
     "since": "2026-11-03 08:26",
     "since_event": "audited",
-    "stalled_at": "2026-11-24 12:20 CST",
-    "ttl": 21
+    "ttl": 30
    },
    "discovered": "2026-11-03 08:20 CST",
    "id": "mirabilis-agent/lip-ledger",
    "license": "MIT",
-   "note": "Read-only tools for Kalshi: exact Liquidity Incentive Program model, Weather Index clien \u00b7 STALLED 21d at 2026-11-24 12:20 CST (stalled-ask, ttl 21d): the ask is still open on the user's side and is re-surfaced, never auto-withdrawn",
+   "note": "Read-only tools for Kalshi: exact Liquidity Incentive Program model, Weather Index clien \u00b7 STALLED 21d at 2026-11-24 12:20 CST (stalled-ask, ttl 21d): the ask is still open on the user's side and is re-surfaced, never auto-withdrawn \u00b7 EXPIRED 2026-12-03 12:20 CST by asset-queue-decay-v1: abandoned-approved: 30d >= 30d since audited; re-open with `asset-queue.py add --id mirabilis-agent/lip-ledger --force`, never silently \u2014 the verdict was 'watch'",
    "pushed": "2026-11-03",
    "recommendation": {
     "decision_rule": "If modelled LIP reward >= $0.0131/contract-hour (one taker fee at P=0.25, the card's own bar) NET of measured adverse selection over >=50 counted program-hours across >=20 distinct programs by 2026-11-24 then add the LIP line to the maker read's PnL; else record LIP as immaterial and close the card's reward leg",
@@ -476,7 +476,7 @@
    "report": "drafts/asset-audit-lip-ledger-20261103.md",
    "source": "radar-seed",
    "stars": 7,
-   "status": "audited",
+   "status": "expired",
    "url": "https://github.com/mirabilis-agent/lip-ledger",
    "verdict": "watch"
   },
