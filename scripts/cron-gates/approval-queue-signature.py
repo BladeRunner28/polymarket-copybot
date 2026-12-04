@@ -24,6 +24,9 @@ Output contract: one line per item, `<STATE> | <id> | <title>`, stable order; em
 queue is empty. States:
   PENDING                tagged and no decision in the store (the safe direction)
   PENDING-NO-ITEM        tagged, store has no item for it AND does not list it as closed
+  PENDING (store:<id>)   a pending ask in the store with NO roadmap card -- an inbox `recommend.py`
+                         item. Added 2026-12-04: the card-only population printed 0 while ten such
+                         asks were waiting on the page, so the digest and /approvals could disagree.
   APPROVED:<YYYY-MM-DD>  decided approved on the approvals page (application is the operator's step)
   DECLINED               decided declined, but the card still advertises the ask -- a real mismatch
   CLOSED-STORE-EXCLUDED  store excluded/retired it with a reason (card closed, tag left behind)
@@ -66,6 +69,15 @@ def _norm(s: str) -> str:
     return s[4:] if s.startswith("apr-") else s
 
 
+def _item_matches_card(iid: str, cid: str) -> bool:
+    """The SAME rule resolve() matches on, exposed so the store-only pass cannot disagree with it."""
+    if iid == "apr-" + cid:
+        return True
+    nid = _norm(iid)
+    k = min(len(cid), len(nid))
+    return k >= MIN_PREFIX and nid[:k] == cid[:k]
+
+
 def resolve(cid: str, items, closed):
     """Return (state, note) for one card id. Pure: no IO, so the self-test can pin every branch."""
     hits = []
@@ -102,6 +114,7 @@ def collect(roadmap: dict, store: dict):
     items = (store or {}).get("items") or []
     closed = list((store or {}).get("excluded") or []) + list((store or {}).get("retired") or [])
     out = []
+    consumed = set()
     for c in (roadmap or {}).get("cards", []):
         tags = [str(t) for t in (c.get("tags") or [])]
         # 2026-10-27 (user-approved): key on `lane-a` as well, because the tag-only rule made a Lane A
@@ -116,6 +129,26 @@ def collect(roadmap: dict, store: dict):
         cid = str(c.get("id", ""))
         state, note = resolve(cid, items, closed)
         out.append((state, cid, str(c.get("title", ""))[:110], note))
+        for sid in str(note or "").split(","):
+            if sid.strip():
+                consumed.add(sid.strip())
+
+    # 2026-12-04 (Lane B, measured): the population was ROADMAP CARDS ONLY, so an ask raised through
+    # scripts/recommend.py -- id `apr-rec-<hash>`, no card -- never printed. At 09:00 that morning the
+    # store held 10 pending asks raised 06:55-07:46, the gate printed 0 PENDING, and a digest built
+    # from it would have said "No approvals needed" while /approvals listed ten. Store-only PENDING
+    # items are rows now, keyed `store:<id>` so they can never be mistaken for a roadmap card.
+    # Decided store-only items stay off the list (they need nothing from the operator), and an item
+    # any card already owns is skipped -- including cards filtered out by no-resurface/column.
+    cards = [str(c.get("id", "")) for c in (roadmap or {}).get("cards", [])]
+    for i in items or []:
+        if str(i.get("status") or "pending") != "pending":
+            continue
+        iid = str(i.get("id") or "")
+        if not iid or iid in consumed or any(_item_matches_card(iid, cid) for cid in cards if cid):
+            continue
+        out.append(("PENDING", "store:" + iid, str(i.get("title") or "")[:110],
+                    str(i.get("source") or "")))
     return out
 
 
@@ -181,6 +214,26 @@ def _selftest() -> int:
         ("two matching items refuse to guess",
          resolve("ambig-card-long-identifier-plus", items, closed)[0].startswith("AMBIGUOUS"), None),
     ]
+    # 2026-12-04 (Lane B): the measured failure -- a pending inbox ask with no roadmap card.
+    store2 = {"items": [
+        {"id": "apr-card-pending", "status": "pending"},
+        {"id": "apr-rec-0123456789ab", "status": "pending", "title": "REBUILD the thing"},
+        {"id": "apr-rec-decided00000", "status": "approved", "decidedAt": "2026-12-04T10:00:00Z"},
+    ], "excluded": [], "retired": []}
+    road2 = {"cards": [{"id": "card-pending", "title": "a card", "tags": ["awaiting-approval"],
+                        "column": "Backlog"}]}
+    rows2 = collect(road2, store2)
+    rows3 = collect({"cards": []}, store2)
+    arms.extend([
+        ("a pending inbox ask with no card is a ROW (the 2026-12-04 measured failure)",
+         any(r[1] == "store:apr-rec-0123456789ab" and r[0] == "PENDING" for r in rows2), None),
+        ("...and it appears exactly once, not once per card",
+         sum(1 for r in rows2 if r[1] == "store:apr-rec-0123456789ab") == 1, None),
+        ("a decided store-only item is NOT raised again",
+         not any("decided00000" in r[1] for r in rows3), None),
+        ("a card-owned pending item is not duplicated by the store pass",
+         sum(1 for r in rows2 if r[0] == "PENDING") == 2, None),
+    ])
     fails = 0
     for label, ok, _ in arms:
         print("  [%s] %s" % ("PASS" if ok else "FAIL", label))
