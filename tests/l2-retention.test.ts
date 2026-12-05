@@ -3,6 +3,7 @@ import {
   DAY_MS,
   DEFAULT_L2_POLICY,
   ceilingVerdict,
+  decomposePlan,
   mergeAssetMaps,
   parseAssetMap,
   planL2Retention,
@@ -240,5 +241,58 @@ describe("asset-map sources (recorder + backfill, card l2-asset-map-backfill)", 
     expect(merged.map.size).toBe(0);
     expect(planned.unattributedFiles).toBe(1);
     expect(planned.deleteFiles).toBe(0);
+  });
+});
+
+describe("decomposePlan — the five buckets must sum to the corpus", () => {
+  // young 3 + protected 5 + unattributed 7 + three free old files 11/13/17 = 56 bytes
+  const build = (ceilingBytes: number) =>
+    planL2Retention([f("y", 3, 10), f("p", 5, 200), f("u", 7, 300), f("a", 11, 61), f("b", 13, 70), f("c", 17, 90)], {
+      nowMs: NOW,
+      policy: { ...DEFAULT_L2_POLICY, ceilingBytes },
+      tokenToMarket: new Map([
+        ["p", "mp"],
+        ["a", "ma"],
+        ["b", "mb"],
+        ["c", "mc"],
+      ]),
+      protectedMarkets: new Set(["mp"]),
+    });
+
+  it("names the files the oldest-first pass never reached instead of dropping them from the table", () => {
+    const plan = build(30); // 56 -> 26 over; oldest two (17+13) free 30 bytes, 11 bytes never reached
+    expect(plan.deleteFiles).toBe(2);
+    expect(plan.retainedFiles).toBe(1);
+    expect(plan.retainedBytes).toBe(11);
+    const dec = decomposePlan(plan);
+    expect(dec.retainedFiles + dec.deleteFiles + dec.youngFiles + dec.protectedFiles + dec.unattributedFiles).toBe(6);
+    expect(dec.sumsToCorpusFiles).toBe(true);
+    expect(dec.sumsToCorpusBytes).toBe(true);
+    // the pre-fix table: guards + plan alone accounted for 5 files / 45 bytes of 6 / 56 — the lie
+    expect(dec.youngFiles + dec.protectedFiles + dec.unattributedFiles + dec.deleteFiles).toBe(5);
+    expect(dec.youngBytes + dec.protectedBytes + dec.unattributedBytes + dec.deleteBytes).toBe(45);
+  });
+
+  it("reports retained 0 when the pass reaches every candidate", () => {
+    const plan = build(0);
+    expect(plan.retainedFiles).toBe(0);
+    const dec = decomposePlan(plan);
+    expect(dec.sumsToCorpusFiles).toBe(true);
+    expect(dec.sumsToCorpusBytes).toBe(true);
+    expect(plan.unreachableBytes).toBe(15); // guards stop the plan short, and that is stated, not hidden
+  });
+
+  it("MUTATION ARM: a corpus total the buckets cannot cover reads as NOT reconciling", () => {
+    const plan = build(30);
+    const dec = decomposePlan({ ...plan, totalFiles: plan.totalFiles + 1 });
+    expect(dec.sumsToCorpusFiles).toBe(false);
+    expect(dec.sumsToCorpusBytes).toBe(true);
+  });
+
+  it("MUTATION ARM: double-counting a bucket flips the BYTE arm while the FILE arm still passes", () => {
+    const plan = build(30);
+    const dec = decomposePlan({ ...plan, deleteBytes: plan.deleteBytes + plan.retainedBytes });
+    expect(dec.sumsToCorpusFiles).toBe(true);
+    expect(dec.sumsToCorpusBytes).toBe(false);
   });
 });

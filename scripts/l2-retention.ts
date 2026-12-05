@@ -22,6 +22,7 @@ import {
   ceilingVerdict,
   mergeAssetMaps,
   parseAssetMap,
+  decomposePlan,
   planL2Retention,
   recentBytesPerDayUpperBound,
   DAY_MS,
@@ -49,6 +50,9 @@ const CEILING_GB = Number(arg("ceiling-gb", String(DEFAULT_L2_POLICY.ceilingByte
 const CEILING_BYTES = Math.round(CEILING_GB * 1024 ** 3);
 const ALLOW_UNATTRIBUTED = flag("allow-unattributed");
 const QUIET = flag("quiet");
+// Set when the printed decomposition does not sum to the corpus: an incomplete bucket set makes
+// every other number on the line unreadable, so it exits non-zero rather than looking healthy.
+let DECOMPOSITION_BROKEN = false;
 const APPLY = flag("apply");
 const IRREVERSIBLE = flag("i-know-this-is-irreversible");
 
@@ -162,6 +166,8 @@ async function main() {
         protectedBytes: plan.protectedBytes,
         unattributedFiles: plan.unattributedFiles,
         unattributedBytes: plan.unattributedBytes,
+        retainedFiles: plan.retainedFiles,
+        retainedBytes: plan.retainedBytes,
       },
       ceiling: {
         ceilingBytes: CEILING_BYTES,
@@ -177,6 +183,7 @@ async function main() {
         oldestDeleteAgeDays: plan.rows.filter((r) => r.verdict === "delete").reduce((m, r) => Math.max(m, r.ageDays), 0),
         applied: false,
       },
+      decomposition: decomposePlan(plan),
     };
 
     if (!QUIET || ceiling.status === "over") {
@@ -192,8 +199,21 @@ async function main() {
           `= ${tokenToMarket.size} tokens; skipped ${assetMap.skipped}, conflicts ${assetMap.conflicts}`,
       );
       console.log(
-        `guards: young ${plan.youngFiles} / ${gib(plan.youngBytes)} | protected ${plan.protectedFiles} / ${gib(plan.protectedBytes)} across ${protectedMarkets.size} markets (open ${openMarkets.length}, un-stamped ${unstampedMarkets.length}, live intents ${liveIntents.length}) | unattributed ${plan.unattributedFiles} / ${gib(plan.unattributedBytes)} (${pct(plan.unattributedBytes, plan.totalBytes)})`,
+        `guards: young ${plan.youngFiles} / ${gib(plan.youngBytes)} | protected ${plan.protectedFiles} / ${gib(plan.protectedBytes)} across ${protectedMarkets.size} markets (open ${openMarkets.length}, un-stamped ${unstampedMarkets.length}, live intents ${liveIntents.length}) | unattributed ${plan.unattributedFiles} / ${gib(plan.unattributedBytes)} (${pct(plan.unattributedBytes, plan.totalBytes)}) | retained ${plan.retainedFiles} / ${gib(plan.retainedBytes)} (${pct(plan.retainedBytes, plan.totalBytes)} old + attributable + unprotected, ceiling met before the oldest-first pass reached them — the next files in line)`,
       );
+      const dec = read.decomposition;
+      const decFiles = dec.youngFiles + dec.protectedFiles + dec.unattributedFiles + dec.retainedFiles + dec.deleteFiles;
+      const decBytes = plan.youngBytes + plan.protectedBytes + plan.unattributedBytes + plan.retainedBytes + plan.deleteBytes;
+      if (dec.sumsToCorpusFiles && dec.sumsToCorpusBytes) {
+        console.log(
+          `decomposition: young + protected + unattributed + retained + delete = ${decFiles} files / ${gib(decBytes)} = corpus ${dec.corpusFiles} / ${gib(dec.corpusBytes)} -> RECONCILES`,
+        );
+      } else {
+        console.log(
+          `decomposition: young ${dec.youngFiles} + protected ${dec.protectedFiles} + unattributed ${dec.unattributedFiles} + retained ${dec.retainedFiles} + delete ${dec.deleteFiles} = ${decFiles} files / ${gib(decBytes)} -> DOES NOT RECONCILE against corpus ${dec.corpusFiles} files / ${gib(dec.corpusBytes)} (${dec.corpusFiles - decFiles} files / ${gib(dec.corpusBytes - decBytes)} unaccounted). The buckets are incomplete; do NOT read the plan as complete.`,
+        );
+        DECOMPOSITION_BROKEN = true;
+      }
       if (ceiling.status === "over") {
         console.log(
           `CEILING BREACH: ${gib(plan.totalBytes)} against ${CEILING_GB} GiB -> over by ${gib(ceiling.overBytes)}; plan would delete ${plan.deleteFiles} files / ${gib(plan.deleteBytes)}, oldest ${read.plan.oldestDeleteAgeDays.toFixed(1)}d`,
@@ -250,6 +270,7 @@ async function main() {
     // Cron contract: rc 0 with NO output is the only healthy case. A breach exits 1 so the
     // caller can tell "outside policy" from "check failed" (rc 2+ / unparseable).
     if (QUIET && ceiling.status === "over") process.exitCode = 1;
+    if (DECOMPOSITION_BROKEN) process.exitCode = 2;
   } finally {
     await prisma.$disconnect();
   }

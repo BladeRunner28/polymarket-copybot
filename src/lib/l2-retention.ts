@@ -93,6 +93,16 @@ export type L2Plan = {
   protectedBytes: number;
   youngFiles: number;
   youngBytes: number;
+  /**
+   * Old, attributable, UNPROTECTED files the oldest-first ceiling pass never reached because
+   * the ceiling was already met. They are eligible for deletion and are the next files in line
+   * if the corpus grows; before 2026-12-04 they were counted in NO printed bucket, so the
+   * printed guards + plan did not sum to the corpus (2,481 files / 2.26 GiB unnamed on the live
+   * read of 2026-12-05T02:02Z). Naming them is a reporting fix: the verdicts, and therefore
+   * what any --apply would delete, are unchanged.
+   */
+  retainedFiles: number;
+  retainedBytes: number;
   oldestAgeDays: number;
 };
 
@@ -107,6 +117,56 @@ export type L2Plan = {
  *   4. remaining    -> delete OLDEST FIRST, and only until the ceiling is met. A corpus
  *                      under its ceiling deletes nothing, no matter how old it is.
  */
+export type L2Decomposition = {
+  youngFiles: number;
+  youngBytes: number;
+  protectedFiles: number;
+  protectedBytes: number;
+  unattributedFiles: number;
+  unattributedBytes: number;
+  retainedFiles: number;
+  retainedBytes: number;
+  deleteFiles: number;
+  deleteBytes: number;
+  /** True only when the five buckets above account for every file in the corpus. */
+  sumsToCorpusFiles: boolean;
+  /** True only when the same five buckets account for every byte. */
+  sumsToCorpusBytes: boolean;
+  corpusFiles: number;
+  corpusBytes: number;
+};
+
+/**
+ * Decompose a plan into FIVE buckets that must sum to the corpus: young + protected +
+ * unattributed + retained + delete. `retained` is the bucket that used to be unnamed, so the
+ * printed guards line plus the deletion plan never added up (measured 2026-12-05T02:02Z: 2,481
+ * files / 2.26 GiB, 7.2% of the corpus, counted in no printed bucket). The two booleans are the
+ * falsifier: if a future edit adds a sixth verdict without listing it here, or double-counts a
+ * file, they go false and the caller must fail loudly instead of printing a partial table.
+ */
+export function decomposePlan(plan: L2Plan): L2Decomposition {
+  const files =
+    plan.youngFiles + plan.protectedFiles + plan.unattributedFiles + plan.retainedFiles + plan.deleteFiles;
+  const bytes =
+    plan.youngBytes + plan.protectedBytes + plan.unattributedBytes + plan.retainedBytes + plan.deleteBytes;
+  return {
+    youngFiles: plan.youngFiles,
+    youngBytes: plan.youngBytes,
+    protectedFiles: plan.protectedFiles,
+    protectedBytes: plan.protectedBytes,
+    unattributedFiles: plan.unattributedFiles,
+    unattributedBytes: plan.unattributedBytes,
+    retainedFiles: plan.retainedFiles,
+    retainedBytes: plan.retainedBytes,
+    deleteFiles: plan.deleteFiles,
+    deleteBytes: plan.deleteBytes,
+    sumsToCorpusFiles: files === plan.totalFiles,
+    sumsToCorpusBytes: bytes === plan.totalBytes,
+    corpusFiles: plan.totalFiles,
+    corpusBytes: plan.totalBytes,
+  };
+}
+
 export function planL2Retention(
   files: L2File[],
   opts: {
@@ -176,6 +236,16 @@ export function planL2Retention(
     need -= r.bytes;
   }
 
+  // Files left in the provisional bucket were old, attributable and unprotected but the pass
+  // stopped before reaching them. Counted here so the printed decomposition sums to the corpus.
+  let retainedFiles = 0;
+  let retainedBytes = 0;
+  for (const r of candidates) {
+    if (r.verdict !== "keep_under_ceiling") continue;
+    retainedFiles += 1;
+    retainedBytes += r.bytes;
+  }
+
   return {
     rows,
     totalFiles,
@@ -191,6 +261,8 @@ export function planL2Retention(
     protectedBytes,
     youngFiles,
     youngBytes,
+    retainedFiles,
+    retainedBytes,
     oldestAgeDays,
   };
 }
