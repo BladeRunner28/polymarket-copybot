@@ -173,6 +173,10 @@ def main() -> int:
     empty_atom = ('<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"></feed>')
 
     def run_reddit(ret):
+        # The live feed list was RETIRED 2026-12-05 (rec-4c2d9f68cdf0); the parse/backoff path is
+        # kept for a future repoint, so the test pins one synthetic feed and exercises it anyway.
+        rc.REDDIT_FIXED = [("r/Polymarket top/day", "https://example.invalid/r.rss")]
+        rc.REDDIT_ROTATION = []
         rc.REC = fs.Recorder(run_id="2026-11-09T18:00:00Z")
         rc.REC.expect([b for b in fs.expected_blocks([q[0] for q in rc.GH_QUERIES],
                                                      [f[0] for f in rc.reddit_feeds()])

@@ -4961,16 +4961,17 @@
   },
   {
    "id": "research-recon-reddit-host-block",
-   "title": "Practitioner recon lane: Reddit is host-blocked (7 days), no free substitute — gate it off or move to an app-credential read",
-   "column": "Backlog",
-   "effort": "~30 min to gate the block off honestly; ~2-3 h for the OAuth app-credential path (which is also what card reddit-intel-digest needs)",
-   "dates": "Opened 2026-11-23 after the 7th consecutive void run (first void 2026-11-19)",
-   "gate": "Reopen the block only when a probe from this host returns 200 with entries dated inside the cache TTL; close the card if 30 days pass with no working surface",
-   "note": "Probed 2026-11-23 from this host: www.reddit.com/r/X/top/.rss?t=day = 404 (266 bytes), old.reddit.com same path = 302, www.reddit.com/r/X/top/.json = 403, api.pullpush.io = 429 ('does not provide free scraping resources for agents'), rsshub.app = 403 ('restrict access for some feed readers'). The collector's caches are 145-169 h old and every run reports 3 void blocks, so '## Input health' reads 15/18 on a healthy pipeline. Two dispositions, the user's call: (a) mark the 3 feeds gated_off with one notice line ('practitioner lane hard-blocked since 2026-11-19') so the header stops counting corpses, and stop re-fetching 5 feeds/day; (b) move to a Reddit app credential (OAuth) — the same credential card reddit-intel-digest already specifies — which is the only route that survives an anonymous-API block. Do NOT re-point to a public mirror: all five probed surfaces fail from this host, so a mirror swap would be another silent void.",
+   "title": "Practitioner recon lane: Reddit is host-blocked — CLOSED by retiring the three collector slots (option (a))",
+   "column": "Done",
+   "effort": "~30 min; spent 2026-12-05 (collector edit + test pin + prereg read)",
+   "dates": "Opened 2026-11-23 after the 7th consecutive void run; closed 2026-12-05 at the pre-registered gate",
+   "gate": "Closed. Reopen only if a cookie-less shape returns >=1 parseable entry on two consecutive days from this host — then repoint the empty REDDIT_FIXED/REDDIT_ROTATION list with a parsed-entry assertion; the parse/backoff path is retained and unit-covered.",
+   "note": "DISPOSITION (a) taken and applied: pre-registered 2026-12-03 (drafts/research-reddit-slots-prereg-20261203.md), approved as rec-4c2d9f68cdf0, read on the gate date 2026-12-05 -> all three clauses held (every reddit.* row void/gated_off over 18/18 runs since 2026-11-20; 0 attributable findings; 0 non-empty feeds on a 5-shape re-probe: www .rss/search.rss 429/0 B, old.reddit 200/338,358 B with 0 <entry>). REDDIT_FIXED and REDDIT_ROTATION emptied in scripts/research-collect.py; the sheet now prints 'Practitioner signal - Reddit: RETIRED 2026-12-05' instead of an empty header, and Input health reads 15 blocks (15/15 ok on a full run). scripts/test-factsheet-status.py pins one synthetic feed so the retained parse path stays covered (54/54). Option (b), the OAuth app credential, is unchanged and still owned by card reddit-intel-digest — this closure does not touch that human-intel channel.",
    "tags": [
     "instrument",
     "recon",
-    "research-bot"
+    "research-bot",
+    "closed"
    ]
   },
   {

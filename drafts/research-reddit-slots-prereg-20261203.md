@@ -53,6 +53,30 @@ measurement since 2026-11-20, and no cookie-less URL shape on this host returns 
    basis is a Reddit block. Expected **0** — mark `unverified` if a thread was ever the sole basis.
 3. Re-probe the seven URL shapes above; count **parsed entries**, not HTTP codes.
 
+## READ 2026-12-05 — RETIRED (applied)
+
+All three clauses held on the gate date:
+
+1. **Runs since 2026-11-20**: every `reddit.*` row is `void` or `gated_off` — 18/18 runs at the
+   12-03 read, unchanged through the 12-05 07:15 run (`factsheet-status.jsonl`).
+2. **Entry-yield**: 0 — no `drafts/`, `data/roadmap.json` or brief line in the window rests on a
+   Reddit block (the four threads the stale caches carried are dated 2026-11-09..11-16, i.e. they
+   predate the window and were never the sole basis of anything).
+3. **Re-probe 2026-12-05 07:2x CST** (parsed entry count, `curl -sL`, UA `copybot-research/1.0`):
+   `www.reddit.com/r/Polymarket/top/.rss?t=day` **429, 0 B** · `/r/PredictionMarkets/top/.rss?t=week`
+   **429, 0 B** · `search.rss?q=polymarket+api` **429, 0 B** · `/r/Polymarket/new/.rss` **429, 0 B**
+   · `old.reddit.com/…top/.rss?t=day` **200, 338,358 B, 0 `<entry>`** (login wall — a status-code
+   probe scores this a recovery; it is not one).
+
+Applied: `REDDIT_FIXED` and `REDDIT_ROTATION` emptied in `scripts/research-collect.py` (code path
+kept, so a repoint is a one-line list edit plus a parsed-entry assertion); the sheet now prints
+`## Practitioner signal — Reddit: RETIRED 2026-12-05` instead of an empty header, and `Input health`
+reads **15 blocks** (13 ok + 2 `--skip-venues` gated_off on a manual run; 15/15 ok on a full run).
+`scripts/test-factsheet-status.py` pins one synthetic feed so the retained parse/backoff path stays
+covered — 54/54 assertions pass.
+
+Manual full-run check 2026-12-05T13:19Z: `15 blocks — ok=13, gated_off=2, void=0`.
+
 ## Decision rule
 
 If (1) shows `reddit.*` void on every run since 2026-11-20 AND (2) yields 0 attributable findings

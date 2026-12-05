@@ -777,17 +777,15 @@ GH_QUERIES = [
     ("established topic index", "topic:prediction-markets", "stars"),
 ]
 
-# Reddit's .json endpoints 403 from this host; the Atom feeds (top/.rss, search.rss) are served.
-REDDIT_FIXED = [
-    ("r/Polymarket top/day", "https://www.reddit.com/r/Polymarket/top/.rss?t=day"),
-    ("r/predictionmarkets top/week", "https://www.reddit.com/r/predictionmarkets/top/.rss?t=week"),
-]
-REDDIT_ROTATION = [
-    ("r/Kalshi top/week", "https://www.reddit.com/r/Kalshi/top/.rss?t=week"),
-    ("search: polymarket api", "https://www.reddit.com/search.rss?q=polymarket%20api&sort=new&t=month"),
-    ("r/algotrading top/week", "https://www.reddit.com/r/algotrading/top/.rss?t=week"),
-    ("search: kalshi bot", "https://www.reddit.com/search.rss?q=kalshi%20bot&sort=new&t=month"),
-]
+# RETIRED 2026-12-05 — pre-registered gate in drafts/research-reddit-slots-prereg-20261203.md,
+# approved as rec-4c2d9f68cdf0. Read on the gate date: 18/18 runs since 2026-11-20 recorded every
+# Reddit block void (or gated_off) = zero measurements; 0 attributable findings; and a re-probe of
+# the shapes on 2026-12-05 returned HTTP 429 (0 B) on www .rss/search.rss and 200 with 338,358 B /
+# 0 <entry> from old.reddit.com (a login wall — a status-code probe scores it a recovery). The
+# feeds are kept as an empty list, not deleted code, so re-enabling is a one-line repoint with a
+# parsed-entry assertion; the parse/backoff path below is unchanged and simply never runs.
+REDDIT_FIXED: list[tuple[str, str]] = []
+REDDIT_ROTATION: list[tuple[str, str]] = []
 REDDIT_PAUSE_S = 25.0    # between feeds: the 429s here are self-inflicted, not a block.
                          # 3.0 s was measured too tight on 2026-11-11 (a 2nd request 8 s after a
                          # 200 still returned 429), which left 2 of 3 feeds on 45-72 h old caches.
@@ -826,6 +824,8 @@ def reddit_feeds() -> list[tuple[str, str]]:
     without ever exceeding the observed burst limit.
     """
     wd = datetime.now().weekday()
+    if not REDDIT_ROTATION:          # retired 2026-12-05: both lists are empty, no feeds are asked
+        return list(REDDIT_FIXED)
     return REDDIT_FIXED + [REDDIT_ROTATION[wd % len(REDDIT_ROTATION)]]
 
 
@@ -1242,8 +1242,16 @@ def main() -> int:
     lines.append("## Reusable assets radar — GitHub (search results are facts; `gh` authenticated)")
     lines += github_recon(skipped=a.skip_recon)
     lines.append("")
-    lines.append("## Practitioner signal — Reddit (Atom feeds; .json endpoints 403 from this host)")
-    lines += reddit_recon(skipped=a.skip_recon)
+    if reddit_feeds():
+        lines.append("## Practitioner signal — Reddit (Atom feeds; .json endpoints 403 from this host)")
+        lines += reddit_recon(skipped=a.skip_recon)
+    else:
+        # Retired 2026-12-05 (rec-4c2d9f68cdf0): a header with no rows read as a healthy-but-empty
+        # source, so the sheet states the retirement instead of printing a blank section.
+        lines.append("## Practitioner signal — Reddit: RETIRED 2026-12-05")
+        lines.append("- 0 entries on 7 URL shapes (429/404/200-login-wall), 18/18 runs void since "
+                     "2026-11-20; gate read in drafts/research-reddit-slots-prereg-20261203.md. "
+                     "Reddit is no longer in this sheet's inputs.")
     # Log this run's yield (one JSON line per run) — the pre-registered read in REC 1 is a lookup
     # over this file, not a re-parse of prose after the fact.
     try:
