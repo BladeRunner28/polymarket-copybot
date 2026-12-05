@@ -137,6 +137,26 @@ def main():
         "legsOpenedSinceArchiveOnArchivedMarkets": post_archive,
         "exposure": exposure,
     }
+    # A leg needs its tape only while it has NO fill verdict. `fillStatus` NULL = we never decided
+    # whether it filled (the tape a missing snapshot would have answered); 'filled'/'unfilled' is a
+    # verdict we already hold, so a lost tape cannot change it. Printing the whole cost as "at risk"
+    # overstated the live number 6.6x (4 legs / $236.00, of which $200.00 was already adjudicated
+    # 'unfilled'), which is exactly the kind of dollar figure that gets quoted instead of audited.
+    no_verdict = [r for r in post_archive if r["fill"] == "NULL"]
+    verdict_held = [r for r in post_archive if r["fill"] != "NULL"]
+    at_risk = {
+        "legs": sum(r["n"] for r in no_verdict),
+        "cost": round(sum(r["cost"] or 0 for r in no_verdict), 2),
+        "legsWithVerdict": sum(r["n"] for r in verdict_held),
+        "costWithVerdict": round(sum(r["cost"] or 0 for r in verdict_held), 2),
+        "basis": "at risk = fillStatus NULL only (no verdict held, so a missing tape can still change it); "
+                 "filled/unfilled legs already have their verdict and are reported separately",
+    }
+    res["legsOpenedSinceArchive"] = {
+        "legs": sum(r["n"] for r in post_archive),
+        "cost": round(sum(r["cost"] or 0 for r in post_archive), 2),
+        **at_risk,
+    }
     with open(OUT, "w") as f:
         json.dump(res, f, indent=2)
 
@@ -145,7 +165,10 @@ def main():
     if post_archive:
         legs = sum(r["n"] for r in post_archive)
         cost = sum(r["cost"] or 0 for r in post_archive)
-        print(f"  legs opened since the archive on archived-tape markets: {legs} / ${cost:,.2f} at risk")
+        print(f"  legs opened since the archive on archived-tape markets: {legs} / ${cost:,.2f} cost "
+              f"— ${at_risk['cost']:,.2f} on {at_risk['legs']} leg(s) with NO fill verdict (what a missing "
+              f"tape actually endangers); {at_risk['legsWithVerdict']} leg(s) / ${at_risk['costWithVerdict']:,.2f} "
+              f"already adjudicated (filled|unfilled)")
         for r in post_archive:
             print(f"    {r['marketId'][:48]:<48} fill={r['fill']:<9} n={r['n']:>3} ${r['cost']:>8,.2f}")
     for m in markets:

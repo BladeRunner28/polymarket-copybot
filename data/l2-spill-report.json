@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T14:26:24Z",
+  "generatedAt": "2026-12-05T13:03:31Z",
   "note": "spill files are snapshots the recorder captured but could not append to the cold-archived primary tape",
   "spilledAssets": 0,
   "spilledBytes": 0,
@@ -33,5 +33,12 @@
       "cost": 100.0
     }
   ],
-  "exposure": []
+  "exposure": [],
+  "legsOpenedSinceArchive": {
+    "legs": 2,
+    "cost": 36.0,
+    "legsWithVerdict": 2,
+    "costWithVerdict": 200.0,
+    "basis": "at risk = fillStatus NULL only (no verdict held, so a missing tape can still change it); filled/unfilled legs already have their verdict and are reported separately"
+  }
 }
