@@ -1,74 +1,62 @@
 {
-  "generatedAt": "2026-12-03T04:30:30.129Z",
+  "generatedAt": "2026-12-05T02:02:29.068Z",
   "card": "kalshi-tape-repo-size-policy",
   "basis": {
     "window": {
-      "start": "2026-11-25",
-      "end": "2026-12-01",
+      "start": "2026-11-27",
+      "end": "2026-12-03",
       "days": 7,
-      "partialDayExcluded": "2026-12-02"
+      "partialDayExcluded": "2026-12-04"
     },
     "level": "blob",
     "clock": "commit dates (UTC) at HEAD when the script ran",
     "bytes": "on-disk object size of every blob newly added by that day diffs (loose zlib / delta-packed)"
   },
   "objectStore": {
-    "gitBytes": 2859459716,
+    "gitBytes": 2946273629,
     "packBytes": 2471235584,
-    "looseBytes": 389570560,
-    "looseCount": 939
+    "looseBytes": 476975104,
+    "looseCount": 1206
   },
   "head": {
-    "trackedBytes": 3844532910,
-    "files": 3733,
+    "trackedBytes": 3939954483,
+    "files": 3798,
     "classes": {
       "code": {
-        "files": 1473,
-        "bytes": 31862992
+        "files": 1500,
+        "bytes": 32286231
       },
       "other": {
-        "files": 603,
-        "bytes": 242606278
+        "files": 610,
+        "bytes": 244435310
       },
       "tape-shadow": {
         "files": 10,
-        "bytes": 165026810
+        "bytes": 165338033
       },
       "tape-other": {
-        "files": 120,
-        "bytes": 94985788
+        "files": 123,
+        "bytes": 97302877
       },
       "cache": {
         "files": 27,
-        "bytes": 3300150
+        "bytes": 3302752
       },
       "tape-kalshi": {
-        "files": 1466,
-        "bytes": 3270947259
+        "files": 1494,
+        "bytes": 3361283457
       },
       "orderbook": {
         "files": 2,
-        "bytes": 19668518
+        "bytes": 19700261
       },
       "dataset": {
         "files": 32,
-        "bytes": 16135115
+        "bytes": 16305562
       }
     }
   },
   "daily": [
-    {
-      "date": "2026-11-25",
-      "raw": 352744663,
-      "disk": 59576758,
-      "churn": 255
-    },
-    {
-      "date": "2026-11-26",
-      "raw": 360965312,
-      "disk": 62002269,
-      "churn": 174
-    },
     {
       "date": "2026-11-27",
       "raw": 344226775,
@@ -98,32 +86,44 @@
       "raw": 366466675,
       "disk": 88250256,
       "churn": 1706728
+    },
+    {
+      "date": "2026-12-02",
+      "raw": 268710336,
+      "disk": 75103794,
+      "churn": 1427483
+    },
+    {
+      "date": "2026-12-03",
+      "raw": 268834235,
+      "disk": 77046199,
+      "churn": 839881
     }
   ],
   "summary": {
     "n": 7,
     "idleDays": 0,
-    "mean": 78701907,
-    "median": 74519345,
-    "trimmedMean": 74384158.4,
+    "mean": 83069187.85714285,
+    "median": 77046199,
+    "trimmedMean": 80498351.6,
     "p90": 127336567,
     "max": 127336567,
-    "exTop1Mean": 70596130.33333333
+    "exTop1Mean": 75691291.33333333
   },
   "summaryRaw": {
     "n": 7,
     "idleDays": 0,
-    "mean": 398662891.4285714,
-    "median": 360965312,
-    "trimmedMean": 359614142.8,
+    "mean": 373496405.14285713,
+    "median": 349938688,
+    "trimmedMean": 339484349.8,
     "p90": 648342751,
     "max": 648342751,
-    "exTop1Mean": 357049581.5
+    "exTop1Mean": 327688680.8333333
   },
   "churn": {
-    "bytes": 59184408,
-    "rawTotal": 2790640240,
-    "share": 0.02120818267853831
+    "bytes": 61451343,
+    "rawTotal": 2614474836,
+    "share": 0.023504277858729408
   },
   "policy": {
     "ceilingBytes": 2147483648,
@@ -133,8 +133,8 @@
   "verdict": {
     "level": "alarm",
     "reasons": [
-      "the 2048.0 MB ceiling is ALREADY EXCEEDED by 679.0 MB (object store 2727.0 MB, ceiling 2048.0 MB), and the median day adds another 71.1 MB on top of it",
-      "median 71.1 MB/day is over the 40.0 MB/day budget"
+      "the 2048.0 MB ceiling is ALREADY EXCEEDED by 761.8 MB (object store 2809.8 MB, ceiling 2048.0 MB), and the median day adds another 73.5 MB on top of it",
+      "median 73.5 MB/day is over the 40.0 MB/day budget"
     ],
     "daysAtMedian": 0,
     "daysAtMax": 0,
@@ -143,3704 +143,3578 @@
   "topContributors": [
     {
       "path": "data/jev-shadow.jsonl",
-      "bytes": 727154491,
-      "share": 0.25989987612744087
+      "bytes": 552085454,
+      "share": 0.2108100047318337
     },
     {
       "path": "data/drift-shadow.jsonl",
-      "bytes": 247550459,
-      "share": 0.08847959329923348
+      "bytes": 250314320,
+      "share": 0.09558078844737274
     },
     {
       "path": "data/lowconf-shadow.jsonl",
-      "bytes": 214165405,
-      "share": 0.07654709270066683
+      "bytes": 216989775,
+      "share": 0.08285604187374501
     },
     {
       "path": "data/weather-nowcast-samples.jsonl",
-      "bytes": 196816935,
-      "share": 0.0703463949675071
+      "bytes": 204153089,
+      "share": 0.07795444228115538
     },
     {
       "path": "data/weather-nowcast-samples-dfw.jsonl",
-      "bytes": 141006561,
-      "share": 0.050398626688886713
+      "bytes": 148505261,
+      "share": 0.05670570479133145
     },
     {
       "path": "data/kalshi-1c-queue/snaps-2026-11-30.jsonl.gz",
       "bytes": 100127440,
-      "share": 0.035787593386338266
+      "share": 0.03823296909428516
     },
     {
       "path": "data/kalshi-1c-queue/snaps-2026-12-01.jsonl.gz",
       "bytes": 69168175,
-      "share": 0.02472211935284761
+      "share": 0.026411388297584635
+    },
+    {
+      "path": "data/kalshi-1c-queue/snaps-2026-12-02.jsonl.gz",
+      "bytes": 64327591,
+      "share": 0.0245630448417818
+    },
+    {
+      "path": "data/kalshi-1c-queue/snaps-2026-12-03.jsonl.gz",
+      "bytes": 63794391,
+      "share": 0.024359446116786206
     },
     {
       "path": "data/kalshi-1c-queue/snaps-2026-11-29.jsonl.gz",
       "bytes": 63671747,
-      "share": 0.02275758365372972
-    },
-    {
-      "path": "data/kalshi-1c-queue/snaps-2026-11-28.jsonl.gz",
-      "bytes": 60411682,
-      "share": 0.02159236979593976
-    },
-    {
-      "path": "data/kalshi-1c-queue/snaps-2026-11-25.jsonl.gz",
-      "bytes": 57520561,
-      "share": 0.020559024063953563
+      "share": 0.024312615355292656
     }
   ],
   "topContributorsDisk": [
     {
-      "path": "data/kalshi-lip-programs.jsonl.gz",
-      "raw": 49016467,
-      "disk": 48816299,
-      "rawShare": 0.017519487067989233,
-      "diskShare": 0.08821283632060478
-    },
-    {
       "path": "data/kalshi-1c-queue/snaps-2026-11-30.jsonl.gz",
       "raw": 100127440,
       "disk": 39967194,
-      "rawShare": 0.035787593386338266,
-      "diskShare": 0.07222218018854434
+      "rawShare": 0.03823296909428516,
+      "diskShare": 0.06850306388908518
     },
     {
       "path": "data/jev-shadow.jsonl",
-      "raw": 727154491,
-      "disk": 36680099,
-      "rawShare": 0.25989987612744087,
-      "diskShare": 0.06628227939423632
+      "raw": 552085454,
+      "disk": 36674992,
+      "rawShare": 0.2108100047318337,
+      "diskShare": 0.06286028786778697
     },
     {
       "path": "data/kalshi-1c-queue/snaps-2026-12-01.jsonl.gz",
       "raw": 69168175,
       "disk": 29683506,
-      "rawShare": 0.02472211935284761,
-      "diskShare": 0.05363918014759148
+      "rawShare": 0.026411388297584635,
+      "diskShare": 0.05087700447447083
+    },
+    {
+      "path": "data/kalshi-1c-queue/snaps-2026-12-03.jsonl.gz",
+      "raw": 63794391,
+      "disk": 25394578,
+      "rawShare": 0.024359446116786206,
+      "diskShare": 0.04352585771146098
+    },
+    {
+      "path": "data/kalshi-lip-programs.jsonl.gz",
+      "raw": 24574474,
+      "disk": 24474389,
+      "rawShare": 0.009383592599094857,
+      "diskShare": 0.04194867003456194
+    },
+    {
+      "path": "data/kalshi-1c-queue/snaps-2026-12-02.jsonl.gz",
+      "raw": 64327591,
+      "disk": 24111533,
+      "rawShare": 0.0245630448417818,
+      "diskShare": 0.04132674126591889
     },
     {
       "path": "data/kalshi-1c-queue/snaps-2026-11-29.jsonl.gz",
       "raw": 63671747,
       "disk": 22447181,
-      "rawShare": 0.02275758365372972,
-      "diskShare": 0.040562876415764115
+      "rawShare": 0.024312615355292656,
+      "diskShare": 0.038474071363950625
     },
     {
-      "path": "data/kalshi-1c-queue/snaps-2026-11-25.jsonl.gz",
-      "raw": 57520561,
-      "disk": 20233569,
-      "rawShare": 0.020559024063953563,
-      "diskShare": 0.036562798633683044
+      "path": "data/drift-shadow.jsonl",
+      "raw": 250314320,
+      "disk": 18754408,
+      "rawShare": 0.09558078844737274,
+      "diskShare": 0.03214472373081709
     },
     {
       "path": "data/kalshi-1c-queue/snaps-2026-11-28.jsonl.gz",
       "raw": 60411682,
       "disk": 17536012,
-      "rawShare": 0.02159236979593976,
-      "diskShare": 0.03168821455047547
-    },
-    {
-      "path": "data/kalshi-1c-queue/snaps-2026-11-26.jsonl.gz",
-      "raw": 56511008,
-      "disk": 15906227,
-      "rawShare": 0.0201981891892583,
-      "diskShare": 0.028743133493782155
-    },
-    {
-      "path": "data/drift-shadow.jsonl",
-      "raw": 247550459,
-      "disk": 13145964,
-      "rawShare": 0.08847959329923348,
-      "diskShare": 0.023755237376937625
+      "rawShare": 0.02306778212685537,
+      "diskShare": 0.030056414528269473
     },
     {
       "path": "data/roadmap.json",
-      "raw": 43238504,
-      "disk": 12729063,
-      "rawShare": 0.015454325006067873,
-      "diskShare": 0.023001882033983494
+      "raw": 42404292,
+      "disk": 15536870,
+      "rawShare": 0.016191785044150173,
+      "diskShare": 0.026629920485446414
     }
   ],
   "byPathDisk": [
     {
-      "path": "data/kalshi-lip-programs.jsonl.gz",
-      "raw": 49016467,
-      "disk": 48816299,
-      "rawShare": 0.017519487067989233,
-      "diskShare": 0.08821283632060478
-    },
-    {
       "path": "data/kalshi-1c-queue/snaps-2026-11-30.jsonl.gz",
       "raw": 100127440,
       "disk": 39967194,
-      "rawShare": 0.035787593386338266,
-      "diskShare": 0.07222218018854434
+      "rawShare": 0.03823296909428516,
+      "diskShare": 0.06850306388908518
     },
     {
       "path": "data/jev-shadow.jsonl",
-      "raw": 727154491,
-      "disk": 36680099,
-      "rawShare": 0.25989987612744087,
-      "diskShare": 0.06628227939423632
+      "raw": 552085454,
+      "disk": 36674992,
+      "rawShare": 0.2108100047318337,
+      "diskShare": 0.06286028786778697
     },
     {
       "path": "data/kalshi-1c-queue/snaps-2026-12-01.jsonl.gz",
       "raw": 69168175,
       "disk": 29683506,
-      "rawShare": 0.02472211935284761,
-      "diskShare": 0.05363918014759148
+      "rawShare": 0.026411388297584635,
+      "diskShare": 0.05087700447447083
+    },
+    {
+      "path": "data/kalshi-1c-queue/snaps-2026-12-03.jsonl.gz",
+      "raw": 63794391,
+      "disk": 25394578,
+      "rawShare": 0.024359446116786206,
+      "diskShare": 0.04352585771146098
+    },
+    {
+      "path": "data/kalshi-lip-programs.jsonl.gz",
+      "raw": 24574474,
+      "disk": 24474389,
+      "rawShare": 0.009383592599094857,
+      "diskShare": 0.04194867003456194
+    },
+    {
+      "path": "data/kalshi-1c-queue/snaps-2026-12-02.jsonl.gz",
+      "raw": 64327591,
+      "disk": 24111533,
+      "rawShare": 0.0245630448417818,
+      "diskShare": 0.04132674126591889
     },
     {
       "path": "data/kalshi-1c-queue/snaps-2026-11-29.jsonl.gz",
       "raw": 63671747,
       "disk": 22447181,
-      "rawShare": 0.02275758365372972,
-      "diskShare": 0.040562876415764115
+      "rawShare": 0.024312615355292656,
+      "diskShare": 0.038474071363950625
     },
     {
-      "path": "data/kalshi-1c-queue/snaps-2026-11-25.jsonl.gz",
-      "raw": 57520561,
-      "disk": 20233569,
-      "rawShare": 0.020559024063953563,
-      "diskShare": 0.036562798633683044
+      "path": "data/drift-shadow.jsonl",
+      "raw": 250314320,
+      "disk": 18754408,
+      "rawShare": 0.09558078844737274,
+      "diskShare": 0.03214472373081709
     },
     {
       "path": "data/kalshi-1c-queue/snaps-2026-11-28.jsonl.gz",
       "raw": 60411682,
       "disk": 17536012,
-      "rawShare": 0.02159236979593976,
-      "diskShare": 0.03168821455047547
-    },
-    {
-      "path": "data/kalshi-1c-queue/snaps-2026-11-26.jsonl.gz",
-      "raw": 56511008,
-      "disk": 15906227,
-      "rawShare": 0.0201981891892583,
-      "diskShare": 0.028743133493782155
-    },
-    {
-      "path": "data/drift-shadow.jsonl",
-      "raw": 247550459,
-      "disk": 13145964,
-      "rawShare": 0.08847959329923348,
-      "diskShare": 0.023755237376937625
+      "rawShare": 0.02306778212685537,
+      "diskShare": 0.030056414528269473
     },
     {
       "path": "data/roadmap.json",
-      "raw": 43238504,
-      "disk": 12729063,
-      "rawShare": 0.015454325006067873,
-      "diskShare": 0.023001882033983494
-    },
-    {
-      "path": "data/kalshi-1c-queue/snaps-2026-11-27.jsonl.gz",
-      "raw": 43746849,
-      "disk": 11672624,
-      "rawShare": 0.01563601789824586,
-      "diskShare": 0.02109285815264207
+      "raw": 42404292,
+      "disk": 15536870,
+      "rawShare": 0.016191785044150173,
+      "diskShare": 0.026629920485446414
     },
     {
       "path": "data/lowconf-shadow.jsonl",
-      "raw": 214165405,
-      "disk": 10305128,
-      "rawShare": 0.07654709270066683,
-      "diskShare": 0.018621742904493463
+      "raw": 216989775,
+      "disk": 14717081,
+      "rawShare": 0.08285604187374501,
+      "diskShare": 0.025224816633457974
     },
     {
       "path": "data/weather-nowcast-samples.jsonl",
-      "raw": 196816935,
-      "disk": 9993769,
-      "rawShare": 0.0703463949675071,
-      "diskShare": 0.01805910581264946
+      "raw": 204153089,
+      "disk": 14615322,
+      "rawShare": 0.07795444228115538,
+      "diskShare": 0.025050403506574725
     },
     {
       "path": "data/l2-asset-map.jsonl",
-      "raw": 35481959,
-      "disk": 9118037,
-      "rawShare": 0.012681977300555427,
-      "diskShare": 0.016476626084378464
+      "raw": 36156342,
+      "disk": 12926754,
+      "rawShare": 0.013806048634104744,
+      "diskShare": 0.022156227808749533
+    },
+    {
+      "path": "data/kalshi-1c-queue/snaps-2026-11-27.jsonl.gz",
+      "raw": 36990207,
+      "disk": 11672447,
+      "rawShare": 0.014124454205782259,
+      "diskShare": 0.02000636778711462
     },
     {
       "path": "data/weather-nowcast-samples-dfw.jsonl",
-      "raw": 141006561,
-      "disk": 7060859,
-      "rawShare": 0.050398626688886713,
-      "diskShare": 0.012759230257293145
+      "raw": 148505261,
+      "disk": 10417911,
+      "rawShare": 0.05670570479133145,
+      "diskShare": 0.017856115263528465
     },
     {
       "path": "data/ml/observe-log.jsonl",
-      "raw": 46382644,
-      "disk": 5411240,
-      "rawShare": 0.016578104899668683,
-      "diskShare": 0.00977830843775169
+      "raw": 48836476,
+      "disk": 7864071,
+      "rawShare": 0.018647869930378716,
+      "diskShare": 0.013478878655862156
+    },
+    {
+      "path": "training_data.csv",
+      "raw": 24427295,
+      "disk": 7050342,
+      "rawShare": 0.009327393317875564,
+      "diskShare": 0.012084161536731867
     },
     {
       "path": "data/kalshi-1c-queue/state.json",
       "raw": 12800520,
-      "disk": 5313997,
-      "rawShare": 0.0045751674555315775,
-      "diskShare": 0.009602586782934627
-    },
-    {
-      "path": "training_data.csv",
-      "raw": 24226136,
-      "disk": 4974893,
-      "rawShare": 0.008658916122195187,
-      "diskShare": 0.008989813462129164
-    },
-    {
-      "path": "data/l2-asset-backfill.jsonl",
-      "raw": 15050519,
-      "disk": 4951152,
-      "rawShare": 0.005379363081941957,
-      "diskShare": 0.008946912607496832
-    },
-    {
-      "path": "data/kalshi-1c-queue/snaps-2026-12-02.jsonl.gz",
-      "raw": 10398506,
-      "disk": 4303390,
-      "rawShare": 0.0037166385613514015,
-      "diskShare": 0.0077763830005574035
-    },
-    {
-      "path": "data/kalshi-tape/bars.jsonl",
-      "raw": 25437242,
-      "disk": 3341812,
-      "rawShare": 0.009091790158281146,
-      "diskShare": 0.006038776412981101
+      "disk": 5439515,
+      "rawShare": 0.004887789856115158,
+      "diskShare": 0.009323232538432326
     },
     {
       "path": "data/kalshi-tape/coverage.jsonl",
-      "raw": 27759182,
-      "disk": 2971005,
-      "rawShare": 0.009921698968368314,
-      "diskShare": 0.005368714612566152
+      "raw": 28765339,
+      "disk": 4279390,
+      "rawShare": 0.010983845357213124,
+      "diskShare": 0.007334798799643334
+    },
+    {
+      "path": "data/kalshi-tape/bars.jsonl",
+      "raw": 25917288,
+      "disk": 3648418,
+      "rawShare": 0.00989633681947414,
+      "diskShare": 0.006253323947337619
+    },
+    {
+      "path": "data/longshot-shadow.jsonl",
+      "raw": 51207521,
+      "disk": 3641844,
+      "rawShare": 0.019553237032605232,
+      "diskShare": 0.006242056227567078
+    },
+    {
+      "path": "data/kalshi-shadow.jsonl",
+      "raw": 20012831,
+      "disk": 3281695,
+      "rawShare": 0.0076417608311183435,
+      "diskShare": 0.005624767209063799
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-03T04.jsonl.gz",
+      "raw": 2640243,
+      "disk": 2641085,
+      "rawShare": 0.001008158493020522,
+      "diskShare": 0.004526772995159594
+    },
+    {
+      "path": "data/sentiment-features.csv",
+      "raw": 10130487,
+      "disk": 2632468,
+      "rawShare": 0.003868256258035336,
+      "diskShare": 0.004512003609509647
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T04.jsonl.gz",
       "raw": 2606244,
       "disk": 2607071,
-      "rawShare": 0.0009315248700814061,
-      "diskShare": 0.00471107257433005
+      "rawShare": 0.000995176210479027,
+      "diskShare": 0.004468473600533008
     },
     {
-      "path": "data/longshot-shadow.jsonl",
-      "raw": 50722319,
-      "disk": 2552367,
-      "rawShare": 0.018129193435726908,
-      "diskShare": 0.004612220447132075
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-27T01.jsonl.gz",
-      "raw": 2368927,
-      "disk": 2369662,
-      "rawShare": 0.0008467029241726159,
-      "diskShare": 0.0042820658350432705
-    },
-    {
-      "path": "data/kalshi-shadow.jsonl",
-      "raw": 19742081,
-      "disk": 2300766,
-      "rawShare": 0.007056223223405635,
-      "diskShare": 0.004157568245188202
+      "path": "data/kalshi-tape/prints-2026-12-02T04.jsonl.gz",
+      "raw": 2514787,
+      "disk": 2515589,
+      "rawShare": 0.0009602539888137568,
+      "diskShare": 0.004311675069950618
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T01.jsonl.gz",
       "raw": 2280284,
       "disk": 2280998,
-      "rawShare": 0.0008150201043527426,
-      "diskShare": 0.0041218467467520805
+      "rawShare": 0.0008707106433380595,
+      "diskShare": 0.003909590243560144
+    },
+    {
+      "path": "data/kalshi-1c-queue/snaps-2026-12-04.jsonl.gz",
+      "raw": 7415958,
+      "disk": 2265158,
+      "rawShare": 0.0028317321707068193,
+      "diskShare": 0.0038824407636140887
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T02.jsonl.gz",
       "raw": 2262704,
       "disk": 2263413,
-      "rawShare": 0.0008087366530657444,
-      "diskShare": 0.004090070009095303
+      "rawShare": 0.000863997842165099,
+      "diskShare": 0.003879449864465991
+    },
+    {
+      "path": "data/shadow-score.jsonl",
+      "raw": 20837011,
+      "disk": 2191799,
+      "rawShare": 0.007956468252661608,
+      "diskShare": 0.003756704734613919
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-03T06.jsonl.gz",
+      "raw": 2150545,
+      "disk": 2151219,
+      "rawShare": 0.0008211707052619091,
+      "diskShare": 0.0036871513320753503
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T04.jsonl.gz",
       "raw": 1994182,
       "disk": 1994829,
-      "rawShare": 0.0007127614024123139,
-      "diskShare": 0.003604728905495185
+      "rawShare": 0.0007614645772865039,
+      "diskShare": 0.003419101637077647
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T00.jsonl.gz",
       "raw": 1992940,
       "disk": 1993564,
-      "rawShare": 0.0007123174862292392,
-      "diskShare": 0.0036024430042648284
+      "rawShare": 0.0007609903281933971,
+      "diskShare": 0.003416933449443066
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-02T02.jsonl.gz",
       "raw": 1980904,
       "disk": 1981528,
-      "rawShare": 0.0007080155738464003,
-      "diskShare": 0.003580693512400343
+      "rawShare": 0.000756394465001261,
+      "diskShare": 0.0033963039582416317
     },
     {
-      "path": "data/kalshi-tape/prints-2026-11-27T00.jsonl.gz",
-      "raw": 1978550,
-      "disk": 1979165,
-      "rawShare": 0.0007071742061370947,
-      "diskShare": 0.0035764234850427673
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-26T03.jsonl.gz",
-      "raw": 1919287,
-      "disk": 1919882,
-      "rawShare": 0.0006859923987638654,
-      "diskShare": 0.003469296937501865
+      "path": "data/kalshi-tape/prints-2026-12-04T02.jsonl.gz",
+      "raw": 1913995,
+      "disk": 1914599,
+      "rawShare": 0.0007308457270216469,
+      "diskShare": 0.003281588835557948
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T03.jsonl.gz",
       "raw": 1846834,
       "disk": 1847418,
-      "rawShare": 0.0006600962158232013,
-      "diskShare": 0.003338351841251608
+      "rawShare": 0.0007052007645883591,
+      "diskShare": 0.0031664417893296683
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-03T01.jsonl.gz",
+      "raw": 1832701,
+      "disk": 1833280,
+      "rawShare": 0.0006998041764781514,
+      "diskShare": 0.003142209507291958
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T04.jsonl.gz",
       "raw": 1785098,
       "disk": 1785672,
-      "rawShare": 0.0006380305077086328,
-      "diskShare": 0.0032267745626985565
+      "rawShare": 0.0006816273008105496,
+      "diskShare": 0.003060610237009647
+    },
+    {
+      "path": "data/kalshi-venue-shadow.jsonl",
+      "raw": 13089061,
+      "disk": 1768222,
+      "rawShare": 0.004997967237414772,
+      "diskShare": 0.00303070124552867
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T04.jsonl.gz",
-      "raw": 2801559,
-      "disk": 1763628,
-      "rawShare": 0.0010013344427844799,
-      "diskShare": 0.0031869402490843387
+      "raw": 1763024,
+      "disk": 1763574,
+      "rawShare": 0.0006731984968804057,
+      "diskShare": 0.0030227346557061153
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T22.jsonl.gz",
       "raw": 1761603,
       "disk": 1762157,
-      "rawShare": 0.0006296329145352527,
-      "diskShare": 0.0031842820983255605
-    },
-    {
-      "path": "data/sentiment-features.csv",
-      "raw": 10075290,
-      "disk": 1725400,
-      "rawShare": 0.003601114557302574,
-      "diskShare": 0.0031178608560139204
+      "rawShare": 0.0006726558978777449,
+      "diskShare": 0.003020305942758921
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T20.jsonl.gz",
       "raw": 1721772,
       "disk": 1722316,
-      "rawShare": 0.0006153965010988237,
-      "diskShare": 0.003112287955306869
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-27T02.jsonl.gz",
-      "raw": 1701105,
-      "disk": 1701635,
-      "rawShare": 0.0006080096929220098,
-      "diskShare": 0.00307491663250449
+      "rawShare": 0.0006574467065512267,
+      "diskShare": 0.002952019173154704
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T02.jsonl.gz",
       "raw": 1697614,
       "disk": 1698144,
-      "rawShare": 0.0006067619381755415,
-      "diskShare": 0.0030686082679233237
+      "rawShare": 0.0006482221416629229,
+      "diskShare": 0.0029105887925198522
     },
     {
-      "path": "data/kalshi-tape/prints-2026-11-26T21.jsonl.gz",
-      "raw": 1680480,
-      "disk": 1681005,
-      "rawShare": 0.0006006378964035605,
-      "diskShare": 0.0030376374685659444
+      "path": "data/kalshi-tape/prints-2026-12-03T03.jsonl.gz",
+      "raw": 1649402,
+      "disk": 1649926,
+      "rawShare": 0.0006298127235656093,
+      "diskShare": 0.0028279439930224467
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T03.jsonl.gz",
       "raw": 1644823,
       "disk": 1645342,
-      "rawShare": 0.0005878933558722471,
-      "diskShare": 0.00297319312423534
+      "rawShare": 0.0006280642641474645,
+      "diskShare": 0.002820087098068361
     },
     {
-      "path": "data/shadow-score.jsonl",
-      "raw": 20783807,
-      "disk": 1640050,
-      "rawShare": 0.007428557385828809,
-      "diskShare": 0.002963630286835302
+      "path": "data/kalshi-tape/prints-2026-12-04T03.jsonl.gz",
+      "raw": 1624491,
+      "disk": 1625005,
+      "rawShare": 0.0006203006308454945,
+      "diskShare": 0.0027852298396300445
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T03.jsonl.gz",
       "raw": 1619257,
       "disk": 1619762,
-      "rawShare": 0.0005787555449733054,
-      "diskShare": 0.002926969129395398
+      "rawShare": 0.0006183020642164117,
+      "diskShare": 0.002776243430327193
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T22.jsonl.gz",
       "raw": 1609247,
       "disk": 1609752,
-      "rawShare": 0.0005751777663963514,
-      "diskShare": 0.0029088806935725748
+      "rawShare": 0.0006144798150843676,
+      "diskShare": 0.002759086467305727
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T21.jsonl.gz",
       "raw": 1594300,
       "disk": 1594804,
-      "rawShare": 0.000569835403120654,
-      "diskShare": 0.002881869111286904
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-26T05.jsonl.gz",
-      "raw": 1578062,
-      "disk": 1578557,
-      "rawShare": 0.0005640316100604562,
-      "diskShare": 0.002852510188528322
+      "rawShare": 0.0006087724067150707,
+      "diskShare": 0.0027334658595889573
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T04.jsonl.gz",
       "raw": 1976334,
       "disk": 1576005,
-      "rawShare": 0.0007063821624481306,
-      "diskShare": 0.002847898631263602
+      "rawShare": 0.0007546494421707473,
+      "diskShare": 0.0027012447059585345
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-02T03.jsonl.gz",
       "raw": 1559875,
       "disk": 1560369,
-      "rawShare": 0.0005575312045680425,
-      "diskShare": 0.0028196438078344644
+      "rawShare": 0.0005956274590256984,
+      "diskShare": 0.0026744448784057234
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T23.jsonl.gz",
       "raw": 1553417,
       "disk": 1553911,
-      "rawShare": 0.0005552229833842294,
-      "diskShare": 0.0028079739658220973
+      "rawShare": 0.0005931615164787712,
+      "diskShare": 0.0026633759805842826
     },
     {
-      "path": "data/kalshi-tape/prints-2026-11-26T01.jsonl.gz",
-      "raw": 1526424,
-      "disk": 1526904,
-      "rawShare": 0.0005455751335213204,
-      "diskShare": 0.002759171329831389
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-26T02.jsonl.gz",
-      "raw": 1512711,
-      "disk": 1513186,
-      "rawShare": 0.0005406738270651995,
-      "diskShare": 0.0027343824024969746
+      "path": "data/kalshi-tape/prints-2026-12-03T18.jsonl.gz",
+      "raw": 1495054,
+      "disk": 1495528,
+      "rawShare": 0.0005708760093765247,
+      "diskShare": 0.0025633085508058383
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T22.jsonl.gz",
       "raw": 1491245,
       "disk": 1491719,
-      "rawShare": 0.0005330014399590163,
-      "diskShare": 0.002695590748969647
+      "rawShare": 0.0005694215691223832,
+      "diskShare": 0.002556779992149618
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T20.jsonl.gz",
       "raw": 1489971,
       "disk": 1490445,
-      "rawShare": 0.0005325460863219494,
-      "diskShare": 0.002693288584410379
+      "rawShare": 0.0005689351010510321,
+      "diskShare": 0.002554596378674159
     },
     {
-      "path": "data/kalshi-tape/prints-2026-11-26T22.jsonl.gz",
-      "raw": 1478965,
-      "disk": 1479430,
-      "rawShare": 0.0005286123169894863,
-      "diskShare": 0.0026733840768590903
+      "path": "data/kalshi-tape/prints-2026-12-03T20.jsonl.gz",
+      "raw": 1471831,
+      "disk": 1472300,
+      "rawShare": 0.0005620084677587964,
+      "diskShare": 0.002523496169480903
     },
     {
-      "path": "data/kalshi-tape/prints-2026-11-25T23.jsonl.gz",
-      "raw": 1470051,
-      "disk": 1470511,
-      "rawShare": 0.0005254262712117673,
-      "diskShare": 0.0026572671179076655
+      "path": "data/kalshi-tape/prints-2026-12-02T06.jsonl.gz",
+      "raw": 1465342,
+      "disk": 1465806,
+      "rawShare": 0.0005595306880766952,
+      "diskShare": 0.002512365568295948
+    },
+    {
+      "path": "data/kalshi-tape/bars-2026-12-03.jsonl.gz",
+      "raw": 1464837,
+      "disk": 1465255,
+      "rawShare": 0.0005593378573262774,
+      "diskShare": 0.0025114211640377233
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-03T05.jsonl.gz",
+      "raw": 1458926,
+      "disk": 1459390,
+      "rawShare": 0.0005570807829387137,
+      "diskShare": 0.0025013686577319396
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T01.jsonl.gz",
       "raw": 1458110,
       "disk": 1458574,
-      "rawShare": 0.0005211583137704678,
-      "diskShare": 0.0026356965226612076
+      "rawShare": 0.0005567691989934842,
+      "diskShare": 0.002499970048158961
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T00.jsonl.gz",
       "raw": 1449395,
       "disk": 1449854,
-      "rawShare": 0.0005180433946597631,
-      "diskShare": 0.0026199391639823845
+      "rawShare": 0.0005534414366372639,
+      "diskShare": 0.002485024122330072
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-02T00.jsonl.gz",
       "raw": 1448930,
       "disk": 1449389,
-      "rawShare": 0.000517877194156438,
-      "diskShare": 0.0026190988919886173
+      "rawShare": 0.0005532638796096515,
+      "diskShare": 0.0024842271205513526
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-03T02.jsonl.gz",
+      "raw": 1443533,
+      "disk": 1443992,
+      "rawShare": 0.0005512030725601368,
+      "diskShare": 0.0024749767579712477
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-03T22.jsonl.gz",
+      "raw": 1441593,
+      "disk": 1442052,
+      "rawShare": 0.0005504622970040763,
+      "diskShare": 0.0024716516322707835
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-03T16.jsonl.gz",
+      "raw": 1434022,
+      "disk": 1434476,
+      "rawShare": 0.0005475713631200897,
+      "diskShare": 0.0024586665022157763
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-02T23.jsonl.gz",
+      "raw": 1432714,
+      "disk": 1433168,
+      "rawShare": 0.0005470719123843542,
+      "diskShare": 0.002456424613341443
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-03T07.jsonl.gz",
+      "raw": 1428178,
+      "disk": 1428632,
+      "rawShare": 0.0005453398722182251,
+      "diskShare": 0.002448649989538709
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T18.jsonl.gz",
       "raw": 1408685,
       "disk": 1409134,
-      "rawShare": 0.0005034928086589842,
-      "diskShare": 0.0025463566358399905
+      "rawShare": 0.0005378966052520977,
+      "diskShare": 0.002415230762266727
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-04T00.jsonl.gz",
+      "raw": 1378746,
+      "disk": 1379185,
+      "rawShare": 0.0005264646055753477,
+      "diskShare": 0.0023638987057702362
+    },
+    {
+      "path": "data/ml/settlement-cache.json",
+      "raw": 5608913,
+      "disk": 1359342,
+      "rawShare": 0.002141724560036033,
+      "diskShare": 0.0023298881545979143
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-02T20.jsonl.gz",
+      "raw": 1355499,
+      "disk": 1355933,
+      "rawShare": 0.0005175878997239363,
+      "diskShare": 0.002324045188869625
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T20.jsonl.gz",
       "raw": 1353779,
       "disk": 1354208,
-      "rawShare": 0.0004838682821308887,
-      "diskShare": 0.0024471033465288624
+      "rawShare": 0.0005169311296433053,
+      "diskShare": 0.002321088569367924
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T14.jsonl.gz",
       "raw": 1315039,
       "disk": 1315458,
-      "rawShare": 0.0004700218143915083,
-      "diskShare": 0.0023770806803815694
+      "rawShare": 0.0005021385291063036,
+      "diskShare": 0.002254671754474638
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T21.jsonl.gz",
       "raw": 1314357,
       "disk": 1314772,
-      "rawShare": 0.0004697780536532983,
-      "diskShare": 0.002375841053311194
+      "rawShare": 0.000501878112132472,
+      "diskShare": 0.0022534959626032366
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-02T05.jsonl.gz",
+      "raw": 1310907,
+      "disk": 1311326,
+      "rawShare": 0.0005005607535405088,
+      "diskShare": 0.002247589579529114
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T02.jsonl.gz",
       "raw": 1310350,
       "disk": 1310760,
-      "rawShare": 0.0004683458699612049,
-      "diskShare": 0.002368591222689699
+      "rawShare": 0.0005003480669504441,
+      "diskShare": 0.002246619465536092
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T22.jsonl.gz",
       "raw": 1286022,
       "disk": 1286431,
-      "rawShare": 0.00045965054556358886,
-      "diskShare": 0.002324627830568473
+      "rawShare": 0.0004910585887402174,
+      "diskShare": 0.0022049199896770275
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T00.jsonl.gz",
       "raw": 1276479,
       "disk": 1276879,
-      "rawShare": 0.0004562396823308344,
-      "diskShare": 0.0023073670174835973
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-25T05.jsonl.gz",
-      "raw": 1263875,
-      "disk": 1264275,
-      "rawShare": 0.0004517347551396328,
-      "diskShare": 0.002284591128861133
+      "rawShare": 0.0004874146603219261,
+      "diskShare": 0.0021885480305580424
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T20.jsonl.gz",
       "raw": 1263561,
       "disk": 1263961,
-      "rawShare": 0.00045162252512233374,
-      "diskShare": 0.002284023719385772
+      "rawShare": 0.00048248201154193153,
+      "diskShare": 0.0021664068069505204
     },
     {
       "path": "data/kalshi-tape/bars-2026-11-29.jsonl.gz",
       "raw": 1262356,
       "disk": 1262760,
-      "rawShare": 0.0004511918334954377,
-      "diskShare": 0.002281853468494342
-    },
-    {
-      "path": "data/kalshi-tape/bars-2026-11-25.jsonl.gz",
-      "raw": 1247415,
-      "disk": 1247788,
-      "rawShare": 0.0004458516147423638,
-      "diskShare": 0.002254798517331574
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-26T19.jsonl.gz",
-      "raw": 1247274,
-      "disk": 1247669,
-      "rawShare": 0.0004458012184607104,
-      "diskShare": 0.0022545834799826314
-    },
-    {
-      "path": "data/kalshi-venue-shadow.jsonl",
-      "raw": 12763893,
-      "disk": 1244312,
-      "rawShare": 0.004562076217176123,
-      "diskShare": 0.0022485172582985937
+      "rawShare": 0.00048202189064241974,
+      "diskShare": 0.0021643483141844085
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T18.jsonl.gz",
       "raw": 1243144,
       "disk": 1243543,
-      "rawShare": 0.0004443250720548343,
-      "diskShare": 0.002247127647194922
+      "rawShare": 0.0004746859215790001,
+      "diskShare": 0.0021314107159442985
     },
     {
-      "path": "data/kalshi-tape/prints-2026-11-26T00.jsonl.gz",
-      "raw": 1238588,
-      "disk": 1238978,
-      "rawShare": 0.0004426966645426862,
-      "diskShare": 0.0022388785253636347
+      "path": "data/kalshi-tape/prints-2026-12-02T17.jsonl.gz",
+      "raw": 1240215,
+      "disk": 1240614,
+      "rawShare": 0.0004735675032265768,
+      "diskShare": 0.002126390461729526
     },
     {
-      "path": "data/kalshi-tape/prints-2026-11-26T04.jsonl.gz",
-      "raw": 1648815,
-      "disk": 1216032,
-      "rawShare": 0.0005893201782577815,
-      "diskShare": 0.0021974142647851625
+      "path": "data/kalshi-tape/prints-2026-12-04T01.jsonl.gz",
+      "raw": 1219524,
+      "disk": 1219913,
+      "rawShare": 0.0004656667882624286,
+      "diskShare": 0.0020909093137267925
+    },
+    {
+      "path": "public/atlas.html",
+      "raw": 4624367,
+      "disk": 1198458,
+      "rawShare": 0.0017657824927076154,
+      "diskShare": 0.0020541358230549097
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-02T19.jsonl.gz",
+      "raw": 1193053,
+      "disk": 1193437,
+      "rawShare": 0.0004555590203529042,
+      "diskShare": 0.00204552991782706
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T06.jsonl.gz",
       "raw": 1187140,
       "disk": 1187519,
-      "rawShare": 0.00042430809788662933,
-      "diskShare": 0.002145890231756575
+      "rawShare": 0.0004533011822792003,
+      "diskShare": 0.0020353865704583252
     },
     {
       "path": "data/kalshi-pm-btc-pair-20261130.jsonl",
       "raw": 7225679,
       "disk": 1185347,
-      "rawShare": 0.002582605347666966,
-      "diskShare": 0.002141965348379235
+      "rawShare": 0.0027590754531647403,
+      "diskShare": 0.0020316638008596615
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-03T13.jsonl.gz",
+      "raw": 1183318,
+      "disk": 1183697,
+      "rawShare": 0.0004518417780651471,
+      "diskShare": 0.0020288357300319473
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T05.jsonl.gz",
       "raw": 1178144,
       "disk": 1178523,
-      "rawShare": 0.0004210927436330551,
-      "diskShare": 0.0021296341309911286
+      "rawShare": 0.00044986612202027235,
+      "diskShare": 0.002019967585509164
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T16.jsonl.gz",
       "raw": 1175419,
       "disk": 1175798,
-      "rawShare": 0.0004201187729415267,
-      "diskShare": 0.0021247099564039966
+      "rawShare": 0.0004488255996541565,
+      "diskShare": 0.002015296983687636
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T18.jsonl.gz",
       "raw": 1165556,
       "disk": 1165930,
-      "rawShare": 0.00041659353516884965,
-      "diskShare": 0.0021068781197706677
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-26T17.jsonl.gz",
-      "raw": 1163237,
-      "disk": 1163602,
-      "rawShare": 0.000415764677174848,
-      "diskShare": 0.002102671338692193
+      "rawShare": 0.00044505948145342214,
+      "diskShare": 0.001998383406155586
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T05.jsonl.gz",
       "raw": 1162802,
       "disk": 1163167,
-      "rawShare": 0.0004156091992846407,
-      "diskShare": 0.0021018852777947975
+      "rawShare": 0.00044400788563827236,
+      "diskShare": 0.0019936476730059043
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-03T19.jsonl.gz",
+      "raw": 1159854,
+      "disk": 1160228,
+      "rawShare": 0.0004428822122675165,
+      "diskShare": 0.001988610278967934
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-03T14.jsonl.gz",
+      "raw": 1139742,
+      "disk": 1140106,
+      "rawShare": 0.00043520258444097607,
+      "diskShare": 0.00195412152672838
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T19.jsonl.gz",
       "raw": 1137927,
       "disk": 1138296,
-      "rawShare": 0.0004067183659078445,
-      "diskShare": 0.0020569424718657825
+      "rawShare": 0.00043450953926868236,
+      "diskShare": 0.0019510192187294937
     },
     {
       "path": "data/kalshi-tape/bars-2026-11-30.jsonl.gz",
       "raw": 1133402,
       "disk": 1133766,
-      "rawShare": 0.00040510103842925137,
-      "diskShare": 0.002048756596313596
+      "rawShare": 0.00043278169937632473,
+      "diskShare": 0.0019432548788206787
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T23.jsonl.gz",
       "raw": 1130497,
       "disk": 1130861,
-      "rawShare": 0.0004040627320590165,
-      "diskShare": 0.002043507155148231
+      "rawShare": 0.0004316724452575847,
+      "diskShare": 0.0019382757601815821
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T05.jsonl.gz",
       "raw": 1129512,
       "disk": 1129876,
-      "rawShare": 0.00040371067292831723,
-      "diskShare": 0.0020417272241506808
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-25T21.jsonl.gz",
-      "raw": 1124403,
-      "disk": 1124758,
-      "rawShare": 0.00040188461191436535,
-      "diskShare": 0.002032478811109601
+      "rawShare": 0.00043129632983350243,
+      "diskShare": 0.0019365874875965528
     },
     {
       "path": "data/kalshi-tape/bars-2026-12-01.jsonl.gz",
       "raw": 1121128,
       "disk": 1121476,
-      "rawShare": 0.000400714059982345,
-      "diskShare": 0.002026548117166493
+      "rawShare": 0.0004280949575334967,
+      "diskShare": 0.001922190036110008
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T00.jsonl.gz",
       "raw": 1119939,
       "disk": 1120294,
-      "rawShare": 0.00040028908708244506,
-      "diskShare": 0.0020244121999694327
+      "rawShare": 0.00042764094612310707,
+      "diskShare": 0.0019201641090079728
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T02.jsonl.gz",
       "raw": 1114557,
       "disk": 1114916,
-      "rawShare": 0.0003983654502891217,
-      "diskShare": 0.002014693957426461
+      "rawShare": 0.0004255858667196444,
+      "diskShare": 0.0019109463120919447
     },
     {
-      "path": "data/kalshi-tape/prints-2026-11-25T17.jsonl.gz",
-      "raw": 1108532,
-      "disk": 1108882,
-      "rawShare": 0.0003962119921546414,
-      "diskShare": 0.0020037902989094867
+      "path": "data/kalshi-tape/prints-2026-12-03T21.jsonl.gz",
+      "raw": 1091010,
+      "disk": 1091364,
+      "rawShare": 0.0004165946079471927,
+      "diskShare": 0.0018705786004953855
     },
     {
-      "path": "data/kalshi-tape/prints-2026-11-25T15.jsonl.gz",
-      "raw": 1071193,
-      "disk": 1071533,
-      "rawShare": 0.0003828662704478597,
-      "diskShare": 0.0019362992909627704
+      "path": "data/kalshi-tape/bars-2026-12-02.jsonl.gz",
+      "raw": 1088630,
+      "disk": 1088979,
+      "rawShare": 0.0004156858214402731,
+      "diskShare": 0.0018664907526625986
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T06.jsonl.gz",
       "raw": 1070779,
       "disk": 1071119,
-      "rawShare": 0.0003827182983868348,
-      "diskShare": 0.0019355511778328355
+      "rawShare": 0.00040886954079530623,
+      "diskShare": 0.001835879028430493
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T07.jsonl.gz",
       "raw": 1061480,
       "disk": 1061824,
-      "rawShare": 0.00037939464574077137,
-      "diskShare": 0.001918754773140214
+      "rawShare": 0.00040531878208612763,
+      "diskShare": 0.0018199475627677037
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-02T01.jsonl.gz",
       "raw": 1061110,
       "disk": 1061454,
-      "rawShare": 0.00037926240017898587,
-      "diskShare": 0.0019180861696182913
+      "rawShare": 0.00040517750015017795,
+      "diskShare": 0.0018193133893093679
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T03.jsonl.gz",
       "raw": 1059738,
       "disk": 1060073,
-      "rawShare": 0.0003787720193390677,
-      "diskShare": 0.0019155906521486292
+      "rawShare": 0.0004046536114579537,
+      "diskShare": 0.0018169463797256871
     },
     {
       "path": "data/kalshi-tape/bars-2026-11-27.jsonl.gz",
       "raw": 1054997,
       "disk": 1055319,
-      "rawShare": 0.00037707748904602684,
-      "diskShare": 0.0019070000004101973
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-26T20.jsonl.gz",
-      "raw": 1052719,
-      "disk": 1053054,
-      "rawShare": 0.0003762632852899528,
-      "diskShare": 0.001902907062634104
+      "rawShare": 0.0004028432934624471,
+      "diskShare": 0.0018087981077772308
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T01.jsonl.gz",
       "raw": 1051820,
       "disk": 1052155,
-      "rawShare": 0.00037594196431685773,
-      "diskShare": 0.0019012825367794868
+      "rawShare": 0.0004016301780286305,
+      "diskShare": 0.001803375067717299
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-04T04.jsonl.gz",
+      "raw": 1051813,
+      "disk": 1052152,
+      "rawShare": 0.0004016275051271396,
+      "diskShare": 0.0018033699257703395
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T19.jsonl.gz",
       "raw": 1051507,
       "disk": 1051846,
-      "rawShare": 0.0003758300917199959,
-      "diskShare": 0.0019007241624868542
+      "rawShare": 0.0004015106611476785,
+      "diskShare": 0.0018028454471804725
     },
     {
-      "path": "data/kalshi-tape/prints-2026-11-27T03.jsonl.gz",
-      "raw": 1039026,
-      "disk": 1039356,
-      "rawShare": 0.00037136912724257707,
-      "diskShare": 0.0018781542760306041
+      "path": "data/kalshi-tape/prints-2026-12-03T17.jsonl.gz",
+      "raw": 1049294,
+      "disk": 1049633,
+      "rawShare": 0.00040066564243347136,
+      "diskShare": 0.001799052404306696
     },
     {
-      "path": "data/kalshi-tape/prints-2026-11-26T23.jsonl.gz",
-      "raw": 1037758,
-      "disk": 1038088,
-      "rawShare": 0.0003709159181281338,
-      "diskShare": 0.00187586295369061
+      "path": "data/kalshi-tape/prints-2026-12-03T00.jsonl.gz",
+      "raw": 1048177,
+      "disk": 1048516,
+      "rawShare": 0.0004002391237241314,
+      "diskShare": 0.0017971378860554496
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T16.jsonl.gz",
       "raw": 1037260,
       "disk": 1037594,
-      "rawShare": 0.0003707379227503792,
-      "diskShare": 0.0018749702776370161
+      "rawShare": 0.00039607054292747554,
+      "diskShare": 0.001778417771158302
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T16.jsonl.gz",
       "raw": 1034902,
       "disk": 1035232,
-      "rawShare": 0.0003698951253593245,
-      "diskShare": 0.0018707020573159863
+      "rawShare": 0.0003951701569680989,
+      "diskShare": 0.001774369344918871
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T19.jsonl.gz",
       "raw": 1029580,
       "disk": 1029914,
-      "rawShare": 0.00036799293379223666,
-      "diskShare": 0.001861092236965759
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-26T18.jsonl.gz",
-      "raw": 1026188,
-      "disk": 1026513,
-      "rawShare": 0.00036678056366905705,
-      "diskShare": 0.001854946505673709
+      "rawShare": 0.0003931379881488443,
+      "diskShare": 0.0017652543869420326
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T07.jsonl.gz",
       "raw": 1025229,
       "disk": 1025554,
-      "rawShare": 0.0003664377974697265,
-      "diskShare": 0.0018532135576263475
+      "rawShare": 0.0003914765889506901,
+      "diskShare": 0.001757781424027588
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T19.jsonl.gz",
       "raw": 1015354,
       "disk": 1015674,
-      "rawShare": 0.00036290827065180235,
-      "diskShare": 0.00183536003655447
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-25T04.jsonl.gz",
-      "raw": 1001592,
-      "disk": 1001912,
-      "rawShare": 0.00035798945059425583,
-      "diskShare": 0.001810491599612043
+      "rawShare": 0.00038770588863311416,
+      "diskShare": 0.0017408472787077
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T07.jsonl.gz",
       "raw": 1001218,
       "disk": 1001533,
-      "rawShare": 0.0003578557753507213,
-      "diskShare": 0.0018098067327612089
+      "rawShare": 0.0003823081549936961,
+      "diskShare": 0.00171660985472303
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-03T23.jsonl.gz",
+      "raw": 999448,
+      "disk": 999771,
+      "rawShare": 0.0003816322927595584,
+      "diskShare": 0.0017135898178754954
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T23.jsonl.gz",
       "raw": 985162,
       "disk": 985477,
-      "rawShare": 0.00035211703281010456,
-      "diskShare": 0.0017807929539828621
+      "rawShare": 0.0003761772826596202,
+      "diskShare": 0.001689090154595892
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T07.jsonl.gz",
       "raw": 983835,
       "disk": 984153,
-      "rawShare": 0.00035164273588986304,
-      "diskShare": 0.0017784004375963067
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-25T19.jsonl.gz",
-      "raw": 982256,
-      "disk": 982566,
-      "rawShare": 0.0003510783690194324,
-      "diskShare": 0.0017755326705982228
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-26T15.jsonl.gz",
-      "raw": 979064,
-      "disk": 979374,
-      "rawShare": 0.00034993748298370444,
-      "diskShare": 0.0017697646099442317
-    },
-    {
-      "path": "data/kalshi-tape/bars-2026-11-26.jsonl.gz",
-      "raw": 978497,
-      "disk": 978778,
-      "rawShare": 0.00034973482559577906,
-      "diskShare": 0.0017686876161629725
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-26T14.jsonl.gz",
-      "raw": 977295,
-      "disk": 977605,
-      "rawShare": 0.00034930520623019476,
-      "diskShare": 0.0017665679622948236
-    },
-    {
-      "path": "public/atlas.html",
-      "raw": 4610271,
-      "disk": 974334,
-      "rawShare": 0.0016478050766985265,
-      "diskShare": 0.001760657145753719
+      "rawShare": 0.000375670576905552,
+      "diskShare": 0.0016868208420044413
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T17.jsonl.gz",
       "raw": 971591,
       "disk": 971901,
-      "rawShare": 0.00034726648005607437,
-      "diskShare": 0.001756260625837942
+      "rawShare": 0.00037099529035482796,
+      "diskShare": 0.0016658211306219241
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T15.jsonl.gz",
       "raw": 970388,
       "disk": 970701,
-      "rawShare": 0.0003468365032700528,
-      "diskShare": 0.001754092181983058
+      "rawShare": 0.00037053593314145643,
+      "diskShare": 0.001663764351838132
+    },
+    {
+      "path": "data/kalshi-pm-pair-coverage.jsonl",
+      "raw": 9326743,
+      "disk": 965453,
+      "rawShare": 0.0035613521814733353,
+      "diskShare": 0.0016547693726236814
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T15.jsonl.gz",
       "raw": 964315,
       "disk": 964620,
-      "rawShare": 0.0003446658889545841,
-      "diskShare": 0.0017431035927484339
+      "rawShare": 0.000368217000176531,
+      "diskShare": 0.0016533416253512656
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-03T15.jsonl.gz",
+      "raw": 960848,
+      "disk": 961161,
+      "rawShare": 0.0003668931502523755,
+      "diskShare": 0.001647412960506985
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T21.jsonl.gz",
       "raw": 951643,
       "disk": 951951,
-      "rawShare": 0.00034013665717364894,
-      "diskShare": 0.001720210246750497
+      "rawShare": 0.0003633782847917895,
+      "diskShare": 0.0016316271833413808
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T01.jsonl.gz",
       "raw": 950473,
       "disk": 950773,
-      "rawShare": 0.00033971847526205695,
-      "diskShare": 0.0017180815576996193
+      "rawShare": 0.00036293152839973243,
+      "diskShare": 0.001629608112168625
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T14.jsonl.gz",
       "raw": 947547,
       "disk": 947847,
-      "rawShare": 0.0003386726630626396,
-      "diskShare": 0.001712794168766794
-    },
-    {
-      "path": "data/ml/settlement-cache.json",
-      "raw": 5338057,
-      "disk": 947280,
-      "rawShare": 0.0019079306670488796,
-      "diskShare": 0.0017117695790453613
+      "rawShare": 0.00036181425557651954,
+      "diskShare": 0.001624592999900812
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T22.jsonl.gz",
       "raw": 942315,
       "disk": 942615,
-      "rawShare": 0.00033680263933490504,
-      "diskShare": 0.0017033397535595
+      "rawShare": 0.000359816452633577,
+      "diskShare": 0.0016156254444034783
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T09.jsonl.gz",
       "raw": 937292,
       "disk": 937595,
-      "rawShare": 0.00033500731647855735,
-      "diskShare": 0.0016942684300999024
+      "rawShare": 0.00035789845489229256,
+      "diskShare": 0.001607021253157948
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-02T08.jsonl.gz",
+      "raw": 937190,
+      "disk": 937493,
+      "rawShare": 0.00035785950689913885,
+      "diskShare": 0.0016068464269613258
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-03T11.jsonl.gz",
+      "raw": 922696,
+      "disk": 922994,
+      "rawShare": 0.0003523250734406127,
+      "diskShare": 0.001581995397306158
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T07.jsonl.gz",
       "raw": 920657,
       "disk": 920955,
-      "rawShare": 0.0003290616275047682,
-      "diskShare": 0.0016641993419788455
+      "rawShare": 0.00035154649542060894,
+      "diskShare": 0.0015785005873560313
     },
     {
-      "path": "data/kalshi-tape/prints-2026-11-25T07.jsonl.gz",
-      "raw": 914002,
-      "disk": 914292,
-      "rawShare": 0.0003266829944948153,
-      "diskShare": 0.0016521590574746026
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-25T22.jsonl.gz",
-      "raw": 912362,
-      "disk": 912652,
-      "rawShare": 0.0003260968249777119,
-      "diskShare": 0.0016491955175395945
+      "path": "data/kalshi-tape/prints-2026-12-02T22.jsonl.gz",
+      "raw": 907191,
+      "disk": 907484,
+      "rawShare": 0.00034640459663818084,
+      "diskShare": 0.0015554115315256454
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T06.jsonl.gz",
       "raw": 902653,
       "disk": 902946,
-      "rawShare": 0.0003226266299523726,
-      "diskShare": 0.0016316564208266751
+      "rawShare": 0.0003446717927859115,
+      "diskShare": 0.0015476334797582716
     },
     {
       "path": "data/kalshi-tape/bars-2026-11-28.jsonl.gz",
       "raw": 902246,
       "disk": 902531,
-      "rawShare": 0.00032248115983440857,
-      "diskShare": 0.0016309065006601944
+      "rawShare": 0.00034451638265636683,
+      "diskShare": 0.0015469221770955436
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T16.jsonl.gz",
       "raw": 896809,
       "disk": 897102,
-      "rawShare": 0.0003205378649170361,
-      "diskShare": 0.0016210960992533905
+      "rawShare": 0.0003424403018840468,
+      "diskShare": 0.001537616967081204
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T23.jsonl.gz",
       "raw": 891537,
       "disk": 891825,
-      "rawShare": 0.00031865354437181115,
-      "diskShare": 0.0016115603674015384
+      "rawShare": 0.00034042722521829895,
+      "diskShare": 0.0015285722823794785
     },
     {
-      "path": "data/kalshi-tape/prints-2026-12-02T04.jsonl.gz",
-      "raw": 888658,
-      "disk": 888946,
-      "rawShare": 0.00031762453093294493,
-      "diskShare": 0.0016063579091863628
+      "path": "data/kalshi-tape/prints-2026-12-02T15.jsonl.gz",
+      "raw": 886181,
+      "disk": 886469,
+      "rawShare": 0.0003383820737346598,
+      "diskShare": 0.0015193921930744866
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-02T18.jsonl.gz",
+      "raw": 884380,
+      "disk": 884668,
+      "rawShare": 0.00033769437436534795,
+      "diskShare": 0.0015163053109164785
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-02T13.jsonl.gz",
+      "raw": 883135,
+      "disk": 883423,
+      "rawShare": 0.00033721897974303076,
+      "diskShare": 0.0015141714029282942
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T21.jsonl.gz",
       "raw": 880196,
       "disk": 880484,
-      "rawShare": 0.00031460003919286657,
-      "diskShare": 0.0015910667659363399
+      "rawShare": 0.00033609674295990614,
+      "diskShare": 0.0015091340088903235
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T13.jsonl.gz",
       "raw": 873153,
       "disk": 873436,
-      "rawShare": 0.0003120827270532575,
-      "diskShare": 0.0015783307723619884
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-25T20.jsonl.gz",
-      "raw": 872239,
-      "disk": 872519,
-      "rawShare": 0.00031175604477360355,
-      "diskShare": 0.0015766737198495478
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-26T16.jsonl.gz",
-      "raw": 870188,
-      "disk": 870468,
-      "rawShare": 0.0003110229754567871,
-      "diskShare": 0.0015729674878942421
+      "rawShare": 0.00033340742221695045,
+      "diskShare": 0.0014970538615001847
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T23.jsonl.gz",
       "raw": 864353,
       "disk": 864628,
-      "rawShare": 0.0003089374272053858,
-      "diskShare": 0.0015624143944671404
+      "rawShare": 0.00033004720319976884,
+      "diskShare": 0.0014819571052271507
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T11.jsonl.gz",
       "raw": 861565,
       "disk": 861848,
-      "rawShare": 0.00030794093902631014,
-      "diskShare": 0.0015573908328699927
+      "rawShare": 0.0003289826247202345,
+      "diskShare": 0.0014771922343780324
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T17.jsonl.gz",
       "raw": 860535,
       "disk": 860818,
-      "rawShare": 0.00030757279597593424,
-      "diskShare": 0.0015555295852278839
+      "rawShare": 0.0003285893263579962,
+      "diskShare": 0.0014754268325886109
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-02T21.jsonl.gz",
+      "raw": 859661,
+      "disk": 859944,
+      "rawShare": 0.00032825559551469887,
+      "diskShare": 0.0014739288120410824
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T06.jsonl.gz",
       "raw": 854769,
       "disk": 855047,
-      "rawShare": 0.0003055119097347038,
-      "diskShare": 0.001545101177322438
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-25T18.jsonl.gz",
-      "raw": 851508,
-      "disk": 851778,
-      "rawShare": 0.00030434636168880503,
-      "diskShare": 0.0015391939748544252
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-25T14.jsonl.gz",
-      "raw": 849111,
-      "disk": 849381,
-      "rawShare": 0.00030348962490069726,
-      "diskShare": 0.0015348625082542945
+      "rawShare": 0.000326387619215602,
+      "diskShare": 0.0014655354406208907
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T06.jsonl.gz",
       "raw": 827170,
       "disk": 827435,
-      "rawShare": 0.0002956474630868164,
-      "diskShare": 0.0014952052842215592
+      "rawShare": 0.0003158491323229662,
+      "diskShare": 0.0014182089608058349
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T08.jsonl.gz",
       "raw": 826489,
       "disk": 826762,
-      "rawShare": 0.0002954040597690436,
-      "diskShare": 0.0014939891486262784
+      "rawShare": 0.00031558909719220477,
+      "diskShare": 0.0014170554507045917
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T13.jsonl.gz",
       "raw": 824514,
       "disk": 824779,
-      "rawShare": 0.00029469815440545877,
-      "diskShare": 0.0014904057951560827
+      "rawShare": 0.00031483495712868957,
+      "diskShare": 0.0014136566237643751
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T20.jsonl.gz",
       "raw": 821403,
       "disk": 821668,
-      "rawShare": 0.0002935862194251487,
-      "diskShare": 0.0014847841044622963
+      "rawShare": 0.00031364704333750184,
+      "diskShare": 0.001408324424767394
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T17.jsonl.gz",
       "raw": 821180,
       "disk": 821448,
-      "rawShare": 0.0002935065146676401,
-      "diskShare": 0.001484386556422234
+      "rawShare": 0.0003135618923328619,
+      "diskShare": 0.0014079473486570324
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T08.jsonl.gz",
       "raw": 816952,
       "disk": 817220,
-      "rawShare": 0.0002919953410589127,
-      "diskShare": 0.00147674640590686
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-26T07.jsonl.gz",
-      "raw": 806027,
-      "disk": 806287,
-      "rawShare": 0.0002880905227818675,
-      "diskShare": 0.0014569900753523216
+      "rawShare": 0.00031194745983233424,
+      "diskShare": 0.0014007006314088047
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T16.jsonl.gz",
       "raw": 795263,
       "disk": 795518,
-      "rawShare": 0.0002842432491952209,
-      "diskShare": 0.0014375300987912842
+      "rawShare": 0.00030366566548419195,
+      "diskShare": 0.001363503787103925
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-02T14.jsonl.gz",
+      "raw": 794243,
+      "disk": 794506,
+      "rawShare": 0.000303276185552655,
+      "diskShare": 0.0013617692369962604
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T18.jsonl.gz",
       "raw": 784222,
       "disk": 784472,
-      "rawShare": 0.0002802969701474538,
-      "diskShare": 0.0014175695731070779
+      "rawShare": 0.0002994497361468395,
+      "diskShare": 0.001344571138399119
+    },
+    {
+      "path": "data/kalshi-pm-btc-pair-20261202.jsonl",
+      "raw": 4804618,
+      "disk": 782461,
+      "rawShare": 0.0018346100879423882,
+      "diskShare": 0.0013411243199539474
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T12.jsonl.gz",
       "raw": 780777,
       "disk": 781035,
-      "rawShare": 0.00027906565674109944,
-      "diskShare": 0.0014113587884993812
+      "rawShare": 0.0002981342867702269,
+      "diskShare": 0.0013386801811658745
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T08.jsonl.gz",
       "raw": 779318,
       "disk": 779568,
-      "rawShare": 0.0002785441803231398,
-      "diskShare": 0.0014087078658867856
+      "rawShare": 0.000297577177730901,
+      "diskShare": 0.0013361657691026887
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-02T12.jsonl.gz",
+      "raw": 774664,
+      "disk": 774917,
+      "rawShare": 0.0002958000800824961,
+      "diskShare": 0.0013281940373331745
     },
     {
       "path": "data/kalshi-pm-btc-pair-20261201.jsonl",
       "raw": 4717226,
       "disk": 773341,
-      "rawShare": 0.001686032979565471,
-      "diskShare": 0.001397455449316484
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-25T16.jsonl.gz",
-      "raw": 769273,
-      "disk": 769518,
-      "rawShare": 0.0002749538920308818,
-      "diskShare": 0.0013905471486021328
+      "rawShare": 0.0018012400583572138,
+      "diskShare": 0.0013254928011971275
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T05.jsonl.gz",
       "raw": 768006,
       "disk": 768259,
-      "rawShare": 0.00027450104033687573,
-      "diskShare": 0.0013882720895910504
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-26T06.jsonl.gz",
-      "raw": 765939,
-      "disk": 766184,
-      "rawShare": 0.00027376225229306316,
-      "diskShare": 0.001384522488758647
+      "rawShare": 0.0002932577689215421,
+      "diskShare": 0.001316782343047768
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T17.jsonl.gz",
       "raw": 760345,
       "disk": 760598,
-      "rawShare": 0.00027176284236704113,
-      "diskShare": 0.0013744283826141624
+      "rawShare": 0.00029033246916124346,
+      "diskShare": 0.0013036515244955755
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T09.jsonl.gz",
       "raw": 753754,
       "disk": 754002,
-      "rawShare": 0.0002694070842650727,
-      "diskShare": 0.0013625091695584838
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-25T08.jsonl.gz",
-      "raw": 752163,
-      "disk": 752403,
-      "rawShare": 0.000268838428349395,
-      "diskShare": 0.0013596197181218511
+      "rawShare": 0.00028781574148598846,
+      "diskShare": 0.0012923460971139983
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T15.jsonl.gz",
       "raw": 750351,
       "disk": 750599,
-      "rawShare": 0.00026819078251708327,
-      "diskShare": 0.0013563598241933422
+      "rawShare": 0.00028651632951832154,
+      "diskShare": 0.001286513415279628
     },
     {
       "path": "data/kalshi-pm-btc-pair-20261129.jsonl",
       "raw": 4823476,
       "disk": 748342,
-      "rawShare": 0.0017240089010241483,
-      "diskShare": 0.0013522813427096147
+      "rawShare": 0.0018418108845589802,
+      "diskShare": 0.001282644957183779
     },
     {
-      "path": "data/kalshi-tape/prints-2026-11-26T12.jsonl.gz",
-      "raw": 742257,
-      "disk": 742497,
-      "rawShare": 0.00026529782149791587,
-      "diskShare": 0.0013417192140997842
+      "path": "data/kalshi-1c-queue/coverage.jsonl",
+      "raw": 6430750,
+      "disk": 744089,
+      "rawShare": 0.0024555373232659733,
+      "diskShare": 0.001275355390377556
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-02T10.jsonl.gz",
+      "raw": 740188,
+      "disk": 740431,
+      "rawShare": 0.0002826356583965469,
+      "diskShare": 0.0012690856430516296
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T21.jsonl.gz",
       "raw": 738374,
       "disk": 738609,
-      "rawShare": 0.0002639099579400425,
-      "diskShare": 0.0013346934560099603
+      "rawShare": 0.00028194299506732333,
+      "diskShare": 0.0012659627672649053
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-02T07.jsonl.gz",
+      "raw": 736593,
+      "disk": 736836,
+      "rawShare": 0.0002812629325594142,
+      "diskShare": 0.0012629238766118525
+    },
+    {
+      "path": "data/kalshi-pm-btc-pair-20261203.jsonl",
+      "raw": 4512296,
+      "disk": 736550,
+      "rawShare": 0.0017229889579945974,
+      "diskShare": 0.001262433677668382
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-03T12.jsonl.gz",
+      "raw": 731550,
+      "disk": 731793,
+      "rawShare": 0.00027933729795672705,
+      "diskShare": 0.0012542802637729663
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T09.jsonl.gz",
       "raw": 729017,
       "disk": 729252,
-      "rawShare": 0.0002605655749086181,
-      "diskShare": 0.0013177850150515031
+      "rawShare": 0.00027837008946007694,
+      "diskShare": 0.0012499250346982866
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-02T16.jsonl.gz",
+      "raw": 725191,
+      "disk": 725429,
+      "rawShare": 0.00027690915787374325,
+      "diskShare": 0.0012433724802895889
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T13.jsonl.gz",
       "raw": 715372,
       "disk": 715610,
-      "rawShare": 0.00025568857304223076,
-      "diskShare": 0.0012931334224945644
+      "rawShare": 0.0002731598407680948,
+      "diskShare": 0.0012265428878912102
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T14.jsonl.gz",
       "raw": 712659,
       "disk": 712889,
-      "rawShare": 0.00025471889139594943,
-      "diskShare": 0.0012882164760536152
+      "rawShare": 0.0002721239005188205,
+      "diskShare": 0.0012218791419989618
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T10.jsonl.gz",
       "raw": 709141,
       "disk": 709374,
-      "rawShare": 0.00025346148629767527,
-      "diskShare": 0.001281864742595351
+      "rawShare": 0.00027078057659808816,
+      "diskShare": 0.0012158544941447708
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T10.jsonl.gz",
       "raw": 707527,
       "disk": 707757,
-      "rawShare": 0.00025288460971194064,
-      "diskShare": 0.001278942764500895
+      "rawShare": 0.0002701642818828914,
+      "diskShare": 0.001213082984733611
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-02T09.jsonl.gz",
+      "raw": 706334,
+      "disk": 706567,
+      "rawShare": 0.00026970874310022124,
+      "diskShare": 0.0012110433457730172
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T13.jsonl.gz",
       "raw": 695920,
       "disk": 696153,
-      "rawShare": 0.00024873603069668537,
-      "diskShare": 0.0012579739124241676
+      "rawShare": 0.00026573222936784294,
+      "diskShare": 0.0011931939338943414
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T14.jsonl.gz",
       "raw": 692983,
       "disk": 693211,
-      "rawShare": 0.00024768628687245824,
-      "diskShare": 0.0012526576109066106
+      "rawShare": 0.0002646107562708586,
+      "diskShare": 0.0011881513979094113
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T08.jsonl.gz",
       "raw": 684072,
       "disk": 684300,
-      "rawShare": 0.00024450131335605096,
-      "diskShare": 0.0012365551082475516
+      "rawShare": 0.0002612081526728921,
+      "diskShare": 0.0011728781014574351
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T09.jsonl.gz",
       "raw": 681174,
       "disk": 681402,
-      "rawShare": 0.00024346550892887685,
-      "diskShare": 0.0012313183163380071
+      "rawShare": 0.00026010157145564295,
+      "diskShare": 0.0011679109806945773
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T15.jsonl.gz",
       "raw": 675739,
       "disk": 675959,
-      "rawShare": 0.00024152292885237886,
-      "diskShare": 0.0012214826164195628
+      "rawShare": 0.00025802625436946317,
+      "diskShare": 0.0011585817749277603
     },
     {
       "path": "data/kalshi-tape/prints-2026-12-01T12.jsonl.gz",
       "raw": 673824,
       "disk": 674047,
-      "rawShare": 0.00024083846871502952,
-      "diskShare": 0.0012180275625441144
+      "rawShare": 0.00025729502489015607,
+      "diskShare": 0.0011553046407322516
     },
     {
-      "path": "data/kalshi-pm-pair-coverage.jsonl",
-      "raw": 8992740,
-      "disk": 666901,
-      "rawShare": 0.003214189062948774,
-      "diskShare": 0.0012051144793882808
+      "path": "data/roadmap.json.bak-item70-20261203-090533",
+      "raw": 1494783,
+      "disk": 666061,
+      "rawShare": 0.0005707725299045183,
+      "diskShare": 0.0011416167779261153
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T11.jsonl.gz",
       "raw": 660560,
       "disk": 660783,
-      "rawShare": 0.00023609764403523755,
-      "diskShare": 0.0011940590298014642
+      "rawShare": 0.00025223025840789506,
+      "diskShare": 0.0011325703792420699
+    },
+    {
+      "path": "data/roadmap.json.bak-2026-12-02",
+      "raw": 1483132,
+      "disk": 660751,
+      "rawShare": 0.0005663236762943839,
+      "diskShare": 0.0011325155318078354
     },
     {
       "path": "data/roadmap.json.bak-item67-20261201-200721",
       "raw": 1480067,
       "disk": 659366,
-      "rawShare": 0.0005290061943113447,
-      "diskShare": 0.0011914984590161554
+      "rawShare": 0.0005651533272844223,
+      "diskShare": 0.0011301416662948753
     },
     {
       "path": "data/roadmap.json.bak-roadmap-add-card-20261201-200709",
       "raw": 1477471,
       "disk": 658204,
-      "rawShare": 0.0005280783308562227,
-      "diskShare": 0.0011893986825500095
+      "rawShare": 0.0005641620626743538,
+      "diskShare": 0.0011281500188392367
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T17.jsonl.gz",
       "raw": 652156,
       "disk": 652366,
-      "rawShare": 0.00023309388268052012,
-      "diskShare": 0.0011788492031959993
+      "rawShare": 0.00024902124924648666,
+      "diskShare": 0.001118143790056088
     },
     {
       "path": "data/roadmap.json.bak-jevclock-20261130-200929",
       "raw": 1462258,
       "disk": 651443,
-      "rawShare": 0.0005226408937442146,
-      "diskShare": 0.0011771813084642845
+      "rawShare": 0.0005583530840484011,
+      "diskShare": 0.001116561784374888
     },
     {
       "path": "data/roadmap.json.bak-2026-11-30",
       "raw": 1461040,
       "disk": 650771,
-      "rawShare": 0.0005222055556516342,
-      "diskShare": 0.0011759669799055494
+      "rawShare": 0.0005578879991889775,
+      "diskShare": 0.0011154099882559646
     },
     {
       "path": "data/roadmap.json.bak-roadmap-add-card-20261130-083644",
       "raw": 1454335,
       "disk": 647876,
-      "rawShare": 0.0005198090516198183,
-      "diskShare": 0.001170735609105642
+      "rawShare": 0.0005553277414037272,
+      "diskShare": 0.0011104480094400661
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T12.jsonl.gz",
       "raw": 644967,
       "disk": 645177,
-      "rawShare": 0.00023052438715707134,
-      "diskShare": 0.0011658584174686988
+      "rawShare": 0.00024627617941529135,
+      "diskShare": 0.0011058219711588537
     },
     {
       "path": "data/roadmap.json.bak-ml-dataset-nightly-refresh-20261129T133529",
       "raw": 1463564,
       "disk": 643291,
-      "rawShare": 0.0005231076848352736,
-      "diskShare": 0.0011624503465434398
+      "rawShare": 0.0005588517710979964,
+      "diskShare": 0.0011025894005036606
     },
     {
       "path": "data/roadmap.json.bak-db-retention-20261129",
       "raw": 1457518,
       "disk": 640927,
-      "rawShare": 0.000520946720871611,
-      "diskShare": 0.0011581785121493183
+      "rawShare": 0.0005565431478959646,
+      "diskShare": 0.00109853754629959
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T10.jsonl.gz",
       "raw": 637563,
       "disk": 637768,
-      "rawShare": 0.00022787804623961206,
-      "diskShare": 0.0011524700837013365
+      "rawShare": 0.0002434490133240172,
+      "diskShare": 0.0010931230761512575
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T10.jsonl.gz",
       "raw": 637393,
       "disk": 637606,
-      "rawShare": 0.00022781728476527818,
-      "diskShare": 0.0011521773437809272
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-25T13.jsonl.gz",
-      "raw": 632764,
-      "disk": 632969,
-      "rawShare": 0.00022616278556121026,
-      "diskShare": 0.0011437981153183466
+      "rawShare": 0.00024338410000209436,
+      "diskShare": 0.0010928454110154455
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T11.jsonl.gz",
       "raw": 631220,
       "disk": 631425,
-      "rawShare": 0.00022561092840608368,
-      "diskShare": 0.0011410080508917292
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-25T06.jsonl.gz",
-      "raw": 625550,
-      "disk": 625755,
-      "rawShare": 0.00022358435452683002,
-      "diskShare": 0.0011307621536774028
+      "rawShare": 0.0002410269827301555,
+      "diskShare": 0.0010822512862965965
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T14.jsonl.gz",
       "raw": 623973,
       "disk": 624181,
-      "rawShare": 0.00022302070249727394,
-      "diskShare": 0.0011279178781544133
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-25T10.jsonl.gz",
-      "raw": 621164,
-      "disk": 621364,
-      "rawShare": 0.0002220167084890158,
-      "diskShare": 0.0011228274562050734
+      "rawShare": 0.00023825976600089243,
+      "diskShare": 0.0010698351983717716
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T13.jsonl.gz",
       "raw": 613570,
       "disk": 613770,
-      "rawShare": 0.0002193024576884775,
-      "diskShare": 0.0011091048206767497
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-25T12.jsonl.gz",
-      "raw": 610382,
-      "disk": 610582,
-      "rawShare": 0.00021816300133449854,
-      "diskShare": 0.0011033439881689413
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-25T11.jsonl.gz",
-      "raw": 608141,
-      "disk": 608341,
-      "rawShare": 0.00021736202213460304,
-      "diskShare": 0.0010992944192699458
+      "rawShare": 0.0002342874525422856,
+      "diskShare": 0.0010519909284400556
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T09.jsonl.gz",
       "raw": 591027,
       "disk": 591222,
-      "rawShare": 0.00021124512877136723,
-      "diskShare": 0.001068359760643481
+      "rawShare": 0.0002256795642122487,
+      "diskShare": 0.0010133440550926024
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T11.jsonl.gz",
       "raw": 586014,
       "disk": 586204,
-      "rawShare": 0.00020945338011939217,
-      "diskShare": 0.0010592920512569747
+      "rawShare": 0.0002237653849016656,
+      "diskShare": 0.0010047432918117117
     },
     {
-      "path": "data/kalshi-tape/prints-2026-11-26T13.jsonl.gz",
-      "raw": 555658,
-      "disk": 555838,
-      "rawShare": 0.00019860352532598404,
-      "diskShare": 0.0010044195795091372
+      "path": "data/approvals.json",
+      "raw": 1729279,
+      "disk": 582207,
+      "rawShare": 0.0006603132024787247,
+      "diskShare": 0.0009978925044793643
+    },
+    {
+      "path": "data/sentiment-ab.jsonl",
+      "raw": 12172273,
+      "disk": 569717,
+      "rawShare": 0.004647898092832512,
+      "diskShare": 0.0009764848653047283
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-03T10.jsonl.gz",
+      "raw": 553710,
+      "disk": 553898,
+      "rawShare": 0.00021143032636404804,
+      "diskShare": 0.0009493713789873892
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-27T05.jsonl.gz",
       "raw": 553548,
       "disk": 553728,
-      "rawShare": 0.00019784936820336937,
-      "diskShare": 0.001000606732397633
+      "rawShare": 0.00021136846778668629,
+      "diskShare": 0.0009490800019930186
+    },
+    {
+      "path": "data/btc-convergence-coverage.jsonl",
+      "raw": 21486379,
+      "disk": 547320,
+      "rawShare": 0.008204424923428561,
+      "diskShare": 0.0009380968032875689
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T08.jsonl.gz",
       "raw": 540331,
       "disk": 540506,
-      "rawShare": 0.00019312534228412852,
-      "diskShare": 0.0009767140951899038
-    },
-    {
-      "path": "data/roadmap.json.bak-l2-asset-map-backfill done-20261126-091534",
-      "raw": 1389205,
-      "disk": 526509,
-      "rawShare": 0.0004965302585411956,
-      "diskShare": 0.0009514210046592287
+      "rawShare": 0.0002063216479287216,
+      "diskShare": 0.0009264177277602695
     },
     {
       "path": "data/kalshi-pm-btc-pair-20261127.jsonl",
-      "raw": 4870291,
-      "disk": 526297,
-      "rawShare": 0.001740741538794388,
-      "diskShare": 0.0009510379129115326
+      "raw": 4106194,
+      "disk": 526249,
+      "rawShare": 0.001567921723526929,
+      "diskShare": 0.0009019814818264998
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T15.jsonl.gz",
       "raw": 517881,
       "disk": 518059,
-      "rawShare": 0.00018510125346768325,
-      "diskShare": 0.0009361515458477544
+      "rawShare": 0.0001977492710042072,
+      "diskShare": 0.0008879439666271188
     },
     {
-      "path": "data/kalshi-pm-btc-pair-20261125.jsonl",
-      "raw": 4011359,
-      "disk": 513098,
-      "rawShare": 0.0014337416877793787,
-      "diskShare": 0.0009271868375443552
-    },
-    {
-      "path": "data/kalshi-1c-queue/coverage.jsonl",
-      "raw": 6078334,
-      "disk": 509090,
-      "rawShare": 0.0021725207960810243,
-      "diskShare": 0.0009199442350690429
+      "path": "data/kalshi-tape/prints-2026-12-02T11.jsonl.gz",
+      "raw": 510960,
+      "disk": 511133,
+      "rawShare": 0.0001951065351158079,
+      "diskShare": 0.0008760729250799988
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T11.jsonl.gz",
       "raw": 495716,
       "disk": 495889,
-      "rawShare": 0.00017717902947585656,
-      "diskShare": 0.0008960895456287741
+      "rawShare": 0.00018928571935468105,
+      "diskShare": 0.0008499449785965601
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-29T12.jsonl.gz",
       "raw": 495390,
       "disk": 495558,
-      "rawShare": 0.0001770625104133104,
-      "diskShare": 0.0008954914165321354
+      "rawShare": 0.00018916123851381726,
+      "diskShare": 0.0008493776504486974
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T19.jsonl.gz",
       "raw": 492055,
       "disk": 492215,
-      "rawShare": 0.00017587051325505451,
-      "diskShare": 0.0008894504933597379
+      "rawShare": 0.00018788779187491948,
+      "diskShare": 0.0008436478075535167
     },
     {
       "path": "data/kalshi-pm-btc-pair-20261128.jsonl",
       "raw": 4590901,
       "disk": 482633,
-      "rawShare": 0.001640881842828836,
-      "diskShare": 0.0008721354691784899
-    },
-    {
-      "path": "data/kalshi-pm-btc-pair-20261126.jsonl",
-      "raw": 4549375,
-      "disk": 482596,
-      "rawShare": 0.0016260396017512546,
-      "diskShare": 0.0008720686088262976
+      "rawShare": 0.0017530037325225018,
+      "diskShare": 0.0008272244289649369
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-30T10.jsonl.gz",
       "raw": 450109,
       "disk": 450267,
-      "rawShare": 0.00016087815559382454,
-      "diskShare": 0.0008136489243391792
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-25T09.jsonl.gz",
-      "raw": 442889,
-      "disk": 443034,
-      "rawShare": 0.00015829758003682074,
-      "diskShare": 0.0008005786290038665
+      "rawShare": 0.00017187100245506727,
+      "diskShare": 0.0007717496772014248
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T18.jsonl.gz",
       "raw": 438279,
       "disk": 438424,
-      "rawShare": 0.00015664987182106074,
-      "diskShare": 0.0007922481905280207
+      "rawShare": 0.00016735379893537884,
+      "diskShare": 0.0007514509845877168
     },
     {
       "path": "data/kalshi-tape/prints-2026-11-28T12.jsonl.gz",
       "raw": 429406,
       "disk": 429551,
-      "rawShare": 0.00015347848028126923,
-      "diskShare": 0.0007762143552577
-    },
-    {
-      "path": "data/kalshi-tape/prints-2026-11-26T11.jsonl.gz",
-      "raw": 426517,
-      "disk": 426657,
-      "rawShare": 0.00015244589263803046,
-      "diskShare": 0.0007709847914943382
+      "rawShare": 0.00016396570537407742,
+      "diskShare": 0.0007362428194638941
     },
     {
       "path": "data/kalshi-1c-queue/markets-2026-11-30.jsonl",
       "raw": 7519760,
       "disk": 401157,
-      "rawShare": 0.0026877159072762774,
-      "diskShare": 0.0007249053595780551
-    },
-    {
-      "path": "data/sentiment-ab.jsonl",
-      "raw": 11973609,
-      "disk": 395839,
-      "rawShare": 0.004279612564338011,
-      "diskShare": 0.0007152955392278279
+      "rawShare": 0.0028713682450728973,
+      "diskShare": 0.0006875760054747338
     },
     {
       "path": "data/standard-fill-stamp-20261201.jsonl",
       "raw": 2201796,
       "disk": 393445,
-      "rawShare": 0.0007869668890732256,
-      "diskShare": 0.0007109694937373344
+      "rawShare": 0.0008407405444493607,
+      "diskShare": 0.00067435777382423
     },
     {
-      "path": "data/btc-convergence-coverage.jsonl",
-      "raw": 20654491,
-      "disk": 367959,
-      "rawShare": 0.007382337204564335,
-      "diskShare": 0.0006649153603326916
+      "path": "data/standard-fill-stamp.jsonl",
+      "raw": 2800579,
+      "disk": 371784,
+      "rawShare": 0.001069381683513571,
+      "diskShare": 0.000637231202794463
     },
     {
       "path": "data/kalshi-1c-queue/events-2026-11-30.jsonl",
       "raw": 2881207,
       "disk": 364949,
-      "rawShare": 0.0010298022657712163,
-      "diskShare": 0.0006594761803300244
-    },
-    {
-      "path": "data/approvals.json",
-      "raw": 1277227,
-      "disk": 336427,
-      "rawShare": 0.0004565070328179035,
-      "diskShare": 0.0006079358839725253
+      "rawShare": 0.001100168926572357,
+      "diskShare": 0.0006255161336384473
     },
     {
       "path": "data/standard-fill-stamp-20261130.jsonl",
       "raw": 1765330,
       "disk": 315505,
-      "rawShare": 0.0006309650205049138,
-      "diskShare": 0.0005701290653626243
+      "rawShare": 0.0006740790270001354,
+      "diskShare": 0.0005407699918169342
     },
     {
-      "path": "data/kalshi-tape/prints-2026-11-26T10.jsonl.gz",
-      "raw": 311516,
-      "disk": 311621,
-      "rawShare": 0.000111342184932907,
-      "diskShare": 0.0005631105354189834
+      "path": "data/kalshi-macro-news.jsonl",
+      "raw": 8073921,
+      "disk": 313339,
+      "rawShare": 0.0030829707826615757,
+      "diskShare": 0.0005370575061121894
     },
     {
-      "path": "data/standard-fill-stamp.jsonl",
-      "raw": 2768000,
-      "disk": 277476,
-      "rawShare": 0.0009893397703305338,
-      "diskShare": 0.0005014092725648073
+      "path": "data/kalshi-1c-queue/events-2026-12-03.jsonl",
+      "raw": 2185799,
+      "disk": 282905,
+      "rawShare": 0.0008346322008564227,
+      "diskShare": 0.00048489416819058265
     },
     {
       "path": "data/kalshi-1c-queue/events-2026-12-01.jsonl",
       "raw": 2133863,
       "disk": 270002,
-      "rawShare": 0.0007626862465089682,
-      "diskShare": 0.00048790348142197204
+      "rawShare": 0.0008148007991659291,
+      "diskShare": 0.00046277865431785826
     },
     {
       "path": "data/kalshi-1c-queue/markets-2026-12-01.jsonl",
       "raw": 4957576,
       "disk": 265403,
-      "rawShare": 0.001771938981660465,
-      "diskShare": 0.0004795929203481294
+      "rawShare": 0.0018930160402639863,
+      "diskShare": 0.0004548960496289751
+    },
+    {
+      "path": "data/kalshi-1c-queue/markets-2026-12-02.jsonl",
+      "raw": 5026304,
+      "disk": 263477,
+      "rawShare": 0.0019192593507881745,
+      "diskShare": 0.0004515949196809888
     },
     {
       "path": "data/kalshi-1c-queue/markets-2026-11-29.jsonl",
       "raw": 5026304,
       "disk": 256518,
-      "rawShare": 0.0017965037734723425,
-      "diskShare": 0.00046353740063925975
+      "rawShare": 0.0019192593507881745,
+      "diskShare": 0.00043966731671731457
     },
     {
-      "path": "data/kalshi-macro-news.jsonl",
-      "raw": 7642991,
-      "disk": 216097,
-      "rawShare": 0.0027317611851800355,
-      "diskShare": 0.0003904951764240409
+      "path": "data/kalshi-1c-queue/events-2026-12-02.jsonl",
+      "raw": 1964494,
+      "disk": 247459,
+      "rawShare": 0.0007501284202203576,
+      "diskShare": 0.00042414035088200416
+    },
+    {
+      "path": "data/kalshi-1c-queue/markets-2026-12-03.jsonl",
+      "raw": 4642528,
+      "disk": 241728,
+      "rawShare": 0.001772717144704324,
+      "diskShare": 0.0004143175182070771
     },
     {
       "path": "data/kalshi-1c-queue/events-2026-11-29.jsonl",
       "raw": 1685707,
       "disk": 215066,
-      "rawShare": 0.0006025061330291088,
-      "diskShare": 0.0003886321217453865
+      "rawShare": 0.0006436755362268341,
+      "diskShare": 0.0003686193215958567
+    },
+    {
+      "path": "data/standard-fill-stamp-20261203.jsonl",
+      "raw": 1208650,
+      "disk": 214978,
+      "rawShare": 0.0004615146267177885,
+      "diskShare": 0.00036846849115171196
+    },
+    {
+      "path": "data/standard-fill-stamp-20261202.jsonl",
+      "raw": 1172153,
+      "disk": 208627,
+      "rawShare": 0.000447578500187098,
+      "diskShare": 0.00035758298943849235
     },
     {
       "path": "data/standard-fill-stamp-20261129.jsonl",
       "raw": 1179160,
       "disk": 201237,
-      "rawShare": 0.00042145588279730937,
-      "diskShare": 0.0003636426133543951
+      "rawShare": 0.0004502540745795288,
+      "diskShare": 0.0003449166600949728
     },
     {
       "path": "data/kalshi-1c-queue/events-2026-11-27.jsonl",
-      "raw": 1618453,
-      "disk": 178725,
-      "rawShare": 0.0005784681789417498,
-      "diskShare": 0.00032296260663677287
+      "raw": 1368049,
+      "disk": 178696,
+      "rawShare": 0.0005223800302541214,
+      "diskShare": 0.0003062817846237583
     },
     {
-      "path": "data/kalshi-1c-queue/events-2026-11-25.jsonl",
-      "raw": 1688470,
-      "disk": 174649,
-      "rawShare": 0.0006034936856972531,
-      "diskShare": 0.0003155971256763505
+      "path": "data/profit-research-ledger.jsonl",
+      "raw": 583139,
+      "disk": 177289,
+      "rawShare": 0.00022266758607502956,
+      "diskShare": 0.0003038702114997621
+    },
+    {
+      "path": "data/drift-decay-series.jsonl",
+      "raw": 1576802,
+      "disk": 170602,
+      "rawShare": 0.0006020909166738612,
+      "diskShare": 0.00029240881172708076
+    },
+    {
+      "path": "data/exit-recovery.jsonl",
+      "raw": 1381372,
+      "disk": 166301,
+      "rawShare": 0.0005274673254775204,
+      "diskShare": 0.00028503697376950596
     },
     {
       "path": "data/kalshi-1c-queue/events-2026-11-28.jsonl",
       "raw": 1607514,
       "disk": 165048,
-      "rawShare": 0.0005745583567785831,
-      "diskShare": 0.0002982477678007335
+      "rawShare": 0.000613818081043825,
+      "diskShare": 0.00028288935392276304
     },
     {
-      "path": "data/kalshi-1c-queue/events-2026-11-26.jsonl",
-      "raw": 1530137,
-      "disk": 154731,
-      "rawShare": 0.0005469022356048599,
-      "diskShare": 0.00027960457175836903
+      "path": "data/kalshi-shadow-oos-history.jsonl",
+      "raw": 1527095,
+      "disk": 160295,
+      "rawShare": 0.0005831106431866969,
+      "diskShare": 0.0002747427959566266
+    },
+    {
+      "path": "data/repo-growth-budget-read.json",
+      "raw": 650840,
+      "disk": 158717,
+      "rawShare": 0.00024851874376618995,
+      "diskShare": 0.00027203813185594
     },
     {
       "path": "drafts/tuning-review-20261127.md",
       "raw": 427816,
       "disk": 150660,
-      "rawShare": 0.0001529101817860288,
-      "diskShare": 0.0002722481259806753
-    },
-    {
-      "path": "drafts/tuning-review-20261126.md",
-      "raw": 425152,
-      "disk": 149869,
-      "rawShare": 0.0001519580137411731,
-      "diskShare": 0.0002708187600729977
-    },
-    {
-      "path": "drafts/tuning-review-20261125.md",
-      "raw": 424682,
-      "disk": 149831,
-      "rawShare": 0.00015179002613566179,
-      "diskShare": 0.00027075009268425973
+      "rawShare": 0.00016335857489256395,
+      "diskShare": 0.000258228576305096
     },
     {
       "path": "data/btc-convergence-samples-2026-12-01.jsonl",
       "raw": 2469447,
       "disk": 139350,
-      "rawShare": 0.0008826308265258042,
-      "diskShare": 0.00025181054264839447
+      "rawShare": 0.0009429412240138689,
+      "diskShare": 0.0002388434362678556
+    },
+    {
+      "path": "data/radar-yield.jsonl",
+      "raw": 1403461,
+      "disk": 139324,
+      "rawShare": 0.0005359018570537163,
+      "diskShare": 0.0002387988727275401
     },
     {
       "path": "data/btc-convergence-samples-2026-11-29.jsonl",
       "raw": 2290284,
       "disk": 137989,
-      "rawShare": 0.0008185943087253239,
-      "diskShare": 0.00024935116590964695
+      "rawShare": 0.0008745290740394022,
+      "diskShare": 0.00023651070633057142
+    },
+    {
+      "path": "data/btc-convergence-samples-2026-12-03.jsonl",
+      "raw": 2357949,
+      "disk": 130890,
+      "rawShare": 0.0009003664853800378,
+      "diskShare": 0.00022434314584212142
+    },
+    {
+      "path": "data/btc-convergence-samples-2026-12-02.jsonl",
+      "raw": 2392810,
+      "disk": 129508,
+      "rawShare": 0.0009136779166479886,
+      "diskShare": 0.00022197442227612086
+    },
+    {
+      "path": "data/entry-floor-read.jsonl",
+      "raw": 983030,
+      "disk": 129445,
+      "rawShare": 0.0003753631932340939,
+      "diskShare": 0.00022186644138997178
+    },
+    {
+      "path": "data/drift-decay-series-per-signal.jsonl",
+      "raw": 1303504,
+      "disk": 128408,
+      "rawShare": 0.0004977339692923048,
+      "diskShare": 0.00022008904172431145
     },
     {
       "path": "data/btc-convergence-samples-2026-11-30.jsonl",
       "raw": 2214376,
       "disk": 128140,
-      "rawShare": 0.000791463238173933,
-      "diskShare": 0.00023155366297068723
+      "rawShare": 0.0008455441302716499,
+      "diskShare": 0.0002196296944625979
     },
     {
-      "path": "data/kalshi-pm-btc-pair-20261202.jsonl",
-      "raw": 756855,
-      "disk": 123335,
-      "rawShare": 0.0002705154450410102,
-      "diskShare": 0.0002228708523684229
+      "path": "data/manifold-gaps.jsonl",
+      "raw": 745329,
+      "disk": 125886,
+      "rawShare": 0.00028459871362010724,
+      "diskShare": 0.00021576637831370842
     },
     {
-      "path": "data/drift-decay-series.jsonl",
-      "raw": 1537724,
-      "disk": 119162,
-      "rawShare": 0.0005496139844623374,
-      "diskShare": 0.00021533008886306408
+      "path": "scripts/score-trades.ts",
+      "raw": 344891,
+      "disk": 125580,
+      "rawShare": 0.00013169423830167938,
+      "diskShare": 0.00021524189972384146
     },
     {
-      "path": "data/kalshi-shadow-oos-history.jsonl",
-      "raw": 1446271,
-      "disk": 110410,
-      "rawShare": 0.0005169268132137687,
-      "diskShare": 0.00019951490501477742
+      "path": "data/kalshi-pm-btc-pair-20261204.jsonl",
+      "raw": 764658,
+      "disk": 123149,
+      "rawShare": 0.0002919793583227326,
+      "diskShare": 0.00021107520870434265
     },
     {
-      "path": "data/repo-growth-budget-read.json",
-      "raw": 446891,
-      "disk": 108119,
-      "rawShare": 0.00015972797662672784,
-      "diskShare": 0.00019537498428849487
+      "path": "data/wallet-rank-shadow.json",
+      "raw": 293500,
+      "disk": 118992,
+      "rawShare": 0.00011207094108440898,
+      "diskShare": 0.0002039501842008229
     },
     {
-      "path": "data/exit-recovery.jsonl",
-      "raw": 1375645,
-      "disk": 97359,
-      "rawShare": 0.0004916836374119752,
-      "diskShare": 0.0001759312710563691
+      "path": "data/wallet-rank-shadow-state.json",
+      "raw": 299226,
+      "disk": 113964,
+      "rawShare": 0.00011425737450399783,
+      "diskShare": 0.0001953322810967341
     },
     {
-      "path": "data/profit-research-ledger.jsonl",
-      "raw": 494666,
-      "disk": 97145,
-      "rawShare": 0.00017680373801673551,
-      "diskShare": 0.00017554456523558148
-    },
-    {
-      "path": "data/radar-yield.jsonl",
-      "raw": 1358550,
-      "disk": 96324,
-      "rawShare": 0.00048557353503704727,
-      "diskShare": 0.00017406098823153173
+      "path": "data/lip-ledger.json",
+      "raw": 1194353,
+      "disk": 112347,
+      "rawShare": 0.0004560554163440788,
+      "diskShare": 0.00019256077168557426
     },
     {
       "path": "data/btc-convergence-samples-2026-11-28.jsonl",
       "raw": 2332884,
       "disk": 91047,
-      "rawShare": 0.0008338204193525207,
-      "diskShare": 0.00016452525637967972
+      "rawShare": 0.0008907955888271223,
+      "diskShare": 0.0001560529482732648
     },
     {
       "path": "data/btc-convergence-samples-2026-11-27.jsonl",
       "raw": 2300397,
       "disk": 89428,
-      "rawShare": 0.0008222089016073154,
-      "diskShare": 0.0001615996642121322
-    },
-    {
-      "path": "data/drift-decay-series-per-signal.jsonl",
-      "raw": 1258080,
-      "disk": 89357,
-      "rawShare": 0.0004496635037057219,
-      "diskShare": 0.0001614713646173849
+      "rawShare": 0.0008783906530076701,
+      "diskShare": 0.00015327801089746532
     },
     {
       "path": "data/btc-convergence-samples-2026-11-28.jsonl.gz",
       "raw": 91096,
       "disk": 87246,
-      "rawShare": 0.0000325595721524676,
-      "diskShare": 0.00015765671046933494
-    },
-    {
-      "path": "data/btc-convergence-samples-2026-11-25.jsonl",
-      "raw": 2191219,
-      "disk": 86712,
-      "rawShare": 0.0007831864531083462,
-      "diskShare": 0.0001566917529539116
+      "rawShare": 0.00003478437631695169,
+      "diskShare": 0.00014953810147560337
     },
     {
       "path": "data/btc-convergence-samples-2026-11-27.jsonl.gz",
       "raw": 89477,
       "disk": 85763,
-      "rawShare": 0.00003198090846454667,
-      "diskShare": 0.00015497687527200757
+      "rawShare": 0.0000341661723864043,
+      "diskShare": 0.00014699626569530033
     },
     {
       "path": "data/btc-convergence-samples-2026-11-29.jsonl.gz",
       "raw": 88556,
       "disk": 85090,
-      "rawShare": 0.000031651724241831924,
-      "diskShare": 0.00015376073967672684
+      "rawShare": 0.00003381449491881064,
+      "diskShare": 0.00014584275559405692
     },
     {
-      "path": "data/btc-convergence-samples-2026-11-25.jsonl.gz",
-      "raw": 86761,
-      "disk": 83640,
-      "rawShare": 0.00003101015455695356,
-      "diskShare": 0.00015114053668540878
-    },
-    {
-      "path": "data/entry-floor-read.jsonl",
-      "raw": 931261,
-      "disk": 81919,
-      "rawShare": 0.00033285171382145355,
-      "diskShare": 0.00014803062679019608
-    },
-    {
-      "path": "data/wallet-rank-shadow.json",
-      "raw": 290448,
-      "disk": 80623,
-      "rawShare": 0.0001038120511607525,
-      "diskShare": 0.00014568870742692148
-    },
-    {
-      "path": "data/btc-convergence-samples-2026-11-26.jsonl",
-      "raw": 2125901,
-      "disk": 79357,
-      "rawShare": 0.000759840464987519,
-      "diskShare": 0.00014340099916001895
+      "path": "data/btc-convergence-samples-2026-12-01.jsonl.gz",
+      "raw": 88870,
+      "disk": 84831,
+      "rawShare": 0.0000339343936428328,
+      "diskShare": 0.0001453988341732218
     },
     {
       "path": "data/btc-convergence-samples-2026-11-30.jsonl.gz",
       "raw": 80950,
       "disk": 78317,
-      "rawShare": 0.000028933184396046503,
-      "diskShare": 0.00014152168115245288
+      "rawShare": 0.000030910196527369364,
+      "diskShare": 0.00013423395334187044
     },
     {
-      "path": "data/btc-convergence-samples-2026-11-24.jsonl.gz",
-      "raw": 81007,
-      "disk": 77707,
-      "rawShare": 0.000028953557360970218,
-      "diskShare": 0.00014041938885955355
-    },
-    {
-      "path": "data/wallet-rank-shadow-state.json",
-      "raw": 295378,
-      "disk": 75646,
-      "rawShare": 0.00010557413391643514,
-      "diskShare": 0.00013669508653879045
+      "path": "data/btc-convergence-samples-2026-12-02.jsonl.gz",
+      "raw": 80699,
+      "disk": 76620,
+      "rawShare": 0.00003081435391676566,
+      "diskShare": 0.0001313253253451245
     },
     {
       "path": "data/btc-convergence-samples-2026-11-26.jsonl.gz",
       "raw": 79406,
       "disk": 75576,
-      "rawShare": 0.000028381327240919934,
-      "diskShare": 0.0001365685939805889
-    },
-    {
-      "path": "data/manifold-gaps.jsonl",
-      "raw": 612322,
-      "disk": 73210,
-      "rawShare": 0.00021885639698277932,
-      "diskShare": 0.0001322931455133761
-    },
-    {
-      "path": "data/lip-ledger.json",
-      "raw": 1165767,
-      "disk": 71667,
-      "rawShare": 0.00041666895088111113,
-      "diskShare": 0.00012950488812330454
+      "rawShare": 0.000030320630827082046,
+      "diskShare": 0.00012953592780322537
     },
     {
       "path": "data/cache/kalshi-changelog-20261129.md",
       "raw": 179497,
       "disk": 65379,
-      "rawShare": 0.00006415589622652451,
-      "diskShare": 0.00011814224232371282
+      "rawShare": 0.00006853968555989152,
+      "diskShare": 0.00011205845008795214
     },
     {
-      "path": "scripts/score-trades.ts",
-      "raw": 170385,
-      "disk": 62118,
-      "rawShare": 0.00006089908120222833,
-      "diskShare": 0.00011224949614806579
+      "path": "drafts/tuning-review-20261203.md",
+      "raw": 150139,
+      "disk": 63945,
+      "rawShare": 0.00005732953670688954,
+      "diskShare": 0.0001096005994413206
+    },
+    {
+      "path": "drafts/tuning-review-20261202.md",
+      "raw": 144498,
+      "disk": 61255,
+      "rawShare": 0.000055175559948262114,
+      "diskShare": 0.00010498998700098669
     },
     {
       "path": "scripts/profit-band-report.py",
-      "raw": 258464,
-      "disk": 60583,
-      "rawShare": 0.00009238031589548812,
-      "diskShare": 0.00010947569505036011
+      "raw": 188844,
+      "disk": 60551,
+      "rawShare": 0.00007210877273643656,
+      "diskShare": 0.00010378334344782867
     },
     {
       "path": "drafts/tuning-review-20261201.md",
       "raw": 140099,
       "disk": 59592,
-      "rawShare": 0.00005007424583942828,
-      "diskShare": 0.00010768492183353515
+      "rawShare": 0.000053495832282741446,
+      "diskShare": 0.00010213963440311483
+    },
+    {
+      "path": "data/ml1-fit-candidate.json",
+      "raw": 416855,
+      "disk": 58085,
+      "rawShare": 0.00015917319300082217,
+      "diskShare": 0.00009955666304713593
+    },
+    {
+      "path": "data/research-asset-queue.json",
+      "raw": 192540,
+      "disk": 57529,
+      "rawShare": 0.00007352006472365283,
+      "diskShare": 0.00009860368887731227
     },
     {
       "path": "drafts/tuning-review-20261130.md",
       "raw": 132369,
       "disk": 56358,
-      "rawShare": 0.00004731138585942285,
-      "diskShare": 0.000101840965644623
+      "rawShare": 0.00005054418535060352,
+      "diskShare": 0.00009659661558079517
     },
     {
       "path": "drafts/tuning-review-20261129.md",
       "raw": 129966,
       "disk": 55907,
-      "rawShare": 0.00004645250454869154,
-      "diskShare": 0.0001010259921624958
+      "rawShare": 0.00004962661645307086,
+      "diskShare": 0.00009582360955455331
     },
     {
-      "path": "data/kalshi-tape/prints-2026-11-26T08.jsonl.gz",
-      "raw": 52063,
-      "disk": 52092,
-      "rawShare": 0.000018608380224970587,
-      "diskShare": 0.00009413214774051069
+      "path": "data/profit-path.json",
+      "raw": 256041,
+      "disk": 53472,
+      "rawShare": 0.00009776748152024928,
+      "diskShare": 0.00009165006260577521
+    },
+    {
+      "path": "data/phase-streak-log.jsonl",
+      "raw": 1037162,
+      "disk": 53141,
+      "rawShare": 0.00039603312230660235,
+      "diskShare": 0.00009108273445791256
+    },
+    {
+      "path": "scripts/research-collect.py",
+      "raw": 146178,
+      "disk": 52677,
+      "rawShare": 0.00005581705630608769,
+      "diskShare": 0.00009028744666151295
     },
     {
       "path": "data/kalshi-1c-queue/markets-2026-11-28.jsonl",
       "raw": 4916928,
       "disk": 50614,
-      "rawShare": 0.001757410555726796,
-      "diskShare": 0.000091461347725912
+      "rawShare": 0.0018774948831491683,
+      "diskShare": 0.0000867515011357104
+    },
+    {
+      "path": "data/kalshi-1c-queue/events-2026-12-04.jsonl",
+      "raw": 390792,
+      "disk": 49570,
+      "rawShare": 0.00014922121706391263,
+      "diskShare": 0.00008496210359381128
+    },
+    {
+      "path": "src/lib/rules.ts",
+      "raw": 114401,
+      "disk": 49427,
+      "rawShare": 0.00004368322906643091,
+      "diskShare": 0.00008471700412207606
     },
     {
       "path": "drafts/tuning-review-20261128.md",
       "raw": 132106,
       "disk": 48887,
-      "rawShare": 0.000047217384284423956,
-      "diskShare": 0.0000883405956114249
-    },
-    {
-      "path": "scripts/profit-velocity.py",
-      "raw": 159185,
-      "disk": 45233,
-      "rawShare": 0.000056895972304937155,
-      "diskShare": 0.00008173768407330338
-    },
-    {
-      "path": "data/ml1-fit-candidate.json",
-      "raw": 416946,
-      "disk": 44938,
-      "rawShare": 0.0001490250216330328,
-      "diskShare": 0.00008120460829231108
-    },
-    {
-      "path": "data/kalshi-1c-queue/events-2026-12-02.jsonl",
-      "raw": 358959,
-      "disk": 44281,
-      "rawShare": 0.00012829928273774499,
-      "diskShare": 0.00008001738528176215
-    },
-    {
-      "path": "data/kalshi-1c-queue/markets-2026-12-02.jsonl",
-      "raw": 821792,
-      "disk": 43967,
-      "rawShare": 0.0002937252559752421,
-      "diskShare": 0.00007944997580640086
-    },
-    {
-      "path": "data/kalshi-1c-queue/markets-2026-11-25.jsonl",
-      "raw": 4232592,
-      "disk": 42377,
-      "rawShare": 0.001512814883375309,
-      "diskShare": 0.00007657678769867967
-    },
-    {
-      "path": "data/kalshi-1c-queue/markets-2026-11-27.jsonl",
-      "raw": 4142864,
-      "disk": 41051,
-      "rawShare": 0.0014807442623810106,
-      "diskShare": 0.00007418065723903294
+      "rawShare": 0.000050443760623158206,
+      "diskShare": 0.00008379145366936962
     },
     {
       "path": "data/cache/research-recon/factsheet-latest.md",
-      "raw": 129513,
-      "disk": 39981,
-      "rawShare": 0.0000462905930906136,
-      "diskShare": 0.0000722471281350948
+      "raw": 129796,
+      "disk": 47409,
+      "rawShare": 0.000049561703131148034,
+      "diskShare": 0.00008125818780066571
     },
     {
-      "path": "data/profit-path.json",
-      "raw": 247675,
-      "disk": 39741,
-      "rawShare": 0.00008852410679791004,
-      "diskShare": 0.000071813439364118
+      "path": "data/kalshi-1c-queue/markets-2026-11-27.jsonl",
+      "raw": 3476592,
+      "disk": 41005,
+      "rawShare": 0.0013275125628842508,
+      "diskShare": 0.0000702818450244953
+    },
+    {
+      "path": "data/recommendation-inbox.jsonl",
+      "raw": 94339,
+      "disk": 40807,
+      "rawShare": 0.00003602269339339714,
+      "diskShare": 0.0000699424765251696
     },
     {
       "path": "data/band-exit-exemption-probe-be-020-040-20261201.json",
       "raw": 330566,
       "disk": 39325,
-      "rawShare": 0.0001181510442626746,
-      "diskShare": 0.00007106171216109159
+      "rawShare": 0.00012622433632200595,
+      "diskShare": 0.00006740235472718638
+    },
+    {
+      "path": "data/kalshi-shadow-summary.json",
+      "raw": 150253,
+      "disk": 38643,
+      "rawShare": 0.00005737306681688485,
+      "diskShare": 0.00006623341878506454
     },
     {
       "path": "drafts/profit-clip-queue-decision-20261129.md",
       "raw": 82013,
       "disk": 38521,
-      "rawShare": 0.00002931312232085191,
-      "diskShare": 0.00006960885477831936
+      "rawShare": 0.000031316095710922094,
+      "diskShare": 0.00006602431294204568
     },
     {
-      "path": "data/phase-streak-log.jsonl",
-      "raw": 1012528,
-      "disk": 37174,
-      "rawShare": 0.00036189820049611085,
-      "diskShare": 0.00006717477655121217
+      "path": "data/cache/research-recon/factsheet-status.jsonl",
+      "raw": 565256,
+      "disk": 38343,
+      "rawShare": 0.00021583908645181837,
+      "diskShare": 0.00006571922408911652
     },
     {
-      "path": "data/kalshi-1c-queue/markets-2026-11-26.jsonl",
-      "raw": 4417848,
-      "disk": 34735,
-      "rawShare": 0.0015790291639000032,
-      "diskShare": 0.00006276741441616061
+      "path": "data/kalshi-1c-queue/markets-2026-12-04.jsonl",
+      "raw": 726752,
+      "disk": 36237,
+      "rawShare": 0.00027750521490622286,
+      "diskShare": 0.00006210957732356142
     },
     {
-      "path": "data/research-asset-queue.json",
-      "raw": 183412,
-      "disk": 33516,
-      "rawShare": 0.00006555519723839014,
-      "diskShare": 0.000060564636866907706
+      "path": "data/kalshi-venue-shadow-summary.json",
+      "raw": 277580,
+      "disk": 32175,
+      "rawShare": 0.00010599199940787137,
+      "diskShare": 0.000055147381140425216
     },
     {
-      "path": "src/lib/rules.ts",
-      "raw": 75014,
-      "disk": 32387,
-      "rawShare": 0.00002681153668048218,
-      "diskShare": 0.00005852449260677109
+      "path": "drafts/profitability-2mo-research-20261203.md",
+      "raw": 62286,
+      "disk": 31079,
+      "rawShare": 0.000023783477466383297,
+      "diskShare": 0.000053268856517895114
+    },
+    {
+      "path": "data/standard-fill-stamp-20261204.jsonl",
+      "raw": 173730,
+      "disk": 30966,
+      "rawShare": 0.00006633759657442717,
+      "diskShare": 0.00005307517651575469
     },
     {
       "path": "data/band-exit-exemption-probe-be-020-040-since0913-20261201.json",
       "raw": 261384,
       "disk": 30107,
-      "rawShare": 0.00009342398357228189,
-      "diskShare": 0.00005440444928249165
+      "rawShare": 0.00009980766904397669,
+      "diskShare": 0.00005160286570302353
     },
     {
-      "path": "data/standard-fill-stamp-20261202.jsonl",
-      "raw": 164432,
-      "disk": 29275,
-      "rawShare": 0.00005877135733923062,
-      "diskShare": 0.000052900994876438805
-    },
-    {
-      "path": "data/kalshi-shadow-summary.json",
-      "raw": 148552,
-      "disk": 29032,
-      "rawShare": 0.00005309552079557134,
-      "diskShare": 0.00005246188499582482
+      "path": "scripts/approvals-intake.py",
+      "raw": 73712,
+      "disk": 29058,
+      "rawShare": 0.000028146416385737496,
+      "diskShare": 0.000049804898249525284
     },
     {
       "path": "data/roadmap.json.bak-backlog-worker-20261127-20-20261127-200238",
       "raw": 1417352,
       "disk": 28543,
-      "rawShare": 0.0005065905715887004,
-      "diskShare": 0.00005157824412495962
+      "rawShare": 0.0005412060391409515,
+      "diskShare": 0.000048922197354814515
+    },
+    {
+      "path": "data/calibration-analysis.json",
+      "raw": 137572,
+      "disk": 28088,
+      "rawShare": 0.000052530914844512144,
+      "diskShare": 0.00004814233539929335
     },
     {
       "path": "drafts/profit-mainpath-short-tenor-block-20261129.md",
       "raw": 56456,
       "disk": 27717,
-      "rawShare": 0.0000201785282058456,
-      "diskShare": 0.00005008563193818119
+      "rawShare": 0.00002155733236750049,
+      "diskShare": 0.00004750644795863763
     },
     {
       "path": "scripts/label-basis-stdout-census.py",
-      "raw": 91785,
-      "disk": 26293,
-      "rawShare": 0.00003280583483373846,
-      "diskShare": 0.00004751241189705228
+      "raw": 71361,
+      "disk": 25646,
+      "rawShare": 0.00002724870332785182,
+      "diskShare": 0.00004395679057427646
     },
     {
-      "path": "scripts/research-collect.py",
-      "raw": 72830,
-      "disk": 26207,
-      "rawShare": 0.0000260309304455104,
-      "diskShare": 0.00004735700675411893
-    },
-    {
-      "path": "data/cache/research-recon/factsheet-status.jsonl",
-      "raw": 514688,
-      "disk": 25855,
-      "rawShare": 0.000183960010011518,
-      "diskShare": 0.000046720929890019654
+      "path": "data/close-reasons.jsonl",
+      "raw": 133413,
+      "disk": 25122,
+      "rawShare": 0.0000509428295158237,
+      "diskShare": 0.000043058663838687254
     },
     {
       "path": "scripts/profit-tenor.py",
-      "raw": 300645,
-      "disk": 24809,
-      "rawShare": 0.00010745666735947376,
-      "diskShare": 0.000044830769663179174
-    },
-    {
-      "path": "data/calibration-analysis.json",
-      "raw": 137601,
-      "disk": 24491,
-      "rawShare": 0.00004918140958715744,
-      "diskShare": 0.00004425613204163494
+      "raw": 160572,
+      "disk": 24714,
+      "rawShare": 0.0000613133054576004,
+      "diskShare": 0.000042359359052197945
     },
     {
       "path": "scripts/profit-fill-basis.py",
       "raw": 70788,
       "disk": 24068,
-      "rawShare": 0.000025301077912629277,
-      "diskShare": 0.00004349175558278836
+      "rawShare": 0.000027029907248664885,
+      "diskShare": 0.00004125212647358987
     },
     {
-      "path": "data/kalshi-venue-shadow-summary.json",
-      "raw": 277841,
-      "disk": 22188,
-      "rawShare": 0.00009930605170823912,
-      "diskShare": 0.00004009452687680356
+      "path": "data/ttr-floor-shadow.json",
+      "raw": 71356,
+      "disk": 23561,
+      "rawShare": 0.00002724679411250115,
+      "diskShare": 0.000040383137437437715
     },
     {
-      "path": "src/lib/report.ts",
-      "raw": 62542,
-      "disk": 22030,
-      "rawShare": 0.000022353788986998647,
-      "diskShare": 0.00003980901510257718
+      "path": "data/astro-shadow.jsonl",
+      "raw": 366990,
+      "disk": 23310,
+      "rawShare": 0.00014013258830857667,
+      "diskShare": 0.000039952927875161206
     },
     {
-      "path": "scripts/kalshi-contract-equivalence.py",
-      "raw": 60296,
-      "disk": 18717,
-      "rawShare": 0.000021551022684916863,
-      "diskShare": 0.000033822303026551845
+      "path": "data/wallet-rank-shadow-history.jsonl",
+      "raw": 93158,
+      "disk": 23225,
+      "rawShare": 0.00003557173672756856,
+      "diskShare": 0.00003980723937797593
     },
     {
-      "path": "scripts/approvals-intake.py",
-      "raw": 46318,
-      "disk": 18428,
-      "rawShare": 0.00001655499981292257,
-      "diskShare": 0.00003330006946483397
+      "path": "data/approval-apply-map.json",
+      "raw": 58584,
+      "disk": 21097,
+      "rawShare": 0.000022369894420746223,
+      "diskShare": 0.00003615988500138464
+    },
+    {
+      "path": "data/ml/dashboard.json",
+      "raw": 65696,
+      "disk": 20910,
+      "rawShare": 0.000025085562335541167,
+      "diskShare": 0.00003583937030757704
+    },
+    {
+      "path": "data/ml1-gate-read.json",
+      "raw": 138853,
+      "disk": 20234,
+      "rawShare": 0.00005302005581735414,
+      "diskShare": 0.00003468071825937417
+    },
+    {
+      "path": "data/radar-yield-seed.jsonl",
+      "raw": 346272,
+      "disk": 18833,
+      "rawShare": 0.00013222156358153481,
+      "diskShare": 0.00003227942902929691
     },
     {
       "path": "scripts/profit-path-research.py",
       "raw": 72744,
       "disk": 18025,
-      "rawShare": 0.0000260001922879062,
-      "diskShare": 0.00003257183373690212
+      "rawShare": 0.00002777679229384752,
+      "diskShare": 0.00003089453131487691
     },
     {
-      "path": "data/ml1-gate-read.json",
-      "raw": 138884,
-      "disk": 17022,
-      "rawShare": 0.000049639980008159635,
-      "diskShare": 0.000030759376081528314
-    },
-    {
-      "path": "scripts/profit-wallet-breadth.py",
-      "raw": 51912,
-      "disk": 16940,
-      "rawShare": 0.00001855440973894461,
-      "diskShare": 0.000030611199084777915
+      "path": "scripts/lip-ledger.py",
+      "raw": 44966,
+      "disk": 16796,
+      "rawShare": 0.0000171699554916577,
+      "diskShare": 0.00002878804704380985
     },
     {
       "path": "drafts/profit-tenor-clip-20261129.md",
       "raw": 35267,
       "disk": 16743,
-      "rawShare": 0.000012605146560782853,
-      "diskShare": 0.000030255212885267805
+      "rawShare": 0.000013466459554425389,
+      "diskShare": 0.000028697205980859034
     },
     {
-      "path": ".gitignore",
-      "raw": 54260,
-      "disk": 15973,
-      "rawShare": 0.000019393632925626723,
-      "diskShare": 0.000028863794745050624
+      "path": "data/approval-apply-state.json",
+      "raw": 46977,
+      "disk": 16253,
+      "rawShare": 0.00001793784190569772,
+      "diskShare": 0.000027857354644143934
     },
     {
       "path": "data/cache/pm-changelog-20261129.md",
       "raw": 40900,
       "disk": 15965,
-      "rawShare": 0.000014618495883857963,
-      "diskShare": 0.000028849338452684733
+      "rawShare": 0.000015617381568491748,
+      "diskShare": 0.000027363727736033834
     },
     {
-      "path": "scripts/profit-cheap-ask.py",
-      "raw": 49376,
-      "disk": 15837,
-      "rawShare": 0.000017647991510057965,
-      "diskShare": 0.00002861803777483045
+      "path": ".gitignore",
+      "raw": 44676,
+      "disk": 15955,
+      "rawShare": 0.00001705922100131876,
+      "diskShare": 0.000027346587912835567
+    },
+    {
+      "path": "scripts/profit-cheap-cap-read.py",
+      "raw": 38952,
+      "disk": 15507,
+      "rawShare": 0.000014873551267870184,
+      "diskShare": 0.00002657872383355319
     },
     {
       "path": "drafts/repo-growth-budget-decision-20261129.md",
       "raw": 32458,
       "disk": 15419,
-      "rawShare": 0.000011601152552524737,
-      "diskShare": 0.00002786269649871255
+      "rawShare": 0.000012393862370418217,
+      "diskShare": 0.000026427893389408435
+    },
+    {
+      "path": "scripts/approval-apply-audit.py",
+      "raw": 45347,
+      "disk": 15103,
+      "rawShare": 0.000017315437701378857,
+      "diskShare": 0.000025886274976343188
     },
     {
       "path": "src/app/page.tsx",
-      "raw": 107970,
-      "disk": 15352,
-      "rawShare": 0.00003859068461076147,
-      "diskShare": 0.0000277416250501482
-    },
-    {
-      "path": "data/astro-shadow.jsonl",
-      "raw": 362441,
-      "disk": 15235,
-      "rawShare": 0.00012954382070027784,
-      "diskShare": 0.000027530201774297017
-    },
-    {
-      "path": "scripts/profit-postfix-integrity.py",
-      "raw": 47786,
-      "disk": 15094,
-      "rawShare": 0.00001707969301481752,
-      "diskShare": 0.00002727540962134816
-    },
-    {
-      "path": "data/ml/dashboard.json",
-      "raw": 65700,
-      "disk": 15028,
-      "rawShare": 0.000023482522727859855,
-      "diskShare": 0.000027156145209329545
-    },
-    {
-      "path": "data/ttr-floor-shadow.json",
-      "raw": 61881,
-      "disk": 14944,
-      "rawShare": 0.000022117534077971015,
-      "diskShare": 0.00002700435413948767
-    },
-    {
-      "path": "data/wallet-rank-shadow-history.jsonl",
-      "raw": 85221,
-      "disk": 14731,
-      "rawShare": 0.000030459727083576022,
-      "diskShare": 0.000026619455355245776
+      "raw": 55971,
+      "disk": 14775,
+      "rawShare": 0.000021372138478485367,
+      "diskShare": 0.00002532408877544002
     },
     {
       "path": "scripts/asset-queue.py",
       "raw": 40164,
       "disk": 14630,
-      "rawShare": 0.00001435543444203597,
-      "diskShare": 0.00002643694466412638
+      "rawShare": 0.00001533634506887292,
+      "diskShare": 0.00002507556133906514
+    },
+    {
+      "path": "scripts/pm-edge-scan.py",
+      "raw": 37924,
+      "disk": 14612,
+      "rawShare": 0.000014481016591772152,
+      "diskShare": 0.00002504470965730826
     },
     {
       "path": "scripts/profit-mainpath-block-read.py",
       "raw": 36896,
       "disk": 14453,
-      "rawShare": 0.000013187384453076366,
-      "diskShare": 0.000026117099195531
+      "rawShare": 0.00001408848191567412,
+      "diskShare": 0.000024772186468455808
     },
     {
       "path": "drafts/research-weekly-20261130.md",
       "raw": 28242,
       "disk": 13968,
-      "rawShare": 0.000010094267989044415,
-      "diskShare": 0.000025240686470848755
+      "rawShare": 0.000010784011986732125,
+      "diskShare": 0.000023940905043339844
     },
     {
-      "path": "scripts/profit-lambda-owned-population.py",
-      "raw": 41395,
-      "disk": 13834,
-      "rawShare": 0.000014795419000300742,
-      "diskShare": 0.00002499854357372005
+      "path": "scripts/refusal-counterfactual.py",
+      "raw": 29399,
+      "disk": 13033,
+      "rawShare": 0.000011225804418877479,
+      "diskShare": 0.000022338331574301844
+    },
+    {
+      "path": "scripts/ttr-floor-shadow.py",
+      "raw": 32650,
+      "disk": 12951,
+      "rawShare": 0.000012467176239883999,
+      "diskShare": 0.000022197785024076053
     },
     {
       "path": "data/roadmap.json.bak-backlog-worker-item59-20261127-20-20261127-200314",
       "raw": 1419280,
       "disk": 12760,
-      "rawShare": 0.0005072796781917341,
-      "diskShare": 0.000023057786323598946
+      "rawShare": 0.0005419422325801703,
+      "diskShare": 0.000021870414400989146
     },
     {
       "path": "drafts/git-backup-data-rotation.md",
       "raw": 24622,
       "disk": 12526,
-      "rawShare": 0.000008800406006169945,
-      "diskShare": 0.000022634939771896584
+      "rawShare": 0.000009401740072846058,
+      "diskShare": 0.00002146934253814969
     },
     {
       "path": "scripts/profit-clip-queue-read.py",
       "raw": 31613,
       "disk": 12295,
-      "rawShare": 0.000011299132283041608,
-      "diskShare": 0.00002221751432983143
+      "rawShare": 0.000012071204976154758,
+      "diskShare": 0.000021073412622269716
     },
     {
-      "path": "data/radar-yield-seed.jsonl",
-      "raw": 332780,
-      "disk": 12100,
-      "rawShare": 0.00011894237311076411,
-      "diskShare": 0.000021865142203412794
-    },
-    {
-      "path": "scripts/congress-polarity-dryrun.py",
-      "raw": 37894,
-      "disk": 12094,
-      "rawShare": 0.00001354409004945999,
-      "diskShare": 0.000021854299984138375
-    },
-    {
-      "path": "data/close-reasons.jsonl",
-      "raw": 102730,
-      "disk": 11935,
-      "rawShare": 0.00003671780151952881,
-      "diskShare": 0.00002156698117336626
-    },
-    {
-      "path": "scripts/profit-clarification-read.py",
-      "raw": 29769,
-      "disk": 11591,
-      "rawShare": 0.000010640048996737595,
-      "diskShare": 0.000020945360601632867
+      "path": "data/phase-streak-history.json",
+      "raw": 113210,
+      "disk": 11638,
+      "rawShare": 0.00004322845396990099,
+      "diskShare": 0.00001994732623814355
     },
     {
       "path": "data/data-feed-scout.json",
       "raw": 77003,
       "disk": 11499,
-      "rawShare": 0.00002752244593018862,
-      "diskShare": 0.000020779113239425102
+      "rawShare": 0.00002940306192954939,
+      "diskShare": 0.000019709082695687633
     },
     {
       "path": "drafts/profit-recs-20261130.md",
       "raw": 23090,
       "disk": 11304,
-      "rawShare": 0.000008252837896290472,
-      "diskShare": 0.000020426741113006465
+      "rawShare": 0.000008816756489400353,
+      "diskShare": 0.00001937485614332142
     },
     {
       "path": "scripts/repo-growth-budget.ts",
       "raw": 27420,
       "disk": 11227,
-      "rawShare": 0.000009800468389618223,
-      "diskShare": 0.000020287599298984747
+      "rawShare": 0.000010470136983081753,
+      "diskShare": 0.00001924287950469476
+    },
+    {
+      "path": "data/ml/observe-report.json",
+      "raw": 40406,
+      "disk": 10998,
+      "rawShare": 0.000015428751091845415,
+      "diskShare": 0.000018850377553454437
     },
     {
       "path": "data/cache/arxiv-20261129.xml",
       "raw": 29920,
       "disk": 10893,
-      "rawShare": 0.000010694019482763575,
-      "diskShare": 0.000019684049092708726
+      "rawShare": 0.000011424744658417434,
+      "diskShare": 0.00001867040940987263
     },
     {
-      "path": "scripts/kalshi-team-aliases.py",
-      "raw": 32102,
-      "disk": 10740,
-      "rawShare": 0.000011473910876860837,
-      "diskShare": 0.000019407572501211025
+      "path": "data/ml1-bar-restatement.json",
+      "raw": 64453,
+      "disk": 10623,
+      "rawShare": 0.000024610931399364268,
+      "diskShare": 0.000018207634183519413
     },
     {
-      "path": "scripts/wallet-lag-persistence-read.ts",
-      "raw": 33559,
-      "disk": 10459,
-      "rawShare": 0.00001199467245394595,
-      "diskShare": 0.000018899795231859045
+      "path": "data/ml-ledger.jsonl",
+      "raw": 295544,
+      "disk": 10327,
+      "rawShare": 0.00011285142831976344,
+      "diskShare": 0.000017700295416850697
+    },
+    {
+      "path": "data/edge-research-corpus.jsonl",
+      "raw": 31769,
+      "disk": 10249,
+      "rawShare": 0.000012130772495095704,
+      "diskShare": 0.000017566604795904212
     },
     {
       "path": "drafts/db-retention-20261129.md",
       "raw": 20605,
       "disk": 9828,
-      "rawShare": 0.0000073646481097039925,
-      "diskShare": 0.00001775955517149925
-    },
-    {
-      "path": "scripts/profit-throttle-read.py",
-      "raw": 30854,
-      "disk": 9775,
-      "rawShare": 0.000011027850171162678,
-      "diskShare": 0.000017663782234575213
-    },
-    {
-      "path": "scripts/profit-cheap-cap-read.py",
-      "raw": 24488,
-      "disk": 9760,
-      "rawShare": 0.000008752511667577353,
-      "diskShare": 0.000017636676686389162
+      "rawShare": 0.000007867876460116685,
+      "diskShare": 0.000016845018239257156
     },
     {
       "path": "scripts/wallet-concentration-test.py",
       "raw": 28153,
       "disk": 9649,
-      "rawShare": 0.00001006245757012844,
-      "diskShare": 0.000017436095629812402
+      "rawShare": 0.000010750027953490175,
+      "diskShare": 0.00001653821540400817
     },
     {
       "path": "scripts/apply-mainpath-short-ttr-block.ts",
       "raw": 20515,
       "disk": 9536,
-      "rawShare": 0.00000733248027035076,
-      "diskShare": 0.000017231900500144167
+      "rawShare": 0.0000078335105838046,
+      "diskShare": 0.00001634453540186775
     },
     {
       "path": "src/app/analytics/page.tsx",
       "raw": 54310,
       "disk": 9510,
-      "rawShare": 0.000019411503947489632,
-      "diskShare": 0.000017184917549955015
+      "rawShare": 0.000020737897138992342,
+      "diskShare": 0.000016299971861552255
     },
     {
       "path": "src/lib/git-store-composition.ts",
       "raw": 23987,
       "disk": 9242,
-      "rawShare": 0.000008573444028511024,
-      "diskShare": 0.000016700631755697607
+      "rawShare": 0.000009159269723310796,
+      "diskShare": 0.000015840624599838692
     },
     {
-      "path": "data/ml/observe-report.json",
-      "raw": 40064,
-      "disk": 9188,
-      "rawShare": 0.000014319692398310156,
-      "diskShare": 0.00001660305178222783
-    },
-    {
-      "path": "scripts/deflated-sharpe-read.py",
-      "raw": 25334,
-      "disk": 9118,
-      "rawShare": 0.000009054889357497742,
-      "diskShare": 0.00001647655922402627
+      "path": "scripts/profit-capital-day.py",
+      "raw": 26739,
+      "disk": 9011,
+      "rawShare": 0.000010210101852320313,
+      "diskShare": 0.000015444694683958713
     },
     {
       "path": "scripts/resolution-clock-read.py",
       "raw": 21239,
       "disk": 8708,
-      "rawShare": 0.000007591252666925654,
-      "diskShare": 0.000015735674240274266
+      "rawShare": 0.000008109964966581814,
+      "diskShare": 0.000014925358041051214
     },
     {
       "path": "scripts/paid-up-book-gap.py",
       "raw": 24060,
       "disk": 8663,
-      "rawShare": 0.00000859953572043087,
-      "diskShare": 0.00001565435759571612
+      "rawShare": 0.000009187144267430596,
+      "diskShare": 0.00001484822883665901
     },
     {
       "path": "scripts/db-retention-read.py",
       "raw": 23409,
       "disk": 8616,
-      "rawShare": 0.000008366855015775819,
-      "diskShare": 0.000015569426878066498
-    },
-    {
-      "path": "data/fill-price-truth.json",
-      "raw": 35108,
-      "disk": 8609,
-      "rawShare": 0.00001254831671125881,
-      "diskShare": 0.000015556777622246344
+      "rawShare": 0.000008938564428773186,
+      "diskShare": 0.000014767671667627154
     },
     {
       "path": "src/app/approvals/decide/route.ts",
       "raw": 22617,
       "disk": 8608,
-      "rawShare": 0.000008083778029467372,
-      "diskShare": 0.000015554970585700607
+      "rawShare": 0.000008636144717226841,
+      "diskShare": 0.00001475395980906854
     },
     {
       "path": "scripts/ttr-floor-residual-read.py",
       "raw": 22061,
       "disk": 8593,
-      "rawShare": 0.000007885052266351845,
-      "diskShare": 0.00001552786503751456
+      "rawShare": 0.000008423839970232186,
+      "diskShare": 0.00001472825007427114
     },
     {
       "path": "scripts/wallet-depth-floor-test.py",
       "raw": 24973,
       "disk": 8442,
-      "rawShare": 0.000008925860579647552,
-      "diskShare": 0.000015255002519108332
+      "rawShare": 0.000009535766990463187,
+      "diskShare": 0.000014469438743977301
     },
     {
-      "path": "data/kalshi-contract-equivalence.json",
-      "raw": 77726,
-      "disk": 8413,
-      "rawShare": 0.000027780860906326257,
-      "diskShare": 0.000015202598459281971
-    },
-    {
-      "path": "scripts/profit-clip-effect.py",
-      "raw": 24839,
-      "disk": 8399,
-      "rawShare": 0.00000887796624105496,
-      "diskShare": 0.000015177299947641657
+      "path": "scripts/profit-cheap-clock-tenor.py",
+      "raw": 23588,
+      "disk": 8409,
+      "rawShare": 0.000009006914338327221,
+      "diskShare": 0.00001441287732742302
     },
     {
       "path": "scripts/permarket-leg-cap-read.py",
       "raw": 19760,
       "disk": 8290,
-      "rawShare": 0.000007062627840220864,
-      "diskShare": 0.00001498033296415637
-    },
-    {
-      "path": "data/phase-streak-history.json",
-      "raw": 110512,
-      "disk": 8228,
-      "rawShare": 0.000039499247362271666,
-      "diskShare": 0.000014868296698320701
-    },
-    {
-      "path": "scripts/profit-price-side.py",
-      "raw": 23010,
-      "disk": 8046,
-      "rawShare": 0.000008224244261309822,
-      "diskShare": 0.000014539416046996641
+      "rawShare": 0.000007545219065853225,
+      "diskShare": 0.000014208913431363639
     },
     {
       "path": "data/cache/gh-20261129.json",
       "raw": 80587,
       "disk": 7995,
-      "rawShare": 0.0000288034407773218,
-      "diskShare": 0.000014447257183164074
-    },
-    {
-      "path": "scripts/profit-cheap-funnel.py",
-      "raw": 22225,
-      "disk": 7974,
-      "rawShare": 0.000007943669218062181,
-      "diskShare": 0.000014409309415703605
-    },
-    {
-      "path": "scripts/profit-marginal-cell.py",
-      "raw": 23440,
-      "disk": 7954,
-      "rawShare": 0.000008377935049330822,
-      "diskShare": 0.000014373168684788874
+      "rawShare": 0.00003077158749291062,
+      "diskShare": 0.000013703288647014752
     },
     {
       "path": "tests/git-store-composition.test.ts",
       "raw": 24637,
       "disk": 7861,
-      "rawShare": 0.000008805767312728817,
-      "diskShare": 0.00001420511428603537
+      "rawShare": 0.000009407467718898073,
+      "diskShare": 0.000013473615016157969
     },
     {
       "path": "scripts/git-store-composition.ts",
       "raw": 19462,
       "disk": 7831,
-      "rawShare": 0.000006956116549917938,
-      "diskShare": 0.000014150903189663272
+      "rawShare": 0.000007431429830953212,
+      "diskShare": 0.000013422195546563166
     },
     {
-      "path": "drafts/asset-audit-polymarket-algos-20261126.md",
-      "raw": 16275,
-      "disk": 7805,
-      "rawShare": 0.000005817017616376243,
-      "diskShare": 0.00001410392023947412
+      "path": "data/drift-shadow-summary.json",
+      "raw": 26188,
+      "disk": 7774,
+      "rawShare": 0.00000999970632067633,
+      "diskShare": 0.000013324498554333042
     },
     {
-      "path": "scripts/cron-scripts/copybot-kalshi-shadow.sh",
-      "raw": 17686,
-      "disk": 7770,
-      "rawShare": 0.000006321337853347479,
-      "diskShare": 0.00001404067396037334
+      "path": "scripts/profit-clarification-read.py",
+      "raw": 18216,
+      "disk": 7273,
+      "rawShare": 0.000006955653365565908,
+      "diskShare": 0.000012465793412099848
     },
     {
-      "path": "scripts/l2-asset-backfill.py",
-      "raw": 24290,
-      "disk": 7648,
-      "rawShare": 0.000008681742421000242,
-      "diskShare": 0.000013820215501793476
-    },
-    {
-      "path": "scripts/profit-lane-scale.py",
-      "raw": 22644,
-      "disk": 7451,
-      "rawShare": 0.000008093428381273342,
-      "diskShare": 0.000013464229302283367
-    },
-    {
-      "path": "data/ml1-bar-restatement.json",
-      "raw": 64452,
-      "disk": 7386,
-      "rawShare": 0.000023036462022161697,
-      "diskShare": 0.000013346771926810488
-    },
-    {
-      "path": "scripts/kelly-window-report.ts",
-      "raw": 20390,
-      "disk": 7240,
-      "rawShare": 0.000007287802715693493,
-      "diskShare": 0.000013082944591132945
-    },
-    {
-      "path": "drafts/profit-recs-20261126.md",
-      "raw": 15891,
-      "disk": 7195,
-      "rawShare": 0.0000056797681684691165,
-      "diskShare": 0.000013001627946574799
+      "path": "scripts/monitor-trades.ts",
+      "raw": 17111,
+      "disk": 7203,
+      "rawShare": 0.000006533716773067537,
+      "diskShare": 0.000012345814649711977
     },
     {
       "path": "drafts/ttr-floor-24h-standard-decision-20261201.md",
       "raw": 14811,
       "disk": 7120,
-      "rawShare": 0.000005293754096230325,
-      "diskShare": 0.000012866100205644553
+      "rawShare": 0.000005655477711758711,
+      "diskShare": 0.000012203554117166358
     },
     {
-      "path": "scripts/profit-band-rotation.py",
-      "raw": 20557,
-      "disk": 7086,
-      "rawShare": 0.000007347491928715602,
-      "diskShare": 0.000012804660963089509
-    },
-    {
-      "path": "scripts/profit-marginal-dollar.py",
-      "raw": 19567,
-      "disk": 7044,
-      "rawShare": 0.000006993645695830043,
-      "diskShare": 0.000012728765428168572
+      "path": "data/lowconf-shadow-summary.json",
+      "raw": 22660,
+      "disk": 6912,
+      "rawShare": 0.000008652563969242615,
+      "diskShare": 0.000011847045794642396
     },
     {
       "path": "scripts/profit-wallet-persistence.py",
       "raw": 40007,
       "disk": 6902,
-      "rawShare": 0.000014299319433386441,
-      "diskShare": 0.000012472166238673977
+      "rawShare": 0.00001527639570686184,
+      "diskShare": 0.000011829905971444129
+    },
+    {
+      "path": "drafts/profit-research-20261202.md",
+      "raw": 13421,
+      "disk": 6881,
+      "rawShare": 0.000005124715844272072,
+      "diskShare": 0.000011793912342727767
     },
     {
       "path": "drafts/profit-recs-20261201.md",
       "raw": 13729,
       "disk": 6797,
-      "rawShare": 0.000004907025183117016,
-      "diskShare": 0.000012282427401371634
-    },
-    {
-      "path": "data/ml-ledger.jsonl",
-      "raw": 280456,
-      "disk": 6735,
-      "rawShare": 0.00010024070615166915,
-      "diskShare": 0.000012170391135535964
+      "rawShare": 0.000005242323509873428,
+      "diskShare": 0.000011649937827862321
     },
     {
       "path": "scripts/profit-truth-basis.py",
       "raw": 20814,
       "disk": 6649,
-      "rawShare": 0.000007439348981090944,
-      "diskShare": 0.000012014985992602618
+      "rawShare": 0.00000794768166177475,
+      "diskShare": 0.000011396268444527965
     },
     {
       "path": "scripts/analyze-calibration.py",
       "raw": 16396,
       "disk": 6644,
-      "rawShare": 0.000005860265489284478,
-      "diskShare": 0.000012005950809873935
+      "rawShare": 0.000006260698977921532,
+      "diskShare": 0.000011387698532928831
     },
     {
-      "path": "drafts/profit-recs-20261125.md",
-      "raw": 14803,
-      "disk": 6636,
-      "rawShare": 0.0000052908947327322595,
-      "diskShare": 0.000011991494517508043
-    },
-    {
-      "path": "scripts/profit-robustness-alloc.py",
-      "raw": 16788,
-      "disk": 6580,
-      "rawShare": 0.000006000374300689669,
-      "diskShare": 0.000011890300470946792
-    },
-    {
-      "path": "scripts/ml-train.py",
-      "raw": 17723,
-      "disk": 6573,
-      "rawShare": 0.000006334562409526031,
-      "diskShare": 0.000011877651215126637
-    },
-    {
-      "path": "scripts/ml-openmeteo-previous-runs-measure.py",
-      "raw": 18254,
-      "disk": 6495,
-      "rawShare": 0.000006524352661710103,
-      "diskShare": 0.000011736702364559182
-    },
-    {
-      "path": "scripts/entry-floor-replay.py",
-      "raw": 17266,
-      "disk": 6390,
-      "rawShare": 0.00000617122126969906,
-      "diskShare": 0.000011546963527256839
-    },
-    {
-      "path": "scripts/ml-train-market.py",
-      "raw": 16976,
-      "disk": 6387,
-      "rawShare": 0.000006067569342894199,
-      "diskShare": 0.00001154154241761963
-    },
-    {
-      "path": "scripts/profit-fee-net.py",
-      "raw": 16974,
-      "disk": 6387,
-      "rawShare": 0.000006066854502019683,
-      "diskShare": 0.00001154154241761963
-    },
-    {
-      "path": "scripts/profit-clip-tier.py",
-      "raw": 17772,
-      "disk": 6366,
-      "rawShare": 0.000006352076010951679,
-      "diskShare": 0.000011503594650159161
-    },
-    {
-      "path": "scripts/profit-fill-cohort.py",
-      "raw": 19144,
-      "disk": 6304,
-      "rawShare": 0.000006842456850869849,
-      "diskShare": 0.000011391558384323493
-    },
-    {
-      "path": "data/drift-shadow-summary.json",
-      "raw": 26189,
-      "disk": 6270,
-      "rawShare": 0.00000936048383135345,
-      "diskShare": 0.000011330119141768449
+      "path": "drafts/profit-recs-20261202.md",
+      "raw": 13411,
+      "disk": 6529,
+      "rawShare": 0.000005120897413570729,
+      "diskShare": 0.000011190590566148757
     },
     {
       "path": "scripts/profit-tenor-clip-verify.py",
       "raw": 16898,
       "disk": 6231,
-      "rawShare": 0.000006039690548788064,
-      "diskShare": 0.000011259644716484721
+      "rawShare": 0.000006452384199128937,
+      "diskShare": 0.00001067982383484039
     },
     {
       "path": "data/cache/lip-run-20261129.txt",
       "raw": 22583,
       "disk": 6210,
-      "rawShare": 0.000008071625734600595,
-      "diskShare": 0.000011221696949024253
+      "rawShare": 0.000008623162052842276,
+      "diskShare": 0.000010643830206124028
     },
     {
       "path": "scripts/profit-fee-reprice-filled.py",
       "raw": 34056,
       "disk": 6163,
-      "rawShare": 0.000012172310411263245,
-      "diskShare": 0.000011136766231374632
+      "rawShare": 0.000013004047596492785,
+      "diskShare": 0.000010563273037092171
     },
     {
       "path": "drafts/asset-audit-bijective-20261130.md",
       "raw": 12093,
       "disk": 6149,
-      "rawShare": 0.000004322285347762698,
-      "diskShare": 0.00001111146771973432
+      "rawShare": 0.000004617628247133758,
+      "diskShare": 0.000010539277284614596
     },
     {
       "path": "scripts/market-snapshot-downsample.py",
       "raw": 17355,
       "disk": 6052,
-      "rawShare": 0.000006203031688615035,
-      "diskShare": 0.00001093618517479787
+      "rawShare": 0.0000066268864821803,
+      "diskShare": 0.000010373020999591404
+    },
+    {
+      "path": "data/wallet-cap-shadow-summary.json",
+      "raw": 14381,
+      "disk": 5931,
+      "rawShare": 0.000005491285191600973,
+      "diskShare": 0.000010165629138892369
     },
     {
       "path": "drafts/profit-recs-20261127.md",
       "raw": 13109,
       "disk": 5919,
-      "rawShare": 0.000004685424512016969,
-      "diskShare": 0.000010695849314214904
+      "rawShare": 0.000005005580806390179,
+      "diskShare": 0.000010145061351054449
+    },
+    {
+      "path": "data/ml/report.json",
+      "raw": 12036,
+      "disk": 5876,
+      "rawShare": 0.0000045958631921361044,
+      "diskShare": 0.000010071360111301898
     },
     {
       "path": "drafts/profit-research-20261201.md",
       "raw": 11085,
       "disk": 5869,
-      "rawShare": 0.000003962005547006492,
-      "diskShare": 0.000010605497486928074
-    },
-    {
-      "path": "drafts/profit-research-20261126.md",
-      "raw": 12209,
-      "disk": 5844,
-      "rawShare": 0.000004363746118484642,
-      "diskShare": 0.000010560321573284659
+      "rawShare": 0.000004232730432438411,
+      "diskShare": 0.000010059362235063112
     },
     {
       "path": "data/standard-fill-stamp-20261128.jsonl",
       "raw": 1003034,
       "disk": 5840,
-      "rawShare": 0.00035850485086478206,
-      "diskShare": 0.000010553093427101713
-    },
-    {
-      "path": "scripts/drift-band-winrate-read.py",
-      "raw": 16178,
-      "disk": 5790,
-      "rawShare": 0.000005782347833962203,
-      "diskShare": 0.000010462741599814883
+      "rawShare": 0.0003830015820090599,
+      "diskShare": 0.000010009656747788136
     },
     {
       "path": "drafts/profit-recs-20261129.md",
       "raw": 12804,
       "disk": 5784,
-      "rawShare": 0.000004576411278653236,
-      "diskShare": 0.000010451899380540463
-    },
-    {
-      "path": "data/lowconf-shadow-summary.json",
-      "raw": 22654,
-      "disk": 5638,
-      "rawShare": 0.000008097002585645923,
-      "diskShare": 0.00001018807204486292
+      "rawShare": 0.0000048891186699992255,
+      "diskShare": 0.000009913673737877838
     },
     {
       "path": "scripts/test-factsheet-status.py",
       "raw": 15635,
       "disk": 5620,
-      "rawShare": 0.000005588268536531033,
-      "diskShare": 0.000010155545387039661
+      "rawShare": 0.000005970116401549351,
+      "diskShare": 0.000009632580637426254
+    },
+    {
+      "path": "drafts/profit-research-20261203.md",
+      "raw": 10479,
+      "disk": 5561,
+      "rawShare": 0.000004001333531937042,
+      "diskShare": 0.000009531455680556477
+    },
+    {
+      "path": "drafts/profit-recs-20261203.md",
+      "raw": 10623,
+      "disk": 5533,
+      "rawShare": 0.000004056318934036377,
+      "diskShare": 0.000009483464175601327
     },
     {
       "path": "scripts/cron-scripts/copybot-standard-fill-chain.sh",
       "raw": 12945,
       "disk": 5481,
-      "rawShare": 0.000004626807560306633,
-      "diskShare": 0.000009904367307182274
+      "rawShare": 0.000004942958542888158,
+      "diskShare": 0.000009394337094970337
     },
     {
       "path": "src/lib/repo-growth-budget.ts",
       "raw": 13012,
       "disk": 5445,
-      "rawShare": 0.000004650754729602929,
-      "diskShare": 0.000009839313991535758
+      "rawShare": 0.000004968542028587154,
+      "diskShare": 0.000009332633731456575
     },
     {
       "path": "drafts/profit-research-20261127.md",
       "raw": 11041,
       "disk": 5419,
-      "rawShare": 0.000003946279047767134,
-      "diskShare": 0.000009792331041346606
+      "rawShare": 0.000004215929337352503,
+      "diskShare": 0.00000928807019114108
+    },
+    {
+      "path": "data/ml/prep-baseline.json",
+      "raw": 15167,
+      "disk": 5366,
+      "rawShare": 0.000005791413844726511,
+      "diskShare": 0.000009197229128190263
     },
     {
       "path": "drafts/profit-recs-20261128.md",
       "raw": 11826,
       "disk": 5318,
-      "rawShare": 0.000004226854091014774,
-      "diskShare": 0.000009609820350227211
-    },
-    {
-      "path": "data/kalshi-team-aliases.json",
-      "raw": 21440,
-      "disk": 5308,
-      "rawShare": 0.00000766309417481454,
-      "diskShare": 0.000009591749984769845
+      "rawShare": 0.000004515676147407907,
+      "diskShare": 0.00000911495797683858
     },
     {
       "path": "drafts/ml-dataset-nightly-refresh-20261129.md",
       "raw": 10759,
       "disk": 5256,
-      "rawShare": 0.000003845486484460337,
-      "diskShare": 0.000009497784084391541
-    },
-    {
-      "path": "scripts/fill-price-truth.py",
-      "raw": 14527,
-      "disk": 5251,
-      "rawShare": 0.000005192246692049012,
-      "diskShare": 0.000009488748901662858
+      "rawShare": 0.000004108249591574638,
+      "diskShare": 0.000009008691073009322
     },
     {
       "path": "drafts/profit-research-20261129.md",
       "raw": 10458,
       "disk": 5169,
-      "rawShare": 0.0000037379029328456373,
-      "diskShare": 0.000009340571904912457
+      "rawShare": 0.000003993314827464222,
+      "diskShare": 0.000008859574611184397
+    },
+    {
+      "path": "data/jev-shadow-summary.json",
+      "raw": 11808,
+      "disk": 5126,
+      "rawShare": 0.00000450880297214549,
+      "diskShare": 0.000008785873371431846
     },
     {
       "path": "drafts/profit-research-20261130.md",
       "raw": 9391,
       "disk": 5023,
-      "rawShare": 0.000003356535326291201,
-      "diskShare": 0.000009076744569234915
+      "rawShare": 0.0000035858882716309533,
+      "diskShare": 0.000008609333192489693
     },
     {
-      "path": "drafts/profit-research-20261125.md",
-      "raw": 10112,
-      "disk": 4908,
-      "rawShare": 0.0000036142354615543206,
-      "diskShare": 0.000008868935366475206
+      "path": "data/fill-price-truth.json",
+      "raw": 17551,
+      "disk": 4776,
+      "rawShare": 0.000006701727723926617,
+      "diskShare": 0.000008185979559492489
     },
     {
       "path": "src/app/performance/page.tsx",
       "raw": 16343,
       "disk": 4745,
-      "rawShare": 0.000005841322206109796,
-      "diskShare": 0.000008574388409520141
+      "rawShare": 0.000006240461295204416,
+      "diskShare": 0.00000813284610757786
+    },
+    {
+      "path": "src/lib/kelly-longshot-percopy.ts",
+      "raw": 10813,
+      "disk": 4712,
+      "rawShare": 0.000004128869117361889,
+      "diskShare": 0.000008076284691023579
+    },
+    {
+      "path": "scripts/profit-fill-ident-read.py",
+      "raw": 11738,
+      "disk": 4674,
+      "rawShare": 0.000004482073957236091,
+      "diskShare": 0.000008011153362870162
     },
     {
       "path": "scripts/repo-growth-policy-projection.ts",
       "raw": 11356,
       "disk": 4668,
-      "rawShare": 0.000004058866485503448,
-      "diskShare": 0.000008435246595498424
+      "rawShare": 0.000004336209904444799,
+      "diskShare": 0.000008000869468951202
     },
     {
-      "path": "src/lib/l2-retention.ts",
-      "raw": 20537,
-      "disk": 4525,
-      "rawShare": 0.000007340343519970439,
-      "diskShare": 0.000008176840369458091
+      "path": "scripts/kelly-longshot-percopy-read.ts",
+      "raw": 10411,
+      "disk": 4585,
+      "rawShare": 0.000003975368203167912,
+      "diskShare": 0.000007858608936405582
     },
     {
-      "path": "scripts/l2-retention.ts",
-      "raw": 21705,
-      "disk": 4440,
-      "rawShare": 0.000007757810590687948,
-      "diskShare": 0.00000802324226307048
-    },
-    {
-      "path": "scripts/capital-deposits-report.ts",
-      "raw": 11962,
-      "disk": 4367,
-      "rawShare": 0.000004275463270481881,
-      "diskShare": 0.000007891328595231709
+      "path": "scripts/journal-era-coverage.py",
+      "raw": 10480,
+      "disk": 4455,
+      "rawShare": 0.000004001715375007176,
+      "diskShare": 0.000007635791234828107
     },
     {
       "path": "drafts/profit-research-20261128.md",
       "raw": 8882,
       "disk": 4332,
-      "rawShare": 0.000003174608323726807,
-      "diskShare": 0.000007828082316130929
+      "rawShare": 0.0000033915301489326084,
+      "diskShare": 0.000007424971409489418
     },
     {
-      "path": "data/wallet-cap-shadow-summary.json",
-      "raw": 14151,
-      "disk": 4319,
-      "rawShare": 0.000005057856607639951,
-      "diskShare": 0.000007804590841036353
+      "path": "data/l2-retention-read.json",
+      "raw": 9814,
+      "disk": 4322,
+      "rawShare": 0.0000037474078902977506,
+      "diskShare": 0.000007407831586291151
+    },
+    {
+      "path": "scripts/cron-scripts/copybot-kalshi-shadow.sh",
+      "raw": 9213,
+      "disk": 4157,
+      "rawShare": 0.0000035179202051470527,
+      "diskShare": 0.0000071250245035197394
     },
     {
       "path": "scripts/factsheet-status-audit.py",
       "raw": 11074,
       "disk": 4116,
-      "rawShare": 0.000003958073922196652,
-      "diskShare": 0.000007437762422251823
+      "rawShare": 0.000004228530158666934,
+      "diskShare": 0.000007054751228406844
     },
     {
       "path": "data/pm-liquidity-rewards.json",
       "raw": 17710,
       "disk": 4091,
-      "rawShare": 0.000006329915943841675,
-      "diskShare": 0.0000073925865086084084
+      "rawShare": 0.000006762440772077967,
+      "diskShare": 0.000007011901670411175
     },
     {
-      "path": "data/jev-shadow-summary.json",
-      "raw": 11805,
-      "disk": 4044,
-      "rawShare": 0.000004219348261832353,
-      "diskShare": 0.000007307655790958788
+      "path": "data/ml/kalshi-lane.json",
+      "raw": 8800,
+      "disk": 4000,
+      "rawShare": 0.0000033602190171815982,
+      "diskShare": 0.000006855929279306943
     },
     {
       "path": "scripts/cron-gates/approval-queue-signature.py",
       "raw": 9457,
       "disk": 3973,
-      "rawShare": 0.0000033801250751502383,
-      "diskShare": 0.000007179356196211491
-    },
-    {
-      "path": "data/ml/report.json",
-      "raw": 7938,
-      "disk": 3904,
-      "rawShare": 0.000002837203430955122,
-      "diskShare": 0.000007054670674555665
+      "rawShare": 0.000003611089914259815,
+      "diskShare": 0.00000680965175667162
     },
     {
       "path": "scripts/winrate-companion-census.py",
       "raw": 8809,
       "disk": 3809,
-      "rawShare": 0.000003148516631806963,
-      "diskShare": 0.000006883002202710689
+      "rawShare": 0.000003363655604812807,
+      "diskShare": 0.000006528558656220036
     },
     {
-      "path": "data/ml/prep-baseline.json",
-      "raw": 10112,
-      "disk": 3582,
-      "rawShare": 0.0000036142354615543206,
-      "diskShare": 0.000006472804906828482
+      "path": "drafts/asset-audit-parlay-mcp-20261202.md",
+      "raw": 6919,
+      "disk": 3691,
+      "rawShare": 0.0000026419722022590316,
+      "diskShare": 0.000006326308742480481
+    },
+    {
+      "path": "scripts/apply-c200-exposure-cut.ts",
+      "raw": 7914,
+      "disk": 3598,
+      "rawShare": 0.000003021906057042633,
+      "diskShare": 0.000006166908386736595
     },
     {
       "path": "data/profit-question-fill-read.json",
       "raw": 13715,
       "disk": 3559,
-      "rawShare": 0.000004902021296995402,
-      "diskShare": 0.00000643124306627654
-    },
-    {
-      "path": "data/l2-retention-read.json",
-      "raw": 9698,
-      "disk": 3545,
-      "rawShare": 0.00000346626340052945,
-      "diskShare": 0.000006405944554636228
-    },
-    {
-      "path": "scripts/ml-ev.py",
-      "raw": 8618,
-      "disk": 3501,
-      "rawShare": 0.000003080249328290658,
-      "diskShare": 0.000006326434946623817
+      "rawShare": 0.000005236977706891548,
+      "diskShare": 0.000006100063076263352
     },
     {
       "path": "scripts/ml-daily.sh",
       "raw": 7401,
       "disk": 3497,
-      "rawShare": 0.0000026452686561475007,
-      "diskShare": 0.000006319206800440871
+      "rawShare": 0.000002826020562063751,
+      "diskShare": 0.000005993796172434094
     },
     {
-      "path": "scripts/rag-vs-price-baseline.py",
-      "raw": 8810,
-      "disk": 3474,
-      "rawShare": 0.000003148874052244221,
-      "diskShare": 0.00000627764495988893
+      "path": "scripts/profit-fill-class-read.py",
+      "raw": 8472,
+      "disk": 3478,
+      "rawShare": 0.0000032349744901775567,
+      "diskShare": 0.000005961230508357386
     },
     {
       "path": "scripts/standard-union-refutation.py",
       "raw": 8561,
       "disk": 3460,
-      "rawShare": 0.000003059876363366944,
-      "diskShare": 0.000006252346448248617
+      "rawShare": 0.000003268958523419507,
+      "diskShare": 0.000005930378826600505
     },
     {
       "path": "drafts/db-snapshot-downsample-20261129.md",
       "raw": 6760,
       "disk": 3442,
-      "rawShare": 0.0000024161621558650323,
-      "diskShare": 0.000006219819790425359
+      "rawShare": 0.0000025812591541076825,
+      "diskShare": 0.000005899527144843624
     },
     {
-      "path": "scripts/cron-scripts/copybot-git-backup.sh",
-      "raw": 7838,
-      "disk": 3386,
-      "rawShare": 0.0000028014613872293083,
-      "diskShare": 0.000006118625743864109
+      "path": "tests/approval-apply-audit.test.ts",
+      "raw": 7200,
+      "disk": 3423,
+      "rawShare": 0.0000027492701049667624,
+      "diskShare": 0.000005866961480766916
+    },
+    {
+      "path": "data/edge-research-seen.json",
+      "raw": 16317,
+      "disk": 3407,
+      "rawShare": 0.000006230533375380925,
+      "diskShare": 0.000005839537763649688
     },
     {
       "path": "scripts/standard-stamp-scope-read.py",
       "raw": 8237,
       "disk": 3280,
-      "rawShare": 0.0000029440721416953064,
-      "diskShare": 0.0000059270798700160305
+      "rawShare": 0.000003145241368696003,
+      "diskShare": 0.000005621862009031693
     },
     {
-      "path": "scripts/shadow-liquidity-unknown.py",
-      "raw": 7438,
-      "disk": 3142,
-      "rawShare": 0.0000026584932123260518,
-      "diskShare": 0.00000567770882670438
-    },
-    {
-      "path": "data/standard-fill-stamp-20261125.jsonl",
-      "raw": 847086,
-      "disk": 3134,
-      "rawShare": 0.0003027658485152495,
-      "diskShare": 0.0000056632525343384875
+      "path": "data/standard-fill-stamp-union-refutation.json",
+      "raw": 8590,
+      "disk": 3224,
+      "rawShare": 0.000003280031972453401,
+      "diskShare": 0.0000055258789991213955
     },
     {
       "path": "scripts/forum-change-detect.py",
       "raw": 7032,
       "disk": 3120,
-      "rawShare": 0.0000025133805147992465,
-      "diskShare": 0.000005637954022698175
+      "rawShare": 0.0000026851204691842046,
+      "diskShare": 0.000005347624837859415
     },
     {
       "path": "src/lib/mainpath-ttr-block.ts",
       "raw": 6690,
       "disk": 3100,
-      "rawShare": 0.0000023911427252569624,
-      "diskShare": 0.000005601813291783443
-    },
-    {
-      "path": "data/ml/kalshi-lane.json",
-      "raw": 8790,
-      "disk": 3098,
-      "rawShare": 0.000003141725643499058,
-      "diskShare": 0.00000559819921869197
+      "rawShare": 0.0000025545301391982832,
+      "diskShare": 0.00000531334519146288
     },
     {
       "path": "scripts/profit-cap-counterfactual.py",
       "raw": 7523,
       "disk": 3061,
-      "rawShare": 0.000002688873949492994,
-      "diskShare": 0.0000055313388664997165
+      "rawShare": 0.0000028726054166201323,
+      "diskShare": 0.000005246499880989638
     },
     {
       "path": "tests/repo-growth-budget.test.ts",
       "raw": 9179,
       "disk": 3021,
-      "rawShare": 0.000003280762193592475,
-      "diskShare": 0.000005459057404670252
+      "rawShare": 0.0000035049375407624875,
+      "diskShare": 0.000005177940588196568
     },
     {
       "path": "src/lib/band-size.ts",
       "raw": 6132,
       "disk": 2973,
-      "rawShare": 0.0000021917021212669197,
-      "diskShare": 0.000005372319650474896
+      "rawShare": 0.000002341461706063359,
+      "diskShare": 0.000005095669436844885
+    },
+    {
+      "path": "scripts/backfill-refusal-truth.py",
+      "raw": 6955,
+      "disk": 2950,
+      "rawShare": 0.0000026557185527838653,
+      "diskShare": 0.00000505624784348887
     },
     {
       "path": "data/wallet-persistence.json",
       "raw": 10667,
       "disk": 2860,
-      "rawShare": 0.000003812603804232589,
-      "diskShare": 0.0000051681245208066605
+      "rawShare": 0.000004073120029122285,
+      "diskShare": 0.000004901989434704464
+    },
+    {
+      "path": "data/profit-capital-day.json",
+      "raw": 7471,
+      "disk": 2817,
+      "rawShare": 0.00000285274957697315,
+      "diskShare": 0.0000048282881949519144
     },
     {
       "path": "data/roadmap.json.bak-item60-20261128-090607",
       "raw": 1423045,
       "disk": 2803,
-      "rawShare": 0.000508625366138011,
-      "diskShare": 0.000005065123437699675
+      "rawShare": 0.0005433798717392258,
+      "diskShare": 0.0000048042924424743395
     },
     {
       "path": "data/standard-fill-stamp-20261127.jsonl",
-      "raw": 1036451,
-      "disk": 2791,
-      "rawShare": 0.00037044876961663735,
-      "diskShare": 0.000005043438999150836
-    },
-    {
-      "path": "tests/l2-retention.test.ts",
-      "raw": 16567,
-      "disk": 2773,
-      "rawShare": 0.0000059213843840556194,
-      "diskShare": 0.000005010912341327577
+      "raw": 890941,
+      "disk": 2765,
+      "rawShare": 0.0003401996467484989,
+      "diskShare": 0.0000047391611143209235
     },
     {
       "path": "data/git-store-composition.json",
       "raw": 12225,
       "disk": 2682,
-      "rawShare": 0.000004369464845480772,
-      "diskShare": 0.000004846472015665547
+      "rawShare": 0.000004668031532391481,
+      "diskShare": 0.000004596900581775305
     },
     {
       "path": "drafts/kelly-final-read-2026-11-29.md",
       "raw": 4825,
       "disk": 2523,
-      "rawShare": 0.0000017245536097705297,
-      "diskShare": 0.000004559153204893428
+      "rawShare": 0.000001842392813397865,
+      "diskShare": 0.000004324377392922854
     },
     {
-      "path": "drafts/market-lab-reaudit-20261126.md",
-      "raw": 4811,
-      "disk": 2512,
-      "rawShare": 0.0000017195497236489158,
-      "diskShare": 0.000004539275802890326
+      "path": "drafts/kelly-final-read-2026-12-02.md",
+      "raw": 5069,
+      "disk": 2474,
+      "rawShare": 0.0000019355625225106274,
+      "diskShare": 0.0000042403922592513435
+    },
+    {
+      "path": "drafts/research-reddit-slots-prereg-20261203.md",
+      "raw": 4633,
+      "disk": 2375,
+      "rawShare": 0.0000017690789439320847,
+      "diskShare": 0.000004070708009588497
+    },
+    {
+      "path": "tests/pre-scoring-skip.test.ts",
+      "raw": 5742,
+      "disk": 2332,
+      "rawShare": 0.000002192542908710993,
+      "diskShare": 0.000003997006769835947
+    },
+    {
+      "path": "data/longshot-shadow-summary.json",
+      "raw": 3943,
+      "disk": 2314,
+      "rawShare": 0.0000015056072255394366,
+      "diskShare": 0.000003966155088079066
     },
     {
       "path": "scripts/recommend.py",
       "raw": 5024,
       "disk": 2279,
-      "rawShare": 0.0000017956802767848997,
-      "diskShare": 0.000004118236287733699
+      "rawShare": 0.000001918379584354585,
+      "diskShare": 0.000003906165706885131
     },
     {
-      "path": "drafts/asset-audit-krypolybot-polymarket-mcp-whale-trader-20261125.md",
-      "raw": 4016,
-      "disk": 2274,
-      "rawShare": 0.0000014354004760286938,
-      "diskShare": 0.000004109201105005016
+      "path": "tests/kelly-longshot-percopy.test.ts",
+      "raw": 5584,
+      "disk": 2255,
+      "rawShare": 0.0000021322117036297778,
+      "diskShare": 0.000003865030131209289
     },
     {
-      "path": "scripts/det-lag-vs-ttr-read.py",
-      "raw": 5023,
-      "disk": 2269,
-      "rawShare": 0.0000017953228563476417,
-      "diskShare": 0.0000041001659222763335
+      "path": "src/lib/pre-scoring-skip.ts",
+      "raw": 4681,
+      "disk": 2197,
+      "rawShare": 0.0000017874074112985297,
+      "diskShare": 0.000003765619156659338
     },
     {
       "path": "scripts/profit-delta-daily.py",
       "raw": 5292,
       "disk": 2160,
-      "rawShare": 0.0000018914689539700816,
-      "diskShare": 0.000003903198938791044
-    },
-    {
-      "path": "data/longshot-shadow-summary.json",
-      "raw": 3960,
-      "disk": 2105,
-      "rawShare": 0.0000014153849315422378,
-      "diskShare": 0.0000038038119287755315
-    },
-    {
-      "path": "data/printer/job-ledger.jsonl",
-      "raw": 31790,
-      "disk": 2103,
-      "rawShare": 0.000011362395700436299,
-      "diskShare": 0.0000038001978556840583
-    },
-    {
-      "path": "data/polycopy-psmi-history.csv",
-      "raw": 40782,
-      "disk": 2093,
-      "rawShare": 0.000014576320272261501,
-      "diskShare": 0.0000037821274902266924
+      "rawShare": 0.0000020207135271505703,
+      "diskShare": 0.000003702201810825749
     },
     {
       "path": "drafts/capital-deposits-2026-11-30.md",
       "raw": 4533,
       "disk": 2052,
-      "rawShare": 0.0000016201868420911525,
-      "diskShare": 0.000003708038991851492
+      "rawShare": 0.0000017308946369186575,
+      "diskShare": 0.0000035170917202844614
     },
     {
       "path": "drafts/capital-deposits-2026-11-29.md",
       "raw": 4538,
       "disk": 2051,
-      "rawShare": 0.0000016219739442774433,
-      "diskShare": 0.0000037062319553057558
+      "rawShare": 0.0000017328038522693287,
+      "diskShare": 0.000003515377737964635
+    },
+    {
+      "path": "drafts/capital-deposits-2026-12-02.md",
+      "raw": 4537,
+      "disk": 2048,
+      "rawShare": 0.0000017324220091991944,
+      "diskShare": 0.0000035102357910051544
     },
     {
       "path": "drafts/capital-deposits-2026-12-01.md",
       "raw": 4532,
       "disk": 2046,
-      "rawShare": 0.0000016198294216538944,
-      "diskShare": 0.0000036971967725770726
+      "rawShare": 0.000001730512793848523,
+      "diskShare": 0.000003506807826365501
+    },
+    {
+      "path": "data/polycopy-psmi-history.csv",
+      "raw": 13762,
+      "disk": 2043,
+      "rawShare": 0.000005254924331187859,
+      "diskShare": 0.000003501665879406021
+    },
+    {
+      "path": "drafts/capital-deposits-2026-12-03.md",
+      "raw": 4529,
+      "disk": 2042,
+      "rawShare": 0.0000017293672646381203,
+      "diskShare": 0.000003499951897086194
+    },
+    {
+      "path": "drafts/kelly-final-read-2026-12-03.md",
+      "raw": 3736,
+      "disk": 1981,
+      "rawShare": 0.0000014265657100216423,
+      "diskShare": 0.0000033953989755767633
     },
     {
       "path": "drafts/git-reclaim-durability-2026-11-29.md",
       "raw": 3541,
       "disk": 1938,
-      "rawShare": 0.000001265625768331077,
-      "diskShare": 0.0000035020368256375204
+      "rawShare": 0.000001352106311345459,
+      "diskShare": 0.0000033216977358242137
     },
     {
       "path": "drafts/kelly-final-read-2026-11-28.md",
       "raw": 3542,
       "disk": 1932,
-      "rawShare": 0.000001265983188768335,
-      "diskShare": 0.000003491194606363101
+      "rawShare": 0.0000013524881544155933,
+      "diskShare": 0.0000033114138419052532
     },
     {
       "path": "drafts/capital-deposits-2026-11-27.md",
       "raw": 4541,
       "disk": 1924,
-      "rawShare": 0.0000016230462055892177,
-      "diskShare": 0.000003476738313997208
-    },
-    {
-      "path": "drafts/capital-deposits-2026-11-26.md",
-      "raw": 4539,
-      "disk": 1923,
-      "rawShare": 0.0000016223313647147014,
-      "diskShare": 0.0000034749312774514713
-    },
-    {
-      "path": "drafts/capital-deposits-2026-11-25.md",
-      "raw": 4540,
-      "disk": 1922,
-      "rawShare": 0.0000016226887851519596,
-      "diskShare": 0.000003473124240905735
+      "rawShare": 0.0000017339493814797316,
+      "diskShare": 0.0000032977019833466392
     },
     {
       "path": "drafts/capital-deposits-2026-11-28.md",
       "raw": 4539,
       "disk": 1914,
-      "rawShare": 0.0000016223313647147014,
-      "diskShare": 0.0000034586679485398423
+      "rawShare": 0.000001733185695339463,
+      "diskShare": 0.0000032805621601483717
     },
     {
       "path": "scripts/score-insiders.ts",
       "raw": 4571,
       "disk": 1896,
-      "rawShare": 0.000001633768818706962,
-      "diskShare": 0.0000034261412907165833
+      "rawShare": 0.0000017454046735837598,
+      "diskShare": 0.0000032497104783914907
+    },
+    {
+      "path": "scripts/c200-blocker-census.py",
+      "raw": 3603,
+      "disk": 1886,
+      "rawShare": 0.000001375780581693784,
+      "diskShare": 0.000003232570655193223
     },
     {
       "path": "data/roadmap.json.bak-profit-review-20261127-20261127-075452",
       "raw": 1407619,
       "disk": 1870,
-      "rawShare": 0.000503111798472867,
-      "diskShare": 0.000003379158340527432
+      "rawShare": 0.0005374895605393346,
+      "diskShare": 0.0000032051469380759956
     },
     {
       "path": "drafts/kelly-final-read-2026-11-27.md",
       "raw": 3690,
       "disk": 1862,
-      "rawShare": 0.0000013188814134825399,
-      "diskShare": 0.0000033647020481615393
+      "rawShare": 0.0000014090009287954655,
+      "diskShare": 0.0000031914350795173816
     },
     {
       "path": "data/roadmap.json.bak-profit-review-20261127-v2-20261127-075657",
       "raw": 1410057,
       "disk": 1834,
-      "rawShare": 0.0005039831894989023,
-      "diskShare": 0.0000033141050248809144
+      "rawShare": 0.0005384204939443219,
+      "diskShare": 0.000003143443574562233
     },
     {
       "path": "tests/rule-field-guard.test.ts",
       "raw": 4400,
       "disk": 1791,
-      "rawShare": 0.00000157264992393582,
-      "diskShare": 0.000003236402453414241
+      "rawShare": 0.0000016801095085907991,
+      "diskShare": 0.0000030697423348096835
+    },
+    {
+      "path": "drafts/kelly-longshot-percopy-20261203.md",
+      "raw": 3091,
+      "disk": 1697,
+      "rawShare": 0.0000011802769297850365,
+      "diskShare": 0.0000029086279967459704
     },
     {
       "path": "drafts/data-feed-scout-2026-11-30.md",
       "raw": 5310,
       "disk": 1686,
-      "rawShare": 0.000001897902521840728,
-      "diskShare": 0.0000030466636161118987
+      "rawShare": 0.000002027586702412987,
+      "diskShare": 0.0000028897741912278764
     },
     {
-      "path": "data/standard-fill-stamp-20261126.jsonl",
-      "raw": 1008518,
-      "disk": 1634,
-      "rawShare": 0.0003604649445427057,
-      "diskShare": 0.0000029526977157335957
-    },
-    {
-      "path": "drafts/l2-asset-backfill-20261126.md",
-      "raw": 3130,
-      "disk": 1614,
-      "rawShare": 0.000001118725968617981,
-      "diskShare": 0.0000029165569848188636
-    },
-    {
-      "path": "data/standard-fill-stamp-union-refutation.json",
-      "raw": 4296,
-      "disk": 1614,
-      "rawShare": 0.0000015354781984609732,
-      "diskShare": 0.0000029165569848188636
-    },
-    {
-      "path": "drafts/kelly-final-read-2026-11-26.md",
-      "raw": 4731,
-      "disk": 1602,
-      "rawShare": 0.0000016909560886682645,
-      "diskShare": 0.0000028948725462700245
+      "path": "src/lib/longdated-skip.ts",
+      "raw": 2848,
+      "disk": 1496,
+      "rawShare": 0.000001087489063742408,
+      "diskShare": 0.0000025641175504607966
     },
     {
       "path": "tests/mainpath-ttr-block.test.ts",
       "raw": 4295,
       "disk": 1392,
-      "rawShare": 0.0000015351207780237151,
-      "diskShare": 0.0000025153948716653395
+      "rawShare": 0.0000016400159862267005,
+      "diskShare": 0.000002385863389198816
+    },
+    {
+      "path": "data/scan-wallets-state.json",
+      "raw": 2136,
+      "disk": 1344,
+      "rawShare": 8.156167978068061e-7,
+      "diskShare": 0.0000023035922378471324
     },
     {
       "path": "drafts/kelly-final-read-2026-11-30.md",
       "raw": 2414,
       "disk": 1313,
-      "rawShare": 8.62812935541152e-7,
-      "diskShare": 0.000002372638984552149
+      "rawShare": 9.217691713041339e-7,
+      "diskShare": 0.000002250458785932504
+    },
+    {
+      "path": "data/profit-fill-class-read.out",
+      "raw": 2477,
+      "disk": 1305,
+      "rawShare": 9.45825284722593e-7,
+      "diskShare": 0.00000223674692737389
     },
     {
       "path": "drafts/kelly-final-read-2026-12-01.md",
       "raw": 2364,
       "disk": 1289,
-      "rawShare": 8.449419136782451e-7,
-      "diskShare": 0.0000023292701074544704
+      "rawShare": 9.026770177974202e-7,
+      "diskShare": 0.0000022093232102566623
     },
     {
       "path": "data/shadow-score-model.json",
       "raw": 2314,
       "disk": 1240,
-      "rawShare": 8.27070891815338e-7,
-      "diskShare": 0.0000022407253167133774
-    },
-    {
-      "path": "package.json",
-      "raw": 10520,
-      "disk": 1202,
-      "rawShare": 0.000003760062999955642,
-      "diskShare": 0.0000021720579279753867
+      "rawShare": 8.835848642907066e-7,
+      "diskShare": 0.0000021253380765851522
     },
     {
       "path": "data/github-scout-seen.json",
       "raw": 2776,
       "disk": 1170,
-      "rawShare": 9.921991338285991e-7,
-      "diskShare": 0.000002114232758511816
+      "rawShare": 0.0000010599963626927405,
+      "diskShare": 0.0000020053593141972806
     },
     {
       "path": "tests/band-clip-cap.test.ts",
       "raw": 2865,
       "disk": 1131,
-      "rawShare": 0.0000010240095527445735,
-      "diskShare": 0.0000020437583332280884
-    },
-    {
-      "path": "data/scan-wallets-state.json",
-      "raw": 2136,
-      "disk": 1073,
-      "rawShare": 7.634500539833889e-7,
-      "diskShare": 0.000001938950213575366
+      "rawShare": 0.0000010939803959346909,
+      "diskShare": 0.000001938514003724038
     },
     {
       "path": "scripts/cron-scripts/copybot-research-bot.sh",
       "raw": 1866,
       "disk": 1070,
-      "rawShare": 6.669465359236909e-7,
-      "diskShare": 0.0000019335291039381563
+      "rawShare": 7.125191688705525e-7,
+      "diskShare": 0.000001833961082214607
+    },
+    {
+      "path": "data/refusal-counterfactual.json",
+      "raw": 2685,
+      "disk": 1007,
+      "rawShare": 0.0000010252486433105217,
+      "diskShare": 0.0000017259801960655227
+    },
+    {
+      "path": "src/lib/monitor-fetch-fail.ts",
+      "raw": 1904,
+      "disk": 1002,
+      "rawShare": 7.270292055356549e-7,
+      "diskShare": 0.0000017174102844663891
     },
     {
       "path": "data/dead-slug-cache.json",
       "raw": 3083,
       "disk": 995,
-      "rawShare": 0.0000011019272080668483,
-      "diskShare": 0.0000017980013630079117
+      "rawShare": 0.0000011772221852239621,
+      "diskShare": 0.000001705412408227602
+    },
+    {
+      "path": "data/edge-research-health.json",
+      "raw": 2085,
+      "disk": 962,
+      "rawShare": 7.961428012299583e-7,
+      "diskShare": 0.0000016488509916733196
+    },
+    {
+      "path": "tests/longdated-skip.test.ts",
+      "raw": 2425,
+      "disk": 920,
+      "rawShare": 9.259694450756108e-7,
+      "diskShare": 0.0000015768637342405968
     },
     {
       "path": "data/standard-stamp-scope-read.json",
       "raw": 1921,
       "disk": 892,
-      "rawShare": 6.866046599728886e-7,
-      "diskShare": 0.0000016118765987970423
+      "rawShare": 7.335205377279376e-7,
+      "diskShare": 0.0000015288722292854482
     },
     {
       "path": "data/github-scout-latest.md",
       "raw": 1710,
       "disk": 870,
-      "rawShare": 6.111889477114209e-7,
-      "diskShare": 0.0000015721217947908374
+      "rawShare": 6.52951649929606e-7,
+      "diskShare": 0.00000149116461824926
+    },
+    {
+      "path": "data/kalshi-tape/prints-2026-12-03T08.jsonl.gz",
+      "raw": 838,
+      "disk": 858,
+      "rawShare": 3.199844927725204e-7,
+      "diskShare": 0.0000014705968304113392
     },
     {
       "path": "scripts/ml-venv-sitecustomize.py",
       "raw": 1540,
       "disk": 817,
-      "rawShare": 5.50427473377537e-7,
-      "diskShare": 0.0000014763488578667979
+      "rawShare": 5.880383280067797e-7,
+      "diskShare": 0.000001400323555298443
+    },
+    {
+      "path": "tests/monitor-fetch-fail.test.ts",
+      "raw": 1963,
+      "disk": 770,
+      "rawShare": 7.49557946673577e-7,
+      "diskShare": 0.0000013197663862665863
     },
     {
       "path": "scripts/cron-scripts/copybot-astro-logger.sh",
       "raw": 1212,
       "disk": 754,
-      "rawShare": 4.3319356995686676e-7,
-      "diskShare": 0.0000013625055554853922
+      "rawShare": 4.627938010027383e-7,
+      "diskShare": 0.0000012923426691493586
     },
     {
       "path": "data/gdelt-bulk-cursor.json",
       "raw": 688,
-      "disk": 716,
-      "rawShare": 2.4590526083360093e-7,
-      "diskShare": 0.0000012938381667474017
+      "disk": 725,
+      "rawShare": 2.627080322523795e-7,
+      "diskShare": 0.0000012426371818743833
     },
     {
       "path": "scripts/cron-scripts/copybot-calibrate-premium.sh",
       "raw": 1057,
       "disk": 663,
-      "rawShare": 3.777934021818549e-7,
-      "diskShare": 0.0000011980652298233622
+      "rawShare": 4.0360812513192604e-7,
+      "diskShare": 0.0000011363702780451257
     },
     {
       "path": "data/wallet-rank-shadow-alert.json",
       "raw": 630,
-      "disk": 652,
-      "rawShare": 2.2517487547262874e-7,
-      "diskShare": 0.0000011781878278202597
+      "disk": 662,
+      "rawShare": 2.405611341845917e-7,
+      "diskShare": 0.000001134656295725299
     },
     {
       "path": "data/astro-shadow-summary.json",
       "raw": 1717,
       "disk": 635,
-      "rawShare": 6.136908907722279e-7,
-      "diskShare": 0.0000011474682065427375
-    },
-    {
-      "path": "data/det-lag-vs-ttr-read.json",
-      "raw": 1214,
-      "disk": 479,
-      "rawShare": 4.33908410831383e-7,
-      "diskShare": 8.655705054078289e-7
-    },
-    {
-      "path": "data/l2-asset-backfill-state.json",
-      "raw": 848,
-      "disk": 473,
-      "rawShare": 3.030925307949035e-7,
-      "diskShare": 8.547282861334092e-7
+      "rawShare": 6.55624551420546e-7,
+      "diskShare": 0.0000010883787730899771
     },
     {
       "path": "data/forum-change-20261130.json",
       "raw": 989,
       "disk": 341,
-      "rawShare": 3.5348881244830135e-7,
-      "diskShare": 6.161994620961788e-7
+      "rawShare": 3.7764279636279556e-7,
+      "diskShare": 5.844679710609169e-7
     },
     {
       "path": "data/sentiment-ab-summary.json",
       "raw": 702,
       "disk": 317,
-      "rawShare": 2.5090914695521487e-7,
-      "diskShare": 5.728305849985005e-7
+      "rawShare": 2.680538352342593e-7,
+      "diskShare": 5.433323953850752e-7
+    },
+    {
+      "path": "data/refusal-truth-backfill.json",
+      "raw": 464,
+      "disk": 317,
+      "rawShare": 1.7717518454230244e-7,
+      "diskShare": 5.433323953850752e-7
+    },
+    {
+      "path": "data/c200-cheap-cap-shadow.json",
+      "raw": 266,
+      "disk": 254,
+      "rawShare": 1.0157025665571649e-7,
+      "diskShare": 4.3535150923599086e-7
     },
     {
       "path": "data/roadmap.json.bak-backlog-worker-20261127-20261127-091631",
       "raw": 1412212,
       "disk": 235,
-      "rawShare": 0.0005047534305411937,
-      "diskShare": 4.2465358824809974e-7
+      "rawShare": 0.0005392433657604613,
+      "diskShare": 4.0278584515928284e-7
     },
     {
       "path": "data/cache/reddit-Polymarket-20261129.xml",
       "raw": 266,
       "disk": 216,
-      "rawShare": 9.507383631066548e-8,
-      "diskShare": 3.903198938791044e-7
+      "rawShare": 1.0157025665571649e-7,
+      "diskShare": 3.7022018108257487e-7
     },
     {
       "path": "data/mainpath-ttr-block-shadow.jsonl",
       "raw": 262,
       "disk": 216,
-      "rawShare": 9.36441545616329e-8,
-      "diskShare": 3.903198938791044e-7
-    },
-    {
-      "path": "data/printer/in-progress.json",
-      "raw": 172,
-      "disk": 187,
-      "rawShare": 6.147631520840023e-8,
-      "diskShare": 3.379158340527432e-7
-    },
-    {
-      "path": "data/c200-cheap-cap-shadow.json",
-      "raw": 133,
-      "disk": 127,
-      "rawShare": 4.753691815533274e-8,
-      "diskShare": 2.2949364130854753e-7
-    },
-    {
-      "path": "data/roadmap.json.bak-roadmap-add-card-20261126-201018",
-      "raw": 1398829,
-      "disk": 109,
-      "rawShare": 0.0004999700728293679,
-      "diskShare": 1.9696698348528882e-7
-    },
-    {
-      "path": "data/roadmap.json.bak-roadmap-add-card-20261126-201003",
-      "raw": 1393942,
-      "disk": 106,
-      "rawShare": 0.0004982233591524874,
-      "diskShare": 1.9154587384807904e-7
-    },
-    {
-      "path": "data/roadmap.json.bak-roadmap-add-card-20261126-075147",
-      "raw": 1385095,
-      "disk": 81,
-      "rawShare": 0.0004950612605440646,
-      "diskShare": 1.4636996020466417e-7
-    },
-    {
-      "path": "data/roadmap.json.bak-item56-20261126-091540",
-      "raw": 1391373,
-      "disk": 75,
-      "rawShare": 0.0004973051460491712,
-      "diskShare": 1.355277409302446e-7
-    },
-    {
-      "path": "data/roadmap.json.bak-roadmap-add-card-20261126-072031",
-      "raw": 1382555,
-      "disk": 69,
-      "rawShare": 0.0004941534126334289,
-      "diskShare": 1.2468552165582502e-7
+      "rawShare": 1.0004288437517941e-7,
+      "diskShare": 3.7022018108257487e-7
     },
     {
       "path": ".backup-exclusions.json",
-      "raw": 3,
-      "disk": 12,
-      "rawShare": 1.0722613117744226e-9,
-      "diskShare": 2.1684438548839136e-8
+      "raw": 119,
+      "disk": 105,
+      "rawShare": 4.543932534597843e-8,
+      "diskShare": 1.7996814358180724e-7
     },
     {
       "path": "data/cache/reddit-Kalshi-20261129.xml",
       "raw": 0,
       "disk": 9,
       "rawShare": 0,
-      "diskShare": 1.626332891162935e-8
+      "diskShare": 1.5425840878440622e-8
     },
     {
       "path": "data/cache/reddit-algotrading-20261129.xml",
       "raw": 0,
       "disk": 9,
       "rawShare": 0,
-      "diskShare": 1.626332891162935e-8
-    },
-    {
-      "path": "data/recommendation-inbox.jsonl",
-      "raw": 0,
-      "disk": 9,
-      "rawShare": 0,
-      "diskShare": 1.626332891162935e-8
+      "diskShare": 1.5425840878440622e-8
     }
   ]
 }
