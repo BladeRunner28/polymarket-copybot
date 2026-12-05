@@ -433,6 +433,16 @@ def s5(con, out):
                     median_net_pct=round(100 * med, 2),
                     net_ci=[round(100 * lo_ci, 1), round(100 * hi_ci, 1)])
 
+    # 2026-12-05 (Lane B, label-basis census): the three S5 tables below print `win%` and none of
+    # them said what the win WAS. It is the venue's settlement of the token the wallet bought --
+    # NOT the sign of a realized exit, because no leg in this observation cohort was ever sold.
+    # Declared here so the census attaches a basis to all three headers instead of reading them
+    # as UNNAMED, and so a reader cannot mistake the column for our own exit book.
+    print("    [basis OUTCOME: win% = share of settled WALLET legs whose venue token winner "
+          "(tokens[].winner) matched the outcome that wallet bought; level = one observed BUY "
+          "deduped per conditionId+wallet+outcome, held to settlement at the wallet's detected "
+          "price; clock = detection ts inside the settle window; n>=20 per cell. NOT an exit "
+          "basis -- nothing in this cohort was sold]")
     print(f"    {'band':<9}{'pop':<9}{'legs':>6}{'mkts':>6}{'win%':>7}{'mean p':>8}"
           f"{'gross EV':>10}{'net EV':>9}{'median':>9}{'net CI':>18}")
     for lo, hi in BANDS:
