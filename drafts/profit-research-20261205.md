@@ -4,8 +4,8 @@
 waited on.** Only **29.3%** of C-200's question legs and **6.2%** of STANDARD's can ever receive
 a fill verdict (opened after the L2 epoch AND on a market the recorder mapped), and forward
 question flow is **6 legs/week across both lanes = 6.7 years to the booth's own 300-leg gate**.
-The class that carries the claimed profit cannot be adjudicated, at any horizon. The filled book
-is unchanged in substance: **374 legs / $5,672 / −$794.79 (−14.0%)**, ex-$100 **+0.4%**, no cell
+The class that carries the claimed profit cannot be adjudicated by the instrument we have, at any
+horizon. The filled book is unchanged in substance: **374 legs / $5,672 / −$794.79 (−14.0%)**, ex-$100 **+0.4%**, no cell
 passes the bar. **No rule change is justified today.**
 
 Instruments: `scripts/profit-path-research.py` (extended today with the item-2 gate arithmetic and
@@ -63,8 +63,8 @@ lag (Lane A, waiting); the 60% gate is not.
 
 **Forward flow closes the last escape hatch.** Legs *decided* in the last 7 days: C-200 163
 (question 2), STANDARD 42 (question 4) — **6 question legs/week**, 6.7 years to 300 legs. There is
-no future window in which this class becomes evaluable. Item 2 has been "day 19 of waiting" for
-nineteen days on a measurement that can never arrive.
+no future window in which this class becomes evaluable. Item 2 has been reported as "waiting" for
+over two weeks on a measurement that can never arrive.
 
 Recommendation (Lane A, before/after): **close item 2 as answered NO.**
 - *Before*: item 2 open; the standing rule is "no new predictors until fill adjudication covers
