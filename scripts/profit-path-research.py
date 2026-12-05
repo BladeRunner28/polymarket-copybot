@@ -498,6 +498,88 @@ def main():
               f"filled_cost=${cost:7.0f} settled_pnl={pnl:+8.2f}")
     art["clip_100_tenor_postapproval"] = ten_out
 
+    # --- 2026-12-05: ITEM 2's DECISION RULE IS ARITHMETICALLY UNREACHABLE. The approved rule
+    # reads ">=60% of the question-market legs tape out as filled at non-negative ROI". Two
+    # hard ceilings sit under it, printed here per lane:
+    #   (a) a leg opened before the L2 epoch, or on a market the recorder never mapped, can
+    #       never receive a fill verdict -- so 60% is only attainable if the bookable share
+    #       of the class is at least 60%;
+    #   (b) the class's FORWARD flow is the population a waiting period would accrue on.
+    # If attainable coverage < 60%, the rule can never fire however long we wait. That is a
+    # different answer from "not enough adjudication yet", and it decides whether item 2 is
+    # a waiting period or a closed question.
+    print("\n=== ITEM 2: can the question class EVER reach the 60% fill-adjudication gate? ===")
+    item2 = {}
+    for lane in ("BANKROLL_200", "STANDARD"):
+        q = [r for r in rows if r["botId"] == lane and vertical(r) == "question"]
+        if not q:
+            continue
+        post = [r for r in q if r["openedAt"] >= L2_EPOCH_MS]
+        mappedq = [r for r in post if r["marketId"] in mapped]
+        stampedq = [r for r in q if r["fillStatus"] is not None]
+        byfs = {}
+        for r in q:
+            k = r["fillStatus"] or "null"
+            d = byfs.setdefault(k, {"n": 0, "cost": 0.0, "pnl": 0.0})
+            d["n"] += 1
+            d["cost"] += r["simulatedPositionSize"] or 0
+            d["pnl"] += r["realizedPnl"] or 0
+        for d in byfs.values():
+            d["cost"], d["pnl"] = round(d["cost"], 2), round(d["pnl"], 2)
+            d["roi_pct"] = round(100.0 * d["pnl"] / d["cost"], 1) if d["cost"] else None
+        rec = {"legs": len(q), "cost": round(sum(r["simulatedPositionSize"] or 0 for r in q), 2),
+               "pnl": round(sum(r["realizedPnl"] or 0 for r in q), 2),
+               "by_fill_status": byfs,
+               "post_epoch": len(post), "mapped": len(mappedq), "stamped": len(stampedq),
+               "attainable_coverage_pct": round(100.0 * len(mappedq) / len(q), 1) if q else None,
+               "stamped_pct": round(100.0 * len(stampedq) / len(q), 1) if q else None}
+        item2[lane] = rec
+        print(f"  {lane:13s} question legs={len(q):5d} cost=${rec['cost']:9.0f} pnl={rec['pnl']:+9.0f}")
+        print(f"    by fillStatus: " + "  ".join(
+            f"{k} n={v['n']} pnl={v['pnl']:+.0f}" for k, v in sorted(byfs.items(), key=lambda kv: -kv[1]["n"])))
+        print(f"    post-L2={len(post)}  on-mapped-market={len(mappedq)}  stamped={len(stampedq)}"
+              f"  -> attainable coverage {rec['attainable_coverage_pct']}% (gate 60%)")
+    art["item2_question_gate"] = item2
+
+    # --- 2026-12-05: FORWARD FLOW by lane x vertical, entry vintage. How many legs of each
+    # class were DECIDED in the last 7/30 days, regardless of settlement status -- because a
+    # class with no forward flow cannot accrue the evidence a gate needs. Read from PaperTrade
+    # directly (no dedupe: this is a decision counter, not a position book).
+    con4 = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro&immutable=1", uri=True)
+    con4.row_factory = sqlite3.Row
+    flow_rows = [dict(r) for r in con4.execute("""
+        SELECT id, botId, marketId, openedAt, simulatedPositionSize, status, fillStatus
+        FROM PaperTrade WHERE isDemo=0 AND openedAt > (strftime('%s','now','-30 days')*1000)""")]
+    con4.close()
+    now_ms = max((r["openedAt"] for r in flow_rows), default=0)
+    print("\n=== FORWARD FLOW (legs DECIDED per lane x vertical; entry vintage) ===")
+    flow_out = {}
+    for lane in ("BANKROLL_200", "STANDARD"):
+        for win, days in (("7d", 7), ("30d", 30)):
+            sub = [r for r in flow_rows if r["botId"] == lane and r["openedAt"] >= now_ms - days * 86400000]
+            if not sub:
+                continue
+            vc = collections.Counter(vertical(r) for r in sub)
+            cost = round(sum(r["simulatedPositionSize"] or 0 for r in sub), 2)
+            adj = sum(1 for r in sub if r["fillStatus"] is not None)
+            rec = {"legs": len(sub), "cost": cost, "adjudicated": adj,
+                   "per_week": round(len(sub) / (days / 7.0), 1),
+                   "by_vertical": dict(vc)}
+            flow_out[f"{lane}:{win}"] = rec
+            print(f"  {lane:13s} {win:3s} legs={len(sub):4d} (${cost:7.0f})  {rec['per_week']:5.1f}/wk"
+                  f"  adj={adj:4d}  " + " ".join(f"{k}={v}" for k, v in vc.most_common(6)))
+    q7 = flow_out.get("BANKROLL_200:7d", {}).get("by_vertical", {}).get("question", 0) + \
+         flow_out.get("STANDARD:7d", {}).get("by_vertical", {}).get("question", 0)
+    if q7:
+        rec_years = 300 / (q7 / 7.0 * 52)
+        flow_out["question_weeks_to_300_legs"] = round(rec_years * 52, 1)
+        print(f"  -> question-class forward flow {q7} legs/7d -> {rec_years:.1f} years to 300 legs"
+              f" (the booth's own gate size)")
+    else:
+        flow_out["question_weeks_to_300_legs"] = None
+        print("  -> question-class forward flow is ZERO legs/7d: the gate can never accrue")
+    art["forward_flow"] = flow_out
+
     art["suppressed_cells"] = SUPPRESSED
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
