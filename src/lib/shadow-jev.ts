@@ -547,8 +547,9 @@ export interface JevShadowSummary {
   priceOnly: { n: number; auc: number | null; brier: number | null; logLoss: number | null; meanPnlPerStake: number | null; meanPnlPerStakeNetOfFee: number | null };
   /** Arm B — Jev. */
   jev: { n: number; auc: number | null; brier: number | null; logLoss: number | null; meanPnlPerStake: number | null; meanPnlPerStakeNetOfFee: number | null };
-  /** Arm C — the incumbent score, only to show it is not the arbiter. */
-  copyScore: { n: number; auc: number | null; brier: number | null };
+  /** Arm C — the incumbent score, only to show it is not the arbiter. AUC only: copyScore is a
+   *  points scale, not a probability, so Brier/logLoss are published as null with their basis. */
+  copyScore: { n: number; auc: number | null; brier: number | null; logLoss: number | null; basis: string };
   /** Counterfactual gate at a fixed jevP threshold: kept vs vetoed legs. */
   gate: {
     threshold: number;
@@ -639,7 +640,18 @@ export function summarizeJev(rows: JevShadowRow[], threshold = Number(process.en
     meanPnlPerStakeNetOfFee: mean(withModel.map(netOf)),
   };
   const withScore = scored.filter((s) => s.copyScore !== null);
-  const copyScore = stats(withScore.map((s) => s.copyScore as number), withScore.map((s) => s.label));
+  // Arm C is the incumbent score, shown only to prove it is not the arbiter. copyScore is a
+  // POINTS scale (DecisionJournal.copyScore spans 0-138, mean 64), NOT a probability, so Brier
+  // and log-loss are undefined for it: brier() would just return mean(score^2) (it published
+  // 5,547 against a 0.25 price baseline) and logLoss() clips every score >1 to 1-eps, making it
+  // a constant in the label rate (6.25). AUC is rank-based and stays valid on any monotone scale.
+  const copyScore = {
+    n: withScore.length,
+    auc: auc(withScore.map((s) => s.copyScore as number), withScore.map((s) => s.label)),
+    brier: null,
+    logLoss: null,
+    basis: "copyScore is a POINTS scale (observed 0-138), not a probability -- AUC only; Brier/logLoss are not defined for it",
+  };
 
   const kept = withModel.filter((s) => (s.jev as number) >= threshold);
   const vetoed = withModel.filter((s) => (s.jev as number) < threshold);
