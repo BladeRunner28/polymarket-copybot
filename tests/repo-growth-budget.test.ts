@@ -9,6 +9,9 @@
 import { describe, it, expect } from "vitest";
 import {
   attributeByPath,
+  packingRegime,
+  selectWindow,
+  WHOLE_BLOB_RATIO,
   budgetVerdict,
   churnBytes,
   classTotals,
@@ -228,5 +231,88 @@ describe("budgetVerdict", () => {
     const v = budgetVerdict({ currentGitBytes: 0, daily: [MB], ceilingBytes: GB2, alarmDaysToCeiling: 9000 });
     expect(v.reasons.join("; ")).toContain("crosses the");
     expect(v.reasons.join("; ")).not.toContain("ALREADY EXCEEDED");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Window selection (added 2026-12-06 with --until on scripts/repo-growth-budget.ts).
+// WHY: the 3-consecutive-night gate and the 2026-11-29 "shadow tapes buy 1.4 MB/day"
+// decline both cite PAST windows, and the script could only ever read the trailing N
+// days -- so neither figure could be re-read on the same basis. A read that cannot be
+// repeated cannot be refuted.
+// ---------------------------------------------------------------------------
+describe("selectWindow", () => {
+  const dates = ["2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01"];
+
+  it("clamps the END to --until without shortening the window", () => {
+    expect(selectWindow(dates, 7, { until: "2026-11-28", excludedPartialDay: "2026-12-01" })).toEqual([
+      "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28",
+    ]);
+  });
+
+  it("always drops the partial day, even when it is before --until", () => {
+    // The recorder is still writing today: a day that is not finished must never be counted
+    // as a complete day just because the window end sits after it.
+    const w = selectWindow(dates, 3, { until: "2026-12-01", excludedPartialDay: "2026-12-01" });
+    expect(w).toEqual(["2026-11-28", "2026-11-29", "2026-11-30"]);
+  });
+
+  it("returns a SHORT window rather than the wrong window when the history is shorter than asked", () => {
+    const w = selectWindow(["2026-11-27", "2026-11-28"], 7, {});
+    expect(w).toHaveLength(2);
+    expect(w).not.toContain("2026-11-26");
+  });
+
+  it("dedupes, sorts, and refuses malformed dates instead of inventing a day", () => {
+    expect(selectWindow(["2026-11-28", "2026-11-27", "2026-11-28", "not-a-date", ""], 7, {})).toEqual([
+      "2026-11-27", "2026-11-28",
+    ]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Storage regime (added 2026-12-06). WHY: measured on this repo, one nightly version of
+// data/jev-shadow.jsonl (86-94 MB, append-only) cost 2.4 KB on 2026-11-20 (delta-packed)
+// and 5.1-7.9 MB from 2026-11-28 on (stored whole). Capture did not change; packing did.
+// A raw-bytes view cannot see that, and the rotation decision points at the wrong file.
+// ---------------------------------------------------------------------------
+describe("packingRegime", () => {
+  it("separates a delta from a whole-blob version at the measured scale", () => {
+    // The two live pairs this instrument was built for, same file, same shape, 5 days apart.
+    const r = packingRegime([
+      { raw: 87_982_277, disk: 2_568 },      // 2026-11-26: delta against the previous version
+      { raw: 93_913_369, disk: 7_966_892 },  // 2026-12-01: stored whole
+    ]);
+    expect(r.deltaCount).toBe(1);
+    expect(r.wholeCount).toBe(1);
+    expect(r.deltaDisk).toBe(2_568);
+    expect(r.wholeDisk).toBe(7_966_892);
+  });
+
+  it("computes the share on DISK bytes, not raw bytes", () => {
+    const r = packingRegime([
+      { raw: 100 * MB, disk: 8 * MB }, // whole
+      { raw: 100 * MB, disk: 1 },      // delta
+    ]);
+    // A raw-based share would read 50%; the budget is paid in disk, so it must read ~100%.
+    expect(r.wholeDiskShare!).toBeGreaterThan(0.99);
+    expect(r.wholeDiskShare!).toBeLessThanOrEqual(1);
+  });
+
+  it("never assumes a zero-raw blob is whole, and never divides by zero", () => {
+    const r = packingRegime([{ raw: 0, disk: 4096 }]);
+    expect(r.unmeasurable).toBe(1);
+    expect(r.wholeCount).toBe(0);
+    expect(r.wholeDiskShare).toBeNull();
+  });
+
+  it("returns a null share (not a comforting 0) on an empty window", () => {
+    expect(packingRegime([]).wholeDiskShare).toBeNull();
+  });
+
+  it("uses a 1% cut, which sits three orders of magnitude above the delta arm", () => {
+    expect(WHOLE_BLOB_RATIO).toBe(0.01);
+    expect(packingRegime([{ raw: MB, disk: MB * 0.009 }]).deltaCount).toBe(1);
+    expect(packingRegime([{ raw: MB, disk: MB * 0.011 }]).wholeCount).toBe(1);
   });
 });

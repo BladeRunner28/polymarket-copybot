@@ -281,3 +281,80 @@ export function budgetVerdict(input: {
 function mbFmt(bytes: number): string {
   return `${(bytes / 1048576).toFixed(1)} MB`;
 }
+
+/**
+ * Which dates a growth window covers.
+ *
+ * WHY THIS EXISTS (2026-12-06, card git-backup-data-rotation): the 3-consecutive-night
+ * gate and the 2026-11-29 "rotating the shadow tapes buys 1.4 MB/day" decline both cite a
+ * PAST window, but the script could only ever read the trailing N complete days, so
+ * neither figure could be reproduced later on the same basis. A measurement that cannot be
+ * re-run cannot be refuted, and a declined decision then stands on a number nobody can check.
+ *
+ * `excludedPartialDay` is dropped ALWAYS (today's commits are still arriving), and
+ * `until` clamps the END of the window — never the start, never the length: asking for
+ * 5 days ending 2026-11-28 must not silently return 2 days. Callers that get fewer than
+ * they asked for are expected to say so rather than print a short window as if it were whole.
+ */
+export function selectWindow(
+  dates: string[],
+  days: number,
+  opts: { until?: string | null; excludedPartialDay?: string | null } = {},
+): string[] {
+  const until = opts.until ?? null;
+  const excluded = opts.excludedPartialDay ?? null;
+  const usable = [...new Set(dates)]
+    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+    .filter((d) => d !== excluded)
+    .filter((d) => (until ? d <= until : true))
+    .sort();
+  return usable.slice(-days);
+}
+
+export type PackingRegime = {
+  /** Blobs whose stored size is > WHOLE_BLOB_RATIO of their raw size: written whole, not delta'd. */
+  wholeCount: number;
+  wholeDisk: number;
+  wholeRaw: number;
+  deltaCount: number;
+  deltaDisk: number;
+  /** Blobs with no measurable raw size (raw <= 0): counted in neither arm, never assumed whole. */
+  unmeasurable: number;
+  totalDisk: number;
+  /** wholeDisk / totalDisk, or null when the window has no disk bytes at all. */
+  wholeDiskShare: number | null;
+};
+
+/**
+ * A blob stored at more than this fraction of its raw size is WHOLE-BLOB (zlib of the file),
+ * not a delta against a sibling. Measured on this repo 2026-12-06: a re-committed 90 MB jsonl
+ * costs 0.08 of its raw size when stored whole and 0.00003 (2.4 KB) when delta-packed, so a
+ * 1% cut sits three orders of magnitude above the delta arm and two below the whole arm.
+ */
+export const WHOLE_BLOB_RATIO = 0.01;
+
+/**
+ * Split a window's newly-added blobs into WHOLE-BLOB and DELTA storage.
+ *
+ * WHY THIS EXISTS (2026-12-06): data/jev-shadow.jsonl is re-committed nightly at the same
+ * size and the same append-only shape, yet its per-version cost moved from 2.4 KB (11-20,
+ * delta) to 5.1-7.9 MB (11-28 onward, whole). Nothing about CAPTURE changed; the storage
+ * regime did. A growth report that prints only raw bytes cannot see that — it reads a
+ * packing change as a capture increase and points the rotation decision at the wrong file,
+ * which is exactly what happened to the 1.4 MB/day figure quoted on 2026-11-29.
+ */
+export function packingRegime(blobs: { raw: number; disk: number }[]): PackingRegime {
+  let wholeCount = 0, wholeDisk = 0, wholeRaw = 0;
+  let deltaCount = 0, deltaDisk = 0;
+  let unmeasurable = 0, totalDisk = 0;
+  for (const b of blobs) {
+    if (!(b.raw > 0)) { unmeasurable += 1; continue; }
+    totalDisk += b.disk;
+    if (b.disk / b.raw > WHOLE_BLOB_RATIO) { wholeCount += 1; wholeDisk += b.disk; wholeRaw += b.raw; }
+    else { deltaCount += 1; deltaDisk += b.disk; }
+  }
+  return {
+    wholeCount, wholeDisk, wholeRaw, deltaCount, deltaDisk, unmeasurable, totalDisk,
+    wholeDiskShare: totalDisk > 0 ? wholeDisk / totalDisk : null,
+  };
+}
