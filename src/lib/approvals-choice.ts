@@ -141,10 +141,25 @@ export function approveGuard(item: ChoiceItem, requested?: string | null): Appro
   return { ok: true, choice: wanted };
 }
 
+/**
+ * "a — raise the budget to 62 MB/day" — label for a choice that is ABOUT TO BE recorded.
+ *
+ * taskBody() runs before the store is written (an approved item whose task never got created must
+ * stay pending), so the item it is handed still says `pending` with `choice: null`. Reading the
+ * label off the ITEM there printed no CHOSEN OPTION at all — the operator picked (a) and the worker
+ * was handed a pick with no answer. Verified 2026-12-06, card t_d0a19fb8.
+ */
+export function labelForChoice(item: ChoiceItem, choice: string | null | undefined): string | null {
+  const key = typeof choice === "string" ? choice.trim() : "";
+  if (!key) return null;
+  const opt = normalizeOptions(item.options).find((o) => o.key === key);
+  if (!opt) return null;
+  return opt.label === opt.key ? opt.key : `${opt.key} — ${opt.label}`;
+}
+
 /** "a — raise the budget to 62 MB/day" — the label a decided pick prints so the answer is readable. */
 export function choiceLabel(item: ChoiceItem): string | null {
   const v = choiceVerdict(item);
   if (v.kind !== "pick-decided") return null;
-  const opt = v.options.find((o) => o.key === v.choice)!;
-  return opt.label === opt.key ? opt.key : `${opt.key} — ${opt.label}`;
+  return labelForChoice(item, v.choice);
 }

@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { approveGuard, choiceLabel, choiceVerdict, normalizeOptions } from "../../../lib/approvals-choice";
+import { approveGuard, labelForChoice, choiceLabel, choiceVerdict, normalizeOptions } from "../../../lib/approvals-choice";
 import { readFileSync, writeFileSync, renameSync, existsSync } from "fs";
 import { execFileSync } from "child_process";
 import { join } from "path";
@@ -167,12 +167,16 @@ const INBOX = join(process.cwd(), "data", "recommendation-inbox.jsonl");
  * source file kept saying "pending", so the next daily brief would re-list the same ask as awaiting
  * a call and the two stores would disagree forever. Returns '' on success, or a warning string.
  */
-function persistSourceDecision(item: Item, state: "approved" | "declined" | "pending", note = ""): string {
+function persistSourceDecision(item: Item, state: "approved" | "declined" | "pending", note = "", choiceOverride?: string | null): string {
   const origin = item.origin ?? "";
   const ref = item.refId ?? "";
   if (!ref || (origin !== "research" && origin !== "inbox")) return "";
   const now = new Date().toISOString();
   const decidedNote = state === "pending" ? null : note || "decided via the approvals inbox";
+  // The answer is recorded HERE, before item.choice is written: a pick whose source file says
+  // "approved, choice: null" is exactly the dead end this module removes, and it would make the
+  // producer re-advertise an answered ask. The caller passes the choice the guard accepted.
+  const recordedChoice = state === "pending" ? null : choiceOverride !== undefined ? choiceOverride : (item.choice ?? null);
   try {
     if (origin === "research") {
       const raw = JSON.parse(readFileSync(RESEARCH_QUEUE, "utf8"));
@@ -185,7 +189,7 @@ function persistSourceDecision(item: Item, state: "approved" | "declined" | "pen
             state,
             decided: state === "pending" ? null : now,
             decided_note: decidedNote,
-            choice: state === "pending" ? null : (item.choice ?? null),
+            choice: recordedChoice,
           };
           hit = true;
         }
@@ -208,7 +212,7 @@ function persistSourceDecision(item: Item, state: "approved" | "declined" | "pen
           r.decided_note = decidedNote;
           // The chosen option travels with the decision, or the source keeps advertising an
           // approved pick with no answer in it.
-          r.choice = state === "pending" ? null : (item.choice ?? null);
+          r.choice = recordedChoice;
           return JSON.stringify(r);
         }
       } catch {
@@ -226,7 +230,7 @@ function persistSourceDecision(item: Item, state: "approved" | "declined" | "pen
   }
 }
 
-function taskBody(item: Item): string {
+function taskBody(item: Item, choice: string | null = null): string {
   // LANE A GUARD: an approval authorises a PROPOSAL, not an apply. Without this the generated task
   // body said nothing about it and a worker could legitimately read "approved" as "go ahead and ship".
   // The two-lane policy is instruction-enforced (a worktree isolates code, not prisma/dev.db).
@@ -247,7 +251,7 @@ function taskBody(item: Item): string {
     laneGuard,
     `## Proposal`,
     item.proposal ?? item.title ?? "(none recorded)",
-    ...(choiceLabel(item) ? [`\n## CHOSEN OPTION\n${choiceLabel(item)}\n`] : []),
+    ...(labelForChoice(item, choice) ? [`\n## CHOSEN OPTION\n${labelForChoice(item, choice)}\n`] : []),
     "",
     item.evidence ? `## Evidence\n${item.evidence}\n` : "",
     item.revert ? `## Revert\n${item.revert}\n` : "",
@@ -371,7 +375,7 @@ function decideOne(item: Item, action: Action, requestedChoice?: string | null):
   // own file, so creating a kanban task here would dispatch work nobody asked for AND leave the
   // source still saying "pending".
   if (item.origin === "research" || item.origin === "inbox") {
-    const warn = persistSourceDecision(item, "approved");
+    const warn = persistSourceDecision(item, "approved", "", guard.choice);
     if (warn) {
       return { ...base, ok: false, changed: false, needsDispatch: false, message: "SOURCE WRITE FAILED — item left pending, nothing recorded.", warn };
     }
@@ -404,7 +408,7 @@ function decideOne(item: Item, action: Action, requestedChoice?: string | null):
   } else {
     const res = run([
       "kanban", "--board", "medusa", "create", item.title ?? item.id,
-      "--body", taskBody(item),
+      "--body", taskBody(item, guard.choice),
       "--assignee", "default",
       "--idempotency-key", `approvals:${item.id}:a${item.attempt ?? 0}`,
       "--json",
