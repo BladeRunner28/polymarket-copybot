@@ -76,7 +76,7 @@ def hour_block(ms):
 def load(since, until):
     con = sqlite3.connect("file:%s?mode=ro" % DB, uri=True)
     q = (
-        "SELECT marketId, openedAt, simulatedPositionSize, realizedPnl "
+        "SELECT marketId, openedAt, simulatedPositionSize, realizedPnl, walletAddress, fillStatus "
         "FROM PaperTrade WHERE botId=? AND isDemo=0 AND status IN ('closed','resolved') "
         "AND realizedPnl IS NOT NULL"
     )
@@ -126,7 +126,8 @@ def boot_ci(legs):
 
 def report(title, legs, keyfn):
     groups = {}
-    for mid, opened, cost, pnl in legs:
+    for rec in legs:
+        mid, opened, cost, pnl = rec[:4]
         groups.setdefault(keyfn(mid, opened), []).append((mid, pnl or 0.0, cost or 0.0))
     print("\n%s  (n=%d legs, cost=$%.0f, PnL=$%+.2f)"
           % (title, len(legs), sum(r[2] or 0 for r in legs), sum(r[3] or 0 for r in legs)))
@@ -138,7 +139,8 @@ def report(title, legs, keyfn):
         pnl = sum(x[1] for x in ls)
         cost = sum(x[2] for x in ls)
         bym = {}
-        for m, p, c in ls:
+        for x in ls:
+            m, p = x[0], x[1]
             bym[m] = bym.get(m, 0.0) + p
         top3 = sorted(bym.values(), reverse=True)[:3]
         ex3 = pnl - sum(top3)
@@ -174,6 +176,125 @@ def main():
     print("RESIDUAL after both changes (non-dota2, outside 01-05/13:00 ET): n=%d cost=$%.0f PnL=$%+.2f ROI=%+.2f%%"
           % (len(keep), sum(r[2] or 0 for r in keep), sum(r[3] or 0 for r in keep),
              (100.0 * sum(r[3] or 0 for r in keep) / sum(r[2] or 1 for r in keep))))
+
+    # ---------------------------------------------------------------- HOUR SCAN
+    print("\n== HOUR SCAN: all 24 ET entry hours, same window ==")
+    print("[24 nominal-95%% tests are EXPECTED to throw ~1.2 false positives. A block is a rule "
+          "only if it survives a corrected interval or a pre-registered replication -- not because "
+          "it is the worst of 24.]")
+    hg = {}
+    for rec in rows:
+        mid, opened, cost, pnl = rec[:4]
+        if not opened:
+            continue
+        h = datetime.fromtimestamp(opened / 1000.0, tz=timezone.utc).astimezone(ET).hour
+        hg.setdefault(h, []).append((mid, pnl or 0.0, cost or 0.0))
+    print("  %-5s %5s %9s %9s %8s %20s" % ("hour", "legs", "cost$", "PnL$", "ROI%", "CI95 (nominal)"))
+    excl = 0
+    for h in sorted(hg):
+        ls = hg[h]
+        r, lo, hi, nm = boot_ci(ls)
+        pnl = sum(x[1] for x in ls)
+        cost = sum(x[2] for x in ls)
+        if lo is not None and (lo > 0 or hi < 0):
+            excl += 1
+        print("  %02d:00 %5d %9.0f %+9.2f %+8.1f %20s"
+              % (h, len(ls), cost, pnl, (r or 0.0) * 100,
+                 "[%+.1f%%,%+.1f%%]" % (lo * 100, hi * 100) if lo is not None else "n/a"))
+    print("  cells whose nominal CI excludes zero: %d of %d (expected ~1.2 under the null)"
+          % (excl, len(hg)))
+
+    # ------------------------------------------------------- CONCENTRATION / REDUNDANCY
+    print("\n== CONCENTRATION + CLIP-COHORT CHECKS (the two ways this is not a rule) ==")
+
+    def dissect(label, legs):
+        if not legs:
+            print("  %-24s empty" % label)
+            return
+        pnl = sum(r[3] or 0 for r in legs)
+        cost = sum(r[2] or 0 for r in legs)
+        print("  %-24s n=%3d cost=$%6.0f pnl=$%+8.2f roi=%+6.1f%%  $/leg=%+.1f"
+              % (label, len(legs), cost, pnl, 100 * pnl / cost if cost else 0, pnl / len(legs)))
+        byw = {}
+        for r in legs:
+            byw.setdefault(r[4], []).append(r)
+        for w, g in sorted(byw.items(), key=lambda x: sum(y[3] or 0 for y in x[1]))[:4]:
+            gp = sum(y[3] or 0 for y in g)
+            gc = sum(y[2] or 0 for y in g)
+            print("      wallet %-12s n=%3d pnl=$%+8.2f roi=%+6.1f%%"
+                  % (w[:12], len(g), gp, 100 * gp / gc if gc else 0))
+        print("      wallets=%d, distinct markets=%d" % (len(byw), len({y[0] for y in legs})))
+        # does removing the worst wallet kill it? (concentration test)
+        for w, g in sorted(byw.items(), key=lambda x: sum(y[3] or 0 for y in x[1]))[:2]:
+            kept = [r for r in legs if r[4] != w]
+            kp = sum(r[3] or 0 for r in kept)
+            kc = sum(r[2] or 0 for r in kept)
+            print("      drop %-12s -> n=%3d roi=%+6.1f%%" % (w[:12], len(kept), 100 * kp / kc if kc else 0))
+        # redundancy test: is the loss the >=$60 clip class v74/v75 already blocks?
+        big = [r for r in legs if (r[2] or 0) >= 60]
+        small = [r for r in legs if (r[2] or 0) < 60]
+        for lbl, g in (("clip>=$60 (blocked)", big), ("clip<$60 (live)", small)):
+            gp = sum(r[3] or 0 for r in g)
+            gc = sum(r[2] or 0 for r in g)
+            print("      %-20s n=%3d cost=$%6.0f pnl=$%+8.2f roi=%+6.1f%%"
+                  % (lbl, len(g), gc, gp, 100 * gp / gc if gc else 0))
+
+    dissect("dota2", [r for r in rows if vertical(r[0]) == "dota2"])
+    dissect("overnight 01-05 ET", [r for r in rows if hour_block(r[1]) == "overnight 01-05 ET"])
+    dissect("13:00 ET", [r for r in rows if hour_block(r[1]) == "13:00 ET"])
+    dissect("other hours", [r for r in rows if hour_block(r[1]) == "other hours"])
+
+    # ------------------------------------------------- LIVENESS OF THE WALLET SET
+    # The one decomposition that reframes every "the book loses" claim: which wallets
+    # supplied the loss, and are they still being copied? RETIRED = no leg after 11-18.
+    print("\n== WALLET-LIVENESS DECOMPOSITION (is the loss in the book we still run?) ==")
+    print("[RETIRED = the five wallets whose last open leg is >=7d old and whose window PnL "
+          "is negative; LIVE = everyone else. Read the LIVE row as UPPER-BOUND biased -- "
+          "dropping losers after the fact is how a +8% is manufactured.]")
+    last = {}
+    costs = {}
+    for rec in rows:
+        w = rec[4]
+        last[w] = max(last.get(w, 0), rec[1] or 0)
+    cutoff_w = max(last.values()) - 7 * 86400000 if last else 0
+    neg_old = {w for w, t in last.items() if t < cutoff_w}
+    print("  wallets with no leg in the final 7 days of the window: %d of %d"
+          % (len(neg_old), len(last)))
+    for w in sorted(neg_old, key=lambda w: sum((r[3] or 0) for r in rows if r[4] == w))[:8]:
+        g = [r for r in rows if r[4] == w]
+        gp = sum(r[3] or 0 for r in g)
+        gc = sum(r[2] or 0 for r in g)
+        print("    retired %-12s n=%3d cost=$%6.0f pnl=$%+8.2f roi=%+6.1f%% last=%s"
+              % (w[:12], len(g), gc, gp, 100 * gp / gc if gc else 0,
+                 datetime.fromtimestamp(last[w] / 1000, tz=timezone.utc).astimezone(ET).strftime("%Y-%m-%d")))
+
+    def blockrow(label, legs):
+        c = sum(r[2] or 0 for r in legs)
+        p = sum(r[3] or 0 for r in legs)
+        ci = boot_ci([(r[0], r[3] or 0.0, r[2] or 0.0) for r in legs])
+        lo, hi = (ci[1], ci[2]) if ci else (None, None)
+        print("  %-26s n=%3d cost=$%6.0f pnl=$%+8.2f roi=%+6.1f%% CI95 %s wallets=%d"
+              % (label, len(legs), c, p, 100 * p / c if c else 0,
+                 "[%+.1f%% %+.1f%%]" % (lo * 100, hi * 100) if lo is not None else "n/a",
+                 len({r[4] for r in legs})))
+    blockrow("ALL window", rows)
+    blockrow("LIVE wallets (still trading)", [r for r in rows if r[4] not in neg_old])
+    blockrow("RETIRED wallets", [r for r in rows if r[4] in neg_old])
+
+    print("  by fill class x liveness (a leg with no print is a bet we never placed):")
+    for fc in ("filled", "unfilled", None):
+        for lbl, sel in (("LIVE", lambda r: r[4] not in neg_old),
+                         ("RETIRED", lambda r: r[4] in neg_old)):
+            g = [r for r in rows if r[5] == fc and sel(r)]
+            if not g:
+                continue
+            c = sum(r[2] or 0 for r in g)
+            p = sum(r[3] or 0 for r in g)
+            print("    %-8s %-8s n=%3d cost=$%6.0f pnl=$%+8.2f roi=%+6.1f%%"
+                  % (str(fc), lbl, len(g), c, p, 100 * p / c if c else 0))
+
+
+
 
 
 if __name__ == "__main__":

@@ -575,6 +575,137 @@ def main():
                   f"wide {arw['n']:3d} legs {pct(arw['roi']):>8}  "
                   f"({len({r['walletAddress'] for r in rest})} wallets)")
 
+    # ------------------------------------------------------------------ S10
+    print("\n== S10 SPREAD REPLICATION: wallet artifact, vintage artifact, or gate? ==")
+    print("[question reopened because S9's pooled 'EVERY OTHER' row changed sign between "
+          "the 12-03 and 12-06 read. A gate needs: monotone dose, survival of a wallet "
+          "jackknife, and no single-market explanation.]")
+
+    def jk_wallet(rows):
+        """Leave-one-wallet-out ROI range -- a crude but honest concentration check."""
+        ws = sorted({r["walletAddress"] for r in rows})
+        if len(ws) < 5:
+            return (None, None, None)
+        rois = []
+        for w in ws:
+            kept = [r for r in rows if r["walletAddress"] != w]
+            a = agg(kept)
+            if a["roi"] is not None:
+                rois.append((a["roi"], w))
+        rois.sort()
+        if not rois:
+            return (None, None, None)
+        return (rois[0][0], rois[-1][0], rois[-1][1])
+
+    for bot in BOTS:
+        rows = [r for r in load_with_spread(con, bot) if r["fillClass"] == "filled"
+                and r["risk"] < 60 and r["spread"] is not None]
+        if not rows:
+            print(f"{bot:14} no filled legs with a spread stamp")
+            continue
+        span_lo = min(r["openedAt"] for r in rows)
+        span_hi = max(r["openedAt"] for r in rows)
+        print(f"\n{bot}: {len(rows)} filled clip<60 legs with a spread stamp, "
+              f"opened {time.strftime('%Y-%m-%d', time.gmtime(span_lo/1000))} .. "
+              f"{time.strftime('%Y-%m-%d', time.gmtime(span_hi/1000))}, "
+              f"{len({r['marketId'] for r in rows})} markets, "
+              f"{len({r['walletAddress'] for r in rows})} wallets")
+
+        # A. dose-response across spread buckets
+        print(f"  {'bucket':10} {'legs':>5} {'$risk':>7} {'PnL':>8} {'ROI':>8} "
+              f"{'mkts':>5} {'wallet':>6}")
+        buckets = [(None, 0.0101, "<=1c"), (0.0101, 0.0205, "1-2c"), (0.0205, 0.0305, "2-3c"),
+                   (0.0305, 0.0505, "3-5c"), (0.0505, None, ">5c")]
+        for lo_, hi_, lbl in buckets:
+            g = [r for r in rows
+                 if (lo_ is None or r["spread"] > lo_) and (hi_ is None or r["spread"] <= hi_)]
+            if not g:
+                continue
+            a = agg(g)
+            print(f"  {lbl:10} {a['n']:5d} {a['risk']:7.0f} {a['pnl']:8.1f} "
+                  f"{pct(a['roi']):>8} {len({r['marketId'] for r in g}):5d} "
+                  f"{len({r['walletAddress'] for r in g}):6d}")
+            out.setdefault(f"S10_dose_{bot}", {})[lbl] = dict(a, markets=len({r["marketId"] for r in g}))
+
+        wide = [r for r in rows if r["spread"] > 0.0205]
+        tight = [r for r in rows if r["spread"] <= 0.0205]
+        aw, at = agg(wide), agg(tight)
+
+        # B. vintage -- where the wide legs come from in time
+        print(f"  {'week':10} {'wide n':>7} {'wide ROI':>9} | {'tight n':>8} {'tight ROI':>10}")
+        weeks = {}
+        for r in rows:
+            wk = time.strftime("%G-W%V", time.gmtime(r["openedAt"] / 1000))
+            weeks.setdefault(wk, {"wide": [], "tight": []})[
+                "wide" if r["spread"] > 0.0205 else "tight"].append(r)
+        for wk in sorted(weeks):
+            gw, gt = weeks[wk]["wide"], weeks[wk]["tight"]
+            print(f"  {wk:10} {len(gw):7d} {pct(agg(gw)['roi']) if gw else 'n/a':>9} | "
+                  f"{len(gt):8d} {pct(agg(gt)['roi']) if gt else 'n/a':>10}")
+        weeks_out = {wk: (len(v["wide"]), agg(v["wide"])["roi"] if v["wide"] else None)
+                     for wk, v in weeks.items()}
+        out[f"S10_weeks_{bot}"] = weeks_out
+
+        # C. market concentration inside the wide class
+        bym = {}
+        for r in wide:
+            bym.setdefault(r["marketId"], []).append(r)
+        topm = sorted(((sum(r["risk"] for r in g), m, len(g)) for m, g in bym.items()), reverse=True)[:3]
+        print(f"  wide class: {aw['n']} legs in {len(bym)} markets; top-3 markets carry "
+              f"{100*sum(t[0] for t in topm)/aw['risk'] if aw['risk'] else 0:.0f}% of wide risk "
+              f"(leg counts {[t[2] for t in topm]})")
+
+        # D. wallet jackknife + the pooled others
+        print(f"  wide: {aw['n']} legs ${aw['risk']:.0f} {pct(aw['roi'])} | "
+              f"tight: {at['n']} legs ${at['risk']:.0f} {pct(at['roi'])}")
+        lo_j, hi_j, worst = jk_wallet(wide)
+        if lo_j is not None:
+            print(f"  wide leave-one-wallet-out ROI range: {pct(lo_j)} .. {pct(hi_j)} "
+                  f"(most influential: {worst[:14]}..)")
+        for w in sorted({r["walletAddress"] for r in wide},
+                        key=lambda w: -sum(1 for r in wide if r["walletAddress"] == w))[:3]:
+            g = [r for r in wide if r["walletAddress"] == w]
+            rest = [r for r in wide if r["walletAddress"] != w]
+            ar = agg(rest)
+            ci_pt, ci_lo, ci_hi = cluster_roi_ci(rest)
+            e3 = ex_top_n(rest, 3)
+            print(f"  drop {w[:14]}.. ({len(g)} wide legs, {pct(agg(g)['roi'])}) -> "
+                  f"rest {ar['n']} legs {pct(ar['roi'])} CI95 "
+                  f"{'n/a' if ci_lo is None else f'[{ci_lo:+.1f},{ci_hi:+.1f}]'} "
+                  f"ex3 {pct(e3['roi']) if e3 else 'n/a'} "
+                  f"({len({r['marketId'] for r in rest})} mkts, {len({r['walletAddress'] for r in rest})} wallets)")
+
+        # E. pre-registered 12-03 re-open condition, stated as a status not a vibe
+        big_wide = [(w, [r for r in wide if r["walletAddress"] == w]) for w in {r["walletAddress"] for r in wide}]
+        big_wide = [(w, g) for w, g in big_wide if len(g) >= 30]
+        status = []
+        for w, g in big_wide:
+            t = [r for r in tight if r["walletAddress"] == w]
+            gap = (agg(t)["roi"] or 0) - (agg(g)["roi"] or 0) if t else None
+            status.append((w[:14], len(g), gap))
+        print(f"  PRE-REG 12-03 RE-OPEN (>=30 wide legs in a wallet, >=20pp gap): "
+              f"{'MET' if any(s[2] is not None and s[2] >= 20 for s in status) else 'NOT MET'} "
+              f"-- candidates {status}")
+
+        # F. the counterfactual, lifetime and 30d, in dollars and per day
+        def counterfact(rows_sub, label):
+            wsub = [r for r in rows_sub if r["spread"] > 0.0205]
+            a_all = agg(rows_sub)
+            skip = agg([r for r in rows_sub if r["spread"] <= 0.0205])
+            days = (max(r["openedAt"] for r in rows_sub) - min(r["openedAt"] for r in rows_sub)
+                    ) / 86400000.0 or 1.0
+            print(f"  {label}: skip wide>2c removes {len(wsub)} legs / ${sum(r['risk'] for r in wsub):.0f} risk / "
+                  f"${sum(r['pnl'] for r in wsub):.1f} PnL -> book {pct(a_all['roi'])} => {pct(skip['roi'])} "
+                  f"on {skip['n']} legs; delta ${-sum(r['pnl'] for r in wsub):.1f} over {days:.1f}d "
+                  f"= ${-sum(r['pnl'] for r in wsub)/days:.2f}/d")
+            out.setdefault(f"S10_cf_{bot}", {})[label] = dict(
+                removed_n=len(wsub), removed_risk=sum(r["risk"] for r in wsub),
+                removed_pnl=sum(r["pnl"] for r in wsub), roi_all=a_all["roi"],
+                roi_skip=skip["roi"], days=days)
+        counterfact(rows, "lifetime")
+        cutoff = NOW_MS - 30 * 86400000
+        counterfact([r for r in rows if r["openedAt"] >= cutoff], "last 30d")
+
     if "--json" in ARGS:
         with open("data/profit-capital-day.json", "w") as f:
             json.dump(out, f, indent=1, default=str)
