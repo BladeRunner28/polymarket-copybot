@@ -1,5 +1,5 @@
 {
-  "_doc": "Machine-checkable apply-state map for card approval-apply-state-audit. One row per APPROVED card the approval gate prints. state = the verdict; probe = the observation that must hold for the verdict to stand (a disagreement prints PROBE-MISMATCH and exits 1). measurement-only and WITHDRAWN rows now carry a basis probe too (2026-12-03): the instrument or artifact that produced their number, PLUS the live anchor that would move if the decision were ever applied (a RuleSet value, a board tag). A probe is a falsifier for the verdict, never a substitute for it. 2026-12-03 (Lane B): three anchors re-pointed after RuleSet v75 landed as the operator's C-200 exposure cut — see each row's evidence. States unchanged.",
+  "_doc": "Machine-checkable apply-state map for card approval-apply-state-audit. One row per APPROVED card the approval gate prints. state = the verdict; probe = the observation that must hold for the verdict to stand (a disagreement prints PROBE-MISMATCH and exits 1). measurement-only and WITHDRAWN rows now carry a basis probe too (2026-12-03): the instrument or artifact that produced their number, PLUS the live anchor that would move if the decision were ever applied (a RuleSet value, a board tag). A probe is a falsifier for the verdict, never a substitute for it. 2026-12-03 (Lane B): three anchors re-pointed after RuleSet v75 landed as the operator's C-200 exposure cut \u2014 see each row's evidence. States unchanged.",
   "rows": {
     "c200-intent-link-repair": {
       "state": "APPLIED",
@@ -37,13 +37,13 @@
       }
     },
     "fee-booking-net-ledger": {
-      "state": "NOT-APPLIED",
+      "state": "PARTIAL",
       "change": "book the taker fee in the ledger and the ladder advance (feeUsd columns on PaperTrade)",
-      "evidence": "src/lib/fee.ts exists as an instrument, but the PaperTrade table carries no fee column (22 columns, none matching /fee/), and paper.ts writes realizedPnl from the price path alone",
+      "evidence": "2026-12-06 Phase 0a: the four columns (feeUsd, feeExitUsd, feeRate, feeBasis) now exist and 13,513 of 13,513 settled non-demo legs carry a fee (SUM $3,297.29); scripts/backfill-fee-usd.ts --apply was run with a row-level dump at data/backfill-fee-20261206.json, and realizedPnl was verified unchanged. STILL MISSING: the read path. feeNetLedgerEnabled()/netPnl() have no consumer outside src/lib/fee.ts, so the EOD and the dashboard still publish gross; and the ladder advance still ignores fees.",
       "probe": {
-        "kind": "schema_absent",
-        "table": "PaperTrade",
-        "column_contains": "fee"
+        "kind": "sqlite",
+        "sql": "SELECT CASE WHEN (SELECT COUNT(*) FROM PaperTrade WHERE isDemo=0 AND status IN ('closed','resolved')) > 0 AND (SELECT COUNT(*) FROM PaperTrade WHERE isDemo=0 AND status IN ('closed','resolved') AND feeUsd IS NULL) = 0 THEN 1 ELSE 0 END",
+        "expect": 1
       }
     },
     "fill-verdict-from-tape": {

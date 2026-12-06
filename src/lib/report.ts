@@ -24,6 +24,7 @@
  */
 
 import { prisma } from "./db";
+import { bookedPnl } from "./paper";
 import { computeBenchmarks, beatBlindOnMatchedBasis } from "./benchmarks";
 import { computeEdgeCostSnapshot, edgeCostLines } from "./copy-cost";
 import { researchLivenessLine } from "./source-liveness-read";
@@ -706,11 +707,20 @@ export type { Payoff } from "./payoff";
  * evidence and the fact sheet use, so the four surfaces cannot drift into different populations.
  */
 export function payoffStats(
-  rows: { realizedPnl: number | null; simulatedPositionSize: number; closedAt: Date | null; resolvedAt: Date | null }[]
+  rows: {
+    realizedPnl: number | null;
+    simulatedPositionSize: number;
+    closedAt: Date | null;
+    resolvedAt: Date | null;
+    // 2026-12-06 (Phase 0b of the two-$1,500-lane plan): payoff and win-rate must be fill-aware.
+    // bookedPnl() returns 0 for a leg the resolver proved was never a position; without this the
+    // EOD's win rate and payoff companions counted legs we never bought as if they were outcomes.
+    fillStatus?: string | null;
+  }[]
 ): Payoff {
   return payoffSummary(
     rows.map((t) => ({
-      pnl: t.realizedPnl,
+      pnl: bookedPnl(t, t.realizedPnl ?? 0),
       stake: t.simulatedPositionSize ?? 0,
       at: t.closedAt ?? t.resolvedAt,
     }))
@@ -820,7 +830,7 @@ export async function generateDailyReport(
   const stdFinished = allFinished.filter((t) => t.botId === "STANDARD");
   const cmpFinished = allFinished.filter((t) => t.botId === "BANKROLL_200");
 
-  const stdPnlToday = stdResolvedToday.reduce((a, t) => a + (t.realizedPnl ?? 0), 0);
+  const stdPnlToday = stdResolvedToday.reduce((a, t) => a + bookedPnl(t, t.realizedPnl ?? 0), 0);
   // 2026-11-16 self-audit: this was one anonymous sum of settled realized PLUS the
   // mark-to-market on every open leg, printed as "Total PnL" one line above a Win Rate
   // line whose ROI is realized-only on settled legs. The two cannot be reconciled:
@@ -828,7 +838,7 @@ export async function generateDailyReport(
   // $115,224" (8.0% x 115,224 = $9,218). The $258 gap is exactly the open-book MTM
   // (-$265.06) — a reader checking the arithmetic had no way to find it. Split the
   // components and name them so both bases are visible on the same line.
-  const stdRealized = stdFinished.reduce((a, t) => a + (t.realizedPnl ?? 0), 0);
+  const stdRealized = stdFinished.reduce((a, t) => a + bookedPnl(t, t.realizedPnl ?? 0), 0);
   const stdOpenMtm = standardOpen.reduce((a, t) => a + t.unrealizedPnl, 0);
   const stdTotalPnl = stdRealized + stdOpenMtm;
   const stdPayoff = payoffStats(stdFinished);
@@ -837,15 +847,15 @@ export async function generateDailyReport(
   // payoff printed beside it (prereg Part C, 2026-10-28).
   const stdWinRate = stdPayoff.winRate;
 
-  const cmpPnlToday = cmpResolvedToday.reduce((a, t) => a + (t.realizedPnl ?? 0), 0);
-  const cmpRealized = cmpFinished.reduce((a, t) => a + (t.realizedPnl ?? 0), 0);
+  const cmpPnlToday = cmpResolvedToday.reduce((a, t) => a + bookedPnl(t, t.realizedPnl ?? 0), 0);
+  const cmpRealized = cmpFinished.reduce((a, t) => a + bookedPnl(t, t.realizedPnl ?? 0), 0);
   const cmpOpenMtm = compoundOpen.reduce((a, t) => a + t.unrealizedPnl, 0);
   const cmpTotalPnl = cmpRealized + cmpOpenMtm;
   const cmpWinRate = cmpPayoff.winRate;
 
   // Tail totals reported separately so the two bots' day figures stay clean.
-  const tailCmp = tailRows.filter((t) => t.botId === "BANKROLL_200").reduce((a, t) => a + (t.realizedPnl ?? 0), 0);
-  const tailStd = tailRows.filter((t) => t.botId === "STANDARD").reduce((a, t) => a + (t.realizedPnl ?? 0), 0);
+  const tailCmp = tailRows.filter((t) => t.botId === "BANKROLL_200").reduce((a, t) => a + bookedPnl(t, t.realizedPnl ?? 0), 0);
+  const tailStd = tailRows.filter((t) => t.botId === "STANDARD").reduce((a, t) => a + bookedPnl(t, t.realizedPnl ?? 0), 0);
 
   const cmpBankroll = bankrolls.find((b) => b.botId === "BANKROLL_200");
 
@@ -883,24 +893,24 @@ export async function generateDailyReport(
   const isStack = (t: { walletAddress: string; marketId: string; outcome: string }) =>
     (bookKeyCounts.get(stackKey(t)) ?? 0) > 1;
   const stackedDayRows = stdResolvedToday.filter(isStack);
-  const stackedDayPnl = stackedDayRows.reduce((a, t) => a + (t.realizedPnl ?? 0), 0);
+  const stackedDayPnl = stackedDayRows.reduce((a, t) => a + bookedPnl(t, t.realizedPnl ?? 0), 0);
   const stdNetOfStacks = stdPnlToday - stackedDayPnl;
   const byStackKey = new Map<string, number>();
   for (const t of stdResolvedToday.filter(isStack)) {
     const k = stackKey(t);
-    byStackKey.set(k, (byStackKey.get(k) ?? 0) + (t.realizedPnl ?? 0));
+    byStackKey.set(k, (byStackKey.get(k) ?? 0) + bookedPnl(t, t.realizedPnl ?? 0));
   }
   const largestStack = [...byStackKey.entries()].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
   const largestStackShare = largestStack && stdPnlToday !== 0 ? Math.abs(largestStack[1] / stdPnlToday) : 0;
 
-  const best = [...stdResolvedToday].sort((a, b) => (b.realizedPnl ?? 0) - (a.realizedPnl ?? 0))[0];
+  const best = [...stdResolvedToday].sort((a, b) => bookedPnl(b, b.realizedPnl ?? 0) - bookedPnl(a, a.realizedPnl ?? 0))[0];
   // (a `worst` twin was computed here and never printed anywhere — removed
   // 2026-11-13 so the line a reader trusts is not sitting next to dead code)
 
   // Wallet performance today (Standard strategy used for benchmarks)
   const byWallet = new Map<string, number>();
   for (const t of stdResolvedToday) {
-    byWallet.set(t.walletAddress, (byWallet.get(t.walletAddress) ?? 0) + (t.realizedPnl ?? 0));
+    byWallet.set(t.walletAddress, (byWallet.get(t.walletAddress) ?? 0) + bookedPnl(t, t.realizedPnl ?? 0));
   }
   const walletsSorted = [...byWallet.entries()].sort((a, b) => b[1] - a[1]);
   const bestWallets = walletsSorted.slice(0, 3).map(([a, p]) => ({ address: a, pnl: p }));
