@@ -223,6 +223,19 @@ model PaperTrade {
   fillStatus            String?
   fillBasis             String? // book-window | tape-lower-bound | tape-flat | unresolved
   fillResolvedAt        DateTime?
+  // FEE BOOKING (card `fee-booking-net-ledger`, approved in principle; applied 2026-12-06 under
+  // the two-$1,500-lane plan, Phase 0). Law: taker fee = C * rate * p * (1-p), imported from
+  // src/lib/fee.ts — never reimplemented here. `realizedPnl` is DELIBERATELY untouched: it stays
+  // the price-path number it has always been, so every historical figure, rollup and series stays
+  // byte-identical and the net figure is derived at read time behind FEE_NET_LEDGER. That makes the
+  // whole change reversible by unsetting a flag or running `backfill-fee-usd.ts --revert`.
+  // Why it matters: the book has always been GROSS. Measured on the live era, the fee is ~2.15% of
+  // notional, and fill-verified it moves -18.4% to -20.6% and break-even from 41.52% to 42.73%.
+  feeUsd                Float? // entry taker fee in dollars
+  feeExitUsd            Float? // exit taker fee — only on status='closed' (a real sell); a
+  //                              settlement/redeem is not a sale, so resolved legs carry 0 here
+  feeRate               Float? // the rate used, stamped so a venue-truth recapture can supersede it
+  feeBasis              String? // 'proxy:<category>' | 'venue' — modelled vs published rate
   isDemo                Boolean   @default(false)
   openedAt              DateTime  @default(now())
   closedAt              DateTime?
