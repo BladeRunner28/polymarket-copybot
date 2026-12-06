@@ -139,6 +139,36 @@ function selfTest(): void {
     retiredRead.reasons[0],
   ]);
 
+  // 2026-12-06: the retirement map is a claim, so it gets a falsifier. A retired source that writes
+  // AFTER its decision date, inside its policy window, is either re-enabled or still being written
+  // to — it pages, and the reason says which contradiction it is. Legitimated negative controls:
+  // a row from BEFORE the decision (the normal "retired while live" case) must stay silent, and the
+  // same post-decision row read 90 days later must go quiet again.
+  const retiredWriting: SourceEmission = { ...retiredSource, lastEmitAt: h(2) };
+  const [retiredWritingRead] = classifyAll([retiredWriting], now);
+  checks.push([
+    "retired source writing AFTER its decision pages",
+    retiredWritingRead.status === "RETIRED_EMITTING" && retiredWritingRead.pageRequired,
+    retiredWritingRead.status,
+  ]);
+  checks.push([
+    "…and the page names the contradiction",
+    retiredWritingRead.reasons.join().includes("EMITTING 2.0h ago despite retirement"),
+    retiredWritingRead.reasons[1] ?? "",
+  ]);
+  const retiredWhileLive: SourceEmission = { ...retiredSource, lastEmitAt: new Date("2026-09-04T22:00:00Z") };
+  const [retiredWhileLiveRead] = classifyAll([retiredWhileLive], new Date("2026-09-05T06:00:00Z"));
+  checks.push([
+    "a row from BEFORE the decision does not page (retired-while-live)",
+    retiredWhileLiveRead.status === "RETIRED" && !retiredWhileLiveRead.pageRequired,
+    retiredWhileLiveRead.status,
+  ]);
+  checks.push([
+    "the post-decision row goes quiet once it is old",
+    retiredRead.status === "RETIRED" && !retiredRead.pageRequired,
+    retiredRead.status,
+  ]);
+
   // NEGATIVE CONTROL: the old rows-only reading of the same inert source.
   const [oldReading] = classifyAll([{ ...inert, opinionatedRows: inert.rows }], now);
   checks.push(
@@ -247,6 +277,7 @@ async function main() {
   }
   if (!readings.some((r) => r.pageRequired)) {
     const retiredN = readings.filter((r) => r.status === "RETIRED").length;
+    // RETIRED_EMITTING is an ALARM, so it can never reach this branch; the count stays exact anyway.
     console.log(
       `[ALARM] none — ${readings.length - retiredN}/${readings.length} sources are emitting and can carry a sign` +
         (retiredN > 0 ? ` (${retiredN} retired by decision, not judged)` : "")

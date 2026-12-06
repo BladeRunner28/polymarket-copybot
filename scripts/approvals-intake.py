@@ -266,6 +266,12 @@ def inbox_items(existing):
             "createdAt": r.get("requested"),
             "decidedAt": None, "decidedVia": None, "kanbanTaskId": None,
         })
+        # 2026-12-06: an inbox ask can be a PICK (recommend.py --option). Carry the declaration so
+        # the page can render one button per option; an answer with no options is unanswerable.
+        if r.get("options"):
+            out[-1]["options"] = list(r.get("options") or [])
+        if r.get("choice"):
+            out[-1]["choice"] = r.get("choice")
     return out
 
 
@@ -395,6 +401,14 @@ def main():
             # Sticky decisions: never reset what the operator already answered.
             for key in ("status", "decidedAt", "decidedVia", "kanbanTaskId"):
                 item[key] = prior.get(key)
+            # 2026-12-06 (Lane B): a PICK's declared options and the chosen key are part of the
+            # answer and are NOT derivable from the source (a roadmap card states its options in
+            # prose). Without this line every intake run dropped them, so a pick that HAD been
+            # answered would silently revert to "approved with no choice" — the exact defect the
+            # options/choice fields were added to make visible.
+            for key in ("options", "choice"):
+                if key in prior:
+                    item[key] = prior.get(key)
             item["createdAt"] = prior.get("createdAt") or now
             kept += 1
         else:
@@ -418,7 +432,9 @@ def main():
         for item in source_fn(existing):
             prior = existing.get(item["id"])
             if prior and prior.get("status") in ("approved", "declined"):
-                item.update({k: prior.get(k) for k in ("status", "decidedAt", "decidedVia")})
+                item.update({k: prior.get(k) for k in ("status", "decidedAt", "decidedVia", "choice")})
+            if prior and "options" in prior and "options" not in item:
+                item["options"] = prior.get("options")
             else:
                 item["status"] = "pending"
             item["createdAt"] = (prior or {}).get("createdAt") or item.get("createdAt") or now

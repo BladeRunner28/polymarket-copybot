@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T07:05:57-06:00",
+  "updatedAt": "2026-12-06T09:06:39-06:00",
   "counts": {
-    "pending": 19,
+    "pending": 22,
     "approved": 91,
     "declined": 1,
     "excluded": 18,
@@ -350,6 +350,66 @@
       "decidedAt": null,
       "decidedVia": null,
       "kanbanTaskId": null
+    },
+    {
+      "id": "apr-rec-ce8e116e50d2",
+      "lane": "R",
+      "status": "pending",
+      "title": "DECLINE the dota2 blacklist and the 01-05/13:00 ET entry gate: 83% of the measured loss is the clip class v74 already blocks and the rest is a wallet silent since 11-18",
+      "proposal": "Do not ship either rule floated by the 12-05 daily report (C-200 dota2 blacklist; overnight 01-05 + 13:00 ET entry block). If the hour effect is to be pursued at all, pre-register it as a forward clip-normalised live-wallet read of >=300 legs with a vertical control, not as a gate fitted to 30 days.",
+      "evidence": "C-200, close-date window >=2026-11-03, 731 legs/4,119/-0.9%: dota2 53 legs -51.3% CI[-74.5,-19.6] but 42 legs/-592.66 from 0x52b7fc8a (last leg 2026-11-18) and 5 legs at >=60 clip = -500; live-clip residual 11 legs -4.7%. 13:00 ET -504.90 of which 5 >=60-clip legs carry -400; live-clip 32 legs -104.90. Hour scan: 6 of 22 ET cells exclude zero at nominal 95%; 14:00 -20.6% and 15:00 -33.6% are not in the proposal. Instrument scripts/vertical-bootstrap.py.",
+      "revert": "Nothing applied; no revert needed. If a gate is later wanted, it must be re-proposed with a forward read.",
+      "source": "inbox:rec-ce8e116e50d2",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-ce8e116e50d2",
+      "requestedBy": "profit-review-daily",
+      "createdAt": "2026-12-06T07:46:22-06:00",
+      "decidedAt": null,
+      "decidedVia": null,
+      "kanbanTaskId": null
+    },
+    {
+      "id": "apr-rec-7d1f5a7babd9",
+      "lane": "A",
+      "status": "pending",
+      "title": "RE-BASE the pending C-200 exposure cut (apr-rec-aed49ac8b4bc) on live wallets before applying \u2014 its -18% is filled RETIRED -22.1% vs filled LIVE -7.8%",
+      "proposal": "Withdraw or re-base the exposure/clip cut: it was measured on 221 filled legs including five wallets with zero legs since 2026-11-18 that alone account for -1,013.17 against a -127.83 window. Apply a cut only if the live-wallet, filled, clip<0 cohort is CI-negative at >=150 legs.",
+      "evidence": "scripts/vertical-bootstrap.py WALLET-LIVENESS, C-200, close-date window >=2026-11-03: ALL 731 legs -0.9% CI[-11.7,+11.9]; LIVE 11 wallets 561 legs +4.2% CI[-5.9,+16.3]; RETIRED 24 wallets 170 legs -11.9% CI[-35.4,+19.7]; filled LIVE -7.8% (109 legs/,512) vs filled RETIRED -22.1% (86 legs/,262). Five retired wallets (0x52b7fc8a,0x17dd123a,0xe156c859,0xc46661a5,0x26165df1) = -1,013.17.",
+      "revert": "Nothing applied. If the card is re-based, its revert is unchanged: kellyMaxSizeUsd back to 100 via the normal apply path.",
+      "source": "inbox:rec-7d1f5a7babd9",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-7d1f5a7babd9",
+      "requestedBy": "profit-review-daily",
+      "createdAt": "2026-12-06T07:46:25-06:00",
+      "decidedAt": null,
+      "decidedVia": null,
+      "kanbanTaskId": null
+    },
+    {
+      "id": "apr-rec-62c5efe11b36",
+      "lane": "A",
+      "status": "pending",
+      "title": "PICK ONE lever for .git growth: 77 MB/day median vs the 40 MB/day budget, 926 MiB over the ceiling \u2014 the 11-29 and 12-03 asks were approved with NO option and can never be answered",
+      "proposal": "One pick closes three asks. The 2026-11-29 ask (apr-repo-growth-budget-vs-irreducible-tape) and the 2026-12-03 ask (apr-rec-3484cc78bf32) were both recorded APPROVED on this page while naming no option; the store is sticky, so neither can be decided again, and the shadow-tape ask (rec-f8f6a0ed3c46) is the same lever as option c below. Choose ONE: a = accept the tape (raise the budget to the measured rate and the ceiling, so the nightly alarm re-arms on a NEW class instead of a known one); b = cut the kalshi-1c-queue capture cadence; c = untrack and rotate the three append-only shadow tapes; d = leave it and accept both the breach and the exclusion list as the archive. Nothing is applied \u2026",
+      "evidence": "population = every blob newly added to the object store by day diffs; level = one blob; bytes = on-disk (the unit the budget and ceiling are paid in); clock = commit dates UTC at HEAD, read 2026-12-06T04:31Z. Object store 2,973.8 MiB vs the 2,048 MiB ceiling = 925.8 MiB over (13 days of headroom at the measured rate). Write rate median 77.0 MB/day over the 7 complete UTC days 2026-11-28..12-04 (min 74.5, max 127.3). Composition of the 11-30..12-04 window: kalshi capture 67.6% (tape 29.40 + 1c-queue 27.71 MB/day, protected by the 2026-10-12 override), shadow trio 10.23 MB/day = 13.9%, weather 4.47. Since 2026-11-28 git stores 786/786 new blobs WHOLE (0 delta-packed; jev-shadow went 2.4 KB/ver",
+      "revert": "(a) two constants in src/lib/repo-growth-budget.ts \u2014 git revert. (b) one cron line in the kalshi-1c-queue wrapper \u2014 restore it. (c) git checkout <commit> -- .gitignore && git add the three data/*-shadow.jsonl (files stay on disk either way; only the nightly commit stops). (d) nothing changes.",
+      "source": "inbox:rec-62c5efe11b36",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-62c5efe11b36",
+      "requestedBy": "copybot-backlog-worker",
+      "createdAt": "2026-12-06T09:05:01-06:00",
+      "decidedAt": null,
+      "decidedVia": null,
+      "kanbanTaskId": null,
+      "options": [
+        "a|accept the tape: budget 62 MB/day + ceiling 16,384 MiB",
+        "b|cut the kalshi-1c-queue capture cadence",
+        "c|untrack + rotate the shadow trio (10.2 MB/day)",
+        "d|leave it: accept the breach and the exclusion list"
+      ]
     },
     {
       "id": "apr-research-xyonium-reach-mcp",
@@ -1497,7 +1557,22 @@
       "decidedVia": "approvals-inbox",
       "kanbanTaskId": "t_b5b721ed",
       "_card_dates": "Carded 2026-11-29 by git-backup-data-rotation (commit 334220f9) after the disk-basis re-measurement \u00b7 PROPOSAL WRITTEN 2026-11-29 (Lane A, nothing applied): drafts/repo-growth-budget-decision-20261129.md \u2014 option (a) as carded does NOT silence the nightly line (the ceiling arm fires independently, and WARN still prints); recommends budget 70 MB/day + ceiling 8192 MiB, which goes silent 2026-12-03 and re-arms 33 nights out \u00b7 awaiting the operator's pick",
-      "_column": "Backlog"
+      "_column": "Backlog",
+      "options": [
+        {
+          "key": "a1",
+          "label": "raise the growth budget to the measured rate (62 MB/day) and the ceiling to 16,384 MiB \u2014 accept the tape"
+        },
+        {
+          "key": "a2",
+          "label": "cut the kalshi-1c-queue cadence (~19.3 MB/day) and keep the 40 MB/day budget"
+        },
+        {
+          "key": "a3",
+          "label": "leave it \u2014 the nightly line keeps printing a breach"
+        }
+      ],
+      "choice": null
     },
     {
       "id": "apr-db-snapshot-downsample",
@@ -1815,7 +1890,19 @@
       "createdAt": "2026-12-03T07:03:45-06:00",
       "decidedAt": "2026-12-03T15:34:06.198Z",
       "decidedVia": "approvals-inbox",
-      "kanbanTaskId": null
+      "kanbanTaskId": null,
+      "options": [
+        {
+          "key": "a",
+          "label": "untrack and rotate the append-only kalshi tapes by class"
+        },
+        {
+          "key": "b",
+          "label": "accept the overage and the exclusion list as the intended archive"
+        }
+      ],
+      "choice": null,
+      "_pick_backfill": "2026-12-06 Lane B: options transcribed from THIS item's own proposal text (no option was invented); the item had been approved 2026-11-29/12-03 with no chosen option and no way to record one. See src/lib/approvals-choice.ts."
     },
     {
       "id": "apr-rec-4c2d9f68cdf0",

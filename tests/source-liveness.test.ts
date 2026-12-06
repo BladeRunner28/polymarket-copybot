@@ -4,11 +4,17 @@
  *
  * What is pinned is the pair of failures the card was written for, because both
  * of them looked healthy on every surface the repo had:
- *   - a feed that STOPPED (quiver_congress_trade: 190 rows, nothing for 70 days)
- *   - a feed that NEVER CONTRIBUTED (govinfo_fr_notice: 1,210 rows, all 0.0)
+ *   - a feed that STOPPED (measured then: quiver_congress_trade, 190 rows, 70 days quiet)
+ *   - a feed that NEVER CONTRIBUTED (measured then: govinfo_fr_notice, 1,210 rows, all 0.0)
  * Both must page; a live feed must not. Plus the two ways an alarm can lie: a
  * negative silence from clock skew, and a policy inherited from a default that
  * pretends to be measured.
+ *
+ * 2026-12-06: the STOPPED fixtures moved to names nobody has retired. quiver_congress_trade and
+ * reddit_trumpstrades became RETIRED-by-decision sources that day, so a test using them as the
+ * "feed stopped" example was silently exercising the retirement branch instead of the silence
+ * branch — which is exactly why this file went red when RETIRED landed: 10 arms that claimed to
+ * test silence were testing the new state. Retirement has its own arms at the bottom now.
  */
 
 import { describe, it, expect } from "vitest";
@@ -55,10 +61,10 @@ describe("classifySource — the live case", () => {
 });
 
 describe("classifySource — a source that STOPPED", () => {
-  it("flags quiver-shaped silence (70 days) and names the clock it rests on", () => {
+  it("flags a dead feed's silence (70 days) and names the clock it rests on", () => {
     const r = classifySource(
       mk({
-        source: "quiver_congress_trade",
+        source: "senate_lobbying_feed",
         rows: 190,
         opinionatedRows: 190,
         windowRows: 0,
@@ -111,7 +117,7 @@ describe("classifySource — a source that NEVER CONTRIBUTES", () => {
 
   it("reports SILENT_INERT when a source is both dead and incapable", () => {
     const r = classifySource(
-      mk({ source: "reddit_trumpstrades", rows: 1, opinionatedRows: 0, windowRows: 0, windowOpinionated: 0, lastEmitAt: new Date("2026-10-18T21:04:49Z") }),
+      mk({ source: "house_disclosure_feed", rows: 1, opinionatedRows: 0, windowRows: 0, windowOpinionated: 0, lastEmitAt: new Date("2026-10-18T21:04:49Z") }),
       NOW
     );
     expect(r.status).toBe("SILENT_INERT");
@@ -145,11 +151,11 @@ describe("classifyAll — alarm ordering", () => {
       [
         mk(),
         mk({ source: "govinfo_fr_notice", opinionatedRows: 0 }),
-        mk({ source: "quiver_congress_trade", lastEmitAt: new Date("2026-09-06T22:46:13Z"), windowRows: 0 }),
+        mk({ source: "senate_lobbying_feed", lastEmitAt: new Date("2026-09-06T22:46:13Z"), windowRows: 0 }),
       ],
       NOW
     );
-    expect(out[0].source).toBe("quiver_congress_trade");
+    expect(out[0].source).toBe("senate_lobbying_feed");
     expect(out[out.length - 1].source).toBe("congress_gov_api");
     expect(out[out.length - 1].pageRequired).toBe(false);
   });
@@ -158,14 +164,14 @@ describe("classifyAll — alarm ordering", () => {
 describe("livenessLine — the report surface", () => {
   it("names the alarm with its reason instead of printing a healthy total", () => {
     const out = classifyAll(
-      [mk(), mk({ source: "quiver_congress_trade", lastEmitAt: new Date("2026-09-06T22:46:13Z"), windowRows: 0 })],
+      [mk(), mk({ source: "senate_lobbying_feed", lastEmitAt: new Date("2026-09-06T22:46:13Z"), windowRows: 0 })],
       NOW
     );
     const line = livenessLine(out, NOW);
     // 2026-11-21: was "NOT SUPPLYING", which the alarm count no longer says on its own — an INERT
     // source is emitting and still pages. The line must name the SILENT count and the source.
     expect(line).toContain("1/2 SILENT");
-    expect(line).toContain("quiver_congress_trade");
+    expect(line).toContain("senate_lobbying_feed");
     expect(line).toContain("SILENT");
     expect(line).toContain("clock=processedAt UTC");
   });
@@ -197,9 +203,87 @@ describe("livenessLine — the report surface", () => {
   });
 });
 
+describe("classifySource — a source switched OFF by decision", () => {
+  // Live basis (RegulatorySignal, clock=processedAt UTC, level=source, read 2026-12-06):
+  // quiver_congress_trade last row 2026-09-06T22:46:13Z against a 2026-09-05 retirement (190 rows
+  // all-time); reddit_trumpstrades 1 row, 2026-10-18T21:04:49Z, retired 2026-12-05.
+  const retired = (over: Partial<SourceEmission> = {}): SourceEmission =>
+    mk({
+      source: "quiver_congress_trade",
+      rows: 190,
+      opinionatedRows: 190,
+      windowRows: 0,
+      windowOpinionated: 0,
+      lastEmitAt: new Date("2026-09-06T22:46:13Z"),
+      ...over,
+    });
+
+  it("reads RETIRED, names the decision date and does NOT page", () => {
+    const r = classifySource(retired(), NOW);
+    expect(r.status).toBe("RETIRED");
+    expect(r.pageRequired).toBe(false);
+    expect(r.reasons).toHaveLength(1);
+    expect(r.reasons[0]).toContain("RETIRED 2026-09-05");
+    expect(r.reasons[0]).toContain("by user");
+  });
+
+  it("a row written BEFORE the decision is history: retiring a live feed pages nobody", () => {
+    // The normal case — the feed was live when it was switched off, so its last row precedes the
+    // decision. Judged on recency alone this would page on every retirement; judged on the date it
+    // does not.
+    const r = classifySource(
+      retired({ lastEmitAt: new Date("2026-09-04T22:00:00Z") }),
+      new Date("2026-09-05T06:00:00Z")
+    );
+    expect(r.status).toBe("RETIRED");
+    expect(r.pageRequired).toBe(false);
+  });
+
+  it("a row written ONE day after the decision pages once — the live quiver shape", () => {
+    // quiver was retired 2026-09-05 and wrote again on 09-06T22:46:13Z. Read at 09-07T02:00 that is
+    // inside the 24h window, so it is a contradiction worth exactly one page (planPages dedupes the
+    // rest); read today it is 90 days old and reads RETIRED like any other retired source.
+    const atTheTime = classifySource(retired(), new Date("2026-09-07T02:00:00Z"));
+    expect(atTheTime.status).toBe("RETIRED_EMITTING");
+    expect(atTheTime.pageRequired).toBe(true);
+    const today = classifySource(retired(), NOW);
+    expect(today.status).toBe("RETIRED");
+    expect(today.pageRequired).toBe(false);
+  });
+
+  it("a retired source that is EMITTING inside its policy window pages — retirement is falsifiable", () => {
+    const r = classifySource(retired({ lastEmitAt: hoursAgo(2) }), NOW);
+    expect(r.status).toBe("RETIRED_EMITTING");
+    expect(r.pageRequired).toBe(true);
+    expect(r.reasons).toHaveLength(2);
+    expect(r.reasons[1]).toContain("EMITTING 2.0h ago despite retirement");
+    // Still names the retirement decision, so the page cannot be read as a plain supply alarm.
+    expect(r.reasons[0]).toContain("RETIRED 2026-09-05");
+  });
+
+  it("does not count a retired source as healthy supply, and names the emitting one separately", () => {
+    const line = livenessLine(
+      classifyAll([mk(), retired(), retired({ lastEmitAt: hoursAgo(2) })], NOW),
+      NOW
+    );
+    // One healthy source, one retired-by-decision source, one retired source that is writing.
+    expect(line).toContain("| OK: 1");
+    expect(line).toContain("RETIRED by decision: 1");
+    expect(line).toContain("1 RETIRED-BUT-EMITTING");
+    expect(line).not.toContain("SILENT (not supplying)");
+  });
+
+  it("sorts a retired-but-emitting source ahead of a healthy one (it pages)", () => {
+    const out = classifyAll([mk(), retired({ lastEmitAt: hoursAgo(2) })], NOW);
+    expect(out[0].source).toBe("quiver_congress_trade");
+    expect(out[0].pageRequired).toBe(true);
+    expect(out[out.length - 1].pageRequired).toBe(false);
+  });
+});
+
 describe("planPages — the page is a state machine, not a hope", () => {
   const deadEmission = (over: Partial<SourceEmission> = {}): SourceEmission => ({
-    source: "quiver_congress_trade",
+    source: "senate_lobbying_feed",
     rows: 190,
     opinionatedRows: 190,
     windowRows: 0,
@@ -219,7 +303,7 @@ describe("planPages — the page is a state machine, not a hope", () => {
   it("suppresses a repeat inside the window and says it was suppressed", () => {
     const readings = classifyAll([deadEmission()], NOW);
     const first = planPages(readings, {}, NOW);
-    const paged = markPaged(first.nextState, "quiver_congress_trade", NOW);
+    const paged = markPaged(first.nextState, "senate_lobbying_feed", NOW);
     const again = planPages(readings, paged, new Date(NOW.getTime() + 3 * 3_600_000));
     expect(again.pages[0].send).toBe(false);
     expect(again.pages[0].why).toContain("suppressed");
@@ -228,7 +312,7 @@ describe("planPages — the page is a state machine, not a hope", () => {
 
   it("re-pages once the window has elapsed", () => {
     const readings = classifyAll([deadEmission()], NOW);
-    const paged = markPaged(planPages(readings, {}, NOW).nextState, "quiver_congress_trade", NOW);
+    const paged = markPaged(planPages(readings, {}, NOW).nextState, "senate_lobbying_feed", NOW);
     const later = planPages(readings, paged, new Date(NOW.getTime() + 25 * 3_600_000));
     expect(later.pages[0].send).toBe(true);
     expect(later.pages[0].why).toContain("re-page");
@@ -236,7 +320,7 @@ describe("planPages — the page is a state machine, not a hope", () => {
 
   it("pages again immediately when the state CHANGES (SILENT becomes SILENT_INERT)", () => {
     const silent = classifyAll([deadEmission()], NOW);
-    const paged = markPaged(planPages(silent, {}, NOW).nextState, "quiver_congress_trade", NOW);
+    const paged = markPaged(planPages(silent, {}, NOW).nextState, "senate_lobbying_feed", NOW);
     // Same source, now also incapable of moving a number.
     const both = classifyAll([deadEmission({ opinionatedRows: 0 })], NOW);
     const out = planPages(both, paged, new Date(NOW.getTime() + 60_000));
@@ -247,7 +331,7 @@ describe("planPages — the page is a state machine, not a hope", () => {
   it("drops the entry on recovery, so a relapse is a NEW alarm and not a suppressed repeat", () => {
     const paged = markPaged(
       planPages(classifyAll([deadEmission()], NOW), {}, NOW).nextState,
-      "quiver_congress_trade",
+      "senate_lobbying_feed",
       NOW
     );
     const ok = { ...deadEmission(), lastEmitAt: hoursAgo(2), windowRows: 3, windowOpinionated: 3 };
@@ -262,8 +346,8 @@ describe("planPages — the page is a state machine, not a hope", () => {
 
   it("never marks a page delivered — only markPaged does", () => {
     const first = planPages(classifyAll([deadEmission()], NOW), {}, NOW);
-    expect(first.nextState.quiver_congress_trade.lastPagedAt).toBeNull();
-    expect(markPaged(first.nextState, "quiver_congress_trade", NOW).quiver_congress_trade.lastPagedAt).toBe(
+    expect(first.nextState.senate_lobbying_feed.lastPagedAt).toBeNull();
+    expect(markPaged(first.nextState, "senate_lobbying_feed", NOW).senate_lobbying_feed.lastPagedAt).toBe(
       NOW.toISOString()
     );
     // Marking a source that is not in the state is a no-op, not a phantom entry.

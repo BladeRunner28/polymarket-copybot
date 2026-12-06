@@ -28,6 +28,12 @@ queue is empty. States:
                          item. Added 2026-12-04: the card-only population printed 0 while ten such
                          asks were waiting on the page, so the digest and /approvals could disagree.
   APPROVED:<YYYY-MM-DD>  decided approved on the approvals page (application is the operator's step)
+  PICK-MISSING:<YYYY-MM-DD>  approved, but the ask declares options and NO option was chosen --
+                         "yes" to a question with no answer. Measured 2026-12-06: two live items had
+                         been in this state since 11-29 and 12-03 while printing as APPROVED, and the
+                         store is sticky, so they were dead-ended. Not decided; keeps paging.
+  PICK-INVALID:<YYYY-MM-DD>  approved with a recorded choice that is not among the declared options
+                         (hand-edited or rotted store) -- also not decided.
   DECLINED               decided declined, but the card still advertises the ask -- a real mismatch
   CLOSED-STORE-EXCLUDED  store excluded/retired it with a reason (card closed, tag left behind)
   AMBIGUOUS:<n>          more than one store item matches the card id; refuse to guess
@@ -56,8 +62,12 @@ def _find_repo_root(start: str) -> str:
 
 
 ROOT = _find_repo_root(os.path.dirname(os.path.abspath(__file__)))
-CARD = os.path.join(ROOT, "data", "roadmap.json")
-STORE = os.path.join(ROOT, "data", "approvals.json")
+# 2026-12-06: overridable so the cross-implementation test (tests/approvals-choice.test.ts) can run
+# THIS gate over a fixture pair and compare its verdicts with src/lib/approvals-choice.ts. Two
+# implementations of one rule are only safe if a test pins them to each other; before this the gate
+# could only be exercised against the live store.
+CARD = os.environ.get("APPROVAL_QUEUE_CARD") or os.path.join(ROOT, "data", "roadmap.json")
+STORE = os.environ.get("APPROVAL_QUEUE_STORE") or os.path.join(ROOT, "data", "approvals.json")
 
 # Truncated ids exist in the store (e.g. apr-profit-mainpath-short-tenor-cl for ...-clip), so a prefix
 # match is needed; the floor keeps it from matching unrelated cards.
@@ -76,6 +86,53 @@ def _item_matches_card(iid: str, cid: str) -> bool:
     nid = _norm(iid)
     k = min(len(cid), len(nid))
     return k >= MIN_PREFIX and nid[:k] == cid[:k]
+
+
+def _options(item):
+    """Declared options as [(key, label), ...] — the SAME normalisation as normalizeOptions() in
+    src/lib/approvals-choice.ts (bare string, "key|label", or {key,label}; dedupe on key; drop junk).
+    """
+    raw = item.get("options")
+    if not isinstance(raw, list):
+        return []
+    out, seen = [], set()
+    for e in raw:
+        key = label = ""
+        if isinstance(e, str):
+            s = e.strip()
+            if not s:
+                continue
+            k, _sep, lab = s.partition("|")
+            key, label = k.strip(), lab.strip()
+        elif isinstance(e, dict):
+            key = str(e.get("key") or "").strip()
+            label = str(e.get("label") or "").strip()
+        else:
+            continue
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        out.append((key, label or key))
+    return out
+
+
+def _pick_state(item):
+    """None when the item is not a pick; otherwise open | missing | decided | invalid."""
+    opts = _options(item)
+    if len(opts) < 2:
+        return None
+    st = str(item.get("status") or "pending")
+    if st == "declined":
+        return None
+    if st != "approved":
+        return "open"
+    choice = item.get("choice")
+    choice = choice.strip() if isinstance(choice, str) else ""
+    if not choice:
+        return "missing"
+    if choice not in {k for k, _ in opts}:
+        return "invalid"
+    return "decided"
 
 
 def resolve(cid: str, items, closed):
@@ -99,7 +156,15 @@ def resolve(cid: str, items, closed):
         i = list(distinct.values())[0]
         st = str(i.get("status") or "pending")
         if st == "approved":
-            return "APPROVED:%s" % str(i.get("decidedAt") or "")[:10], str(i.get("id"))
+            # A pick approved with no chosen option is NOT a decision. It printed as APPROVED
+            # until 2026-12-06, which is how two asks stayed unanswered while the gate said done.
+            pick = _pick_state(i)
+            day = str(i.get("decidedAt") or "")[:10]
+            if pick == "missing":
+                return "PICK-MISSING:%s" % day, str(i.get("id"))
+            if pick == "invalid":
+                return "PICK-INVALID:%s" % day, str(i.get("id"))
+            return "APPROVED:%s" % day, str(i.get("id"))
         if st == "declined":
             return "DECLINED", str(i.get("id"))
         return "PENDING", str(i.get("id"))
@@ -142,7 +207,23 @@ def collect(roadmap: dict, store: dict):
     # any card already owns is skipped -- including cards filtered out by no-resurface/column.
     cards = [str(c.get("id", "")) for c in (roadmap or {}).get("cards", [])]
     for i in items or []:
-        if str(i.get("status") or "pending") != "pending":
+        st = str(i.get("status") or "pending")
+        if st != "pending":
+            # 2026-12-06: a store-only item that was APPROVED as a pick with no chosen option is
+            # NOT decided -- it is the dead end this gate exists to surface, and the store is sticky,
+            # so nothing else will ever raise it again. Everything else decided stays off the list.
+            pick = _pick_state(i)
+            if pick in ("missing", "invalid"):
+                iid = str(i.get("id") or "")
+                if not iid or iid in consumed or any(_item_matches_card(iid, cid) for cid in cards if cid):
+                    continue
+                out.append((
+                    "PICK-%s:%s" % ("MISSING" if pick == "missing" else "INVALID",
+                                    str(i.get("decidedAt") or "")[:10]),
+                    "store:" + iid,
+                    str(i.get("title") or "")[:110],
+                    str(i.get("source") or ""),
+                ))
             continue
         iid = str(i.get("id") or "")
         if not iid or iid in consumed or any(_item_matches_card(iid, cid) for cid in cards if cid):
@@ -224,6 +305,17 @@ def _selftest() -> int:
                         "column": "Backlog"}]}
     rows2 = collect(road2, store2)
     rows3 = collect({"cards": []}, store2)
+    # One store-only APPROVED pick with no choice, plus the same id asserted by a card: the store
+    # pass must surface the first and leave the second to the card pass.
+    store4 = {"items": [
+        {"id": "apr-rec-picknostore", "status": "approved", "decidedAt": "2026-12-03T10:00:00Z",
+         "title": "PICK one", "options": ["a|one", "b|two"]},
+        {"id": "apr-pickcard", "status": "approved", "decidedAt": "2026-12-03T10:00:00Z",
+         "title": "PICK two", "options": ["a|one", "b|two"]},
+    ], "excluded": [], "retired": []}
+    road4 = {"cards": [{"id": "pickcard", "title": "card", "tags": ["awaiting-approval"],
+                        "column": "Backlog"}]}
+    rows4 = collect(road4, store4)
     arms.extend([
         ("a pending inbox ask with no card is a ROW (the 2026-12-04 measured failure)",
          any(r[1] == "store:apr-rec-0123456789ab" and r[0] == "PENDING" for r in rows2), None),
@@ -231,9 +323,48 @@ def _selftest() -> int:
          sum(1 for r in rows2 if r[1] == "store:apr-rec-0123456789ab") == 1, None),
         ("a decided store-only item is NOT raised again",
          not any("decided00000" in r[1] for r in rows3), None),
+        ("…unless it was approved as a pick with no choice: then it IS raised (store:<id>)",
+         any(r[1] == "store:apr-rec-picknostore" and r[0].startswith("PICK-MISSING") for r in rows4),
+         None),
+        ("…and it is NOT double-listed once a card owns the same id", 
+         sum(1 for r in rows4 if r[1].endswith("picknostore")) == 1, None),
         ("a card-owned pending item is not duplicated by the store pass",
          sum(1 for r in rows2 if r[0] == "PENDING") == 2, None),
     ])
+    # 2026-12-06 pick arms: the two live rows copied from data/approvals.json, plus the controls
+    # that keep the rule from over-reaching (a pending pick is open; a one-option item is no pick).
+    pick_items = [
+        {"id": "apr-repo-growth-budget-vs-irreducible-tape", "status": "approved",
+         "decidedAt": "2026-11-29T19:22:35.657Z", "choice": None,
+         "options": [{"key": "a1", "label": "raise the budget"}, {"key": "a2", "label": "cut cadence"},
+                     {"key": "a3", "label": "leave it"}]},
+        {"id": "apr-rec-3484cc78bf32", "status": "approved",
+         "decidedAt": "2026-12-03T15:34:06.198Z", "choice": None,
+         "options": ["a|untrack and rotate the kalshi tapes", "b|accept the overage"]},
+        {"id": "apr-pick-answered", "status": "approved", "decidedAt": "2026-12-03T10:00:00Z",
+         "choice": "b", "options": ["a|one", "b|two"]},
+        {"id": "apr-pick-open", "status": "pending", "options": ["a|one", "b|two"]},
+        {"id": "apr-single-option", "status": "approved", "decidedAt": "2026-12-03T10:00:00Z",
+         "options": ["a|only"]},
+        {"id": "apr-pick-rot", "status": "approved", "decidedAt": "2026-12-03T10:00:00Z",
+         "choice": "zz", "options": ["a|one", "b|two"]},
+    ]
+    arms.extend([
+        ("a pick approved with NO chosen option is PICK-MISSING, not APPROVED",
+         resolve("repo-growth-budget-vs-irreducible-tape", pick_items, closed)[0]
+         == "PICK-MISSING:2026-11-29", None),
+        ("…same for the inbox pick (the 12-03 one)", 
+         resolve("rec-3484cc78bf32", pick_items, closed)[0] == "PICK-MISSING:2026-12-03", None),
+        ("a pick WITH a declared choice still reads APPROVED",
+         resolve("pick-answered", pick_items, closed)[0] == "APPROVED:2026-12-03", None),
+        ("a pending pick is PENDING, not missing (nothing is wrong before the click)",
+         resolve("pick-open", pick_items, closed)[0] == "PENDING", None),
+        ("one option is a proposal, not a pick — unchanged behaviour",
+         resolve("single-option", pick_items, closed)[0] == "APPROVED:2026-12-03", None),
+        ("a choice outside the declared options is PICK-INVALID, never decoded",
+         resolve("pick-rot", pick_items, closed)[0] == "PICK-INVALID:2026-12-03", None),
+    ])
+
     fails = 0
     for label, ok, _ in arms:
         print("  [%s] %s" % ("PASS" if ok else "FAIL", label))

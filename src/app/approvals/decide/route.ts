@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { approveGuard, choiceLabel, choiceVerdict, normalizeOptions } from "../../../lib/approvals-choice";
 import { readFileSync, writeFileSync, renameSync, existsSync } from "fs";
 import { execFileSync } from "child_process";
 import { join } from "path";
@@ -51,6 +52,12 @@ type Item = {
   decidedAt?: string | null;
   decidedVia?: string | null;
   kanbanTaskId?: string | null;
+  // PICK-SHAPED ASKS (2026-12-06). An ask whose answer is one of N options declares them here and
+  // records the chosen key. Before this the store had nowhere to put the answer, so "PICK (a) or
+  // (b)" could only be recorded as a bare APPROVED — indistinguishable from an answered question,
+  // and the store is sticky, so the ask was dead-ended. See src/lib/approvals-choice.ts.
+  options?: unknown;
+  choice?: string | null;
 };
 type Store = { version?: number; updatedAt?: string; counts?: Record<string, number>; items: Item[] };
 type Action = "approve" | "decline" | "undo";
@@ -178,6 +185,7 @@ function persistSourceDecision(item: Item, state: "approved" | "declined" | "pen
             state,
             decided: state === "pending" ? null : now,
             decided_note: decidedNote,
+            choice: state === "pending" ? null : (item.choice ?? null),
           };
           hit = true;
         }
@@ -198,6 +206,9 @@ function persistSourceDecision(item: Item, state: "approved" | "declined" | "pen
           r.state = state;
           r.decided = state === "pending" ? null : now;
           r.decided_note = decidedNote;
+          // The chosen option travels with the decision, or the source keeps advertising an
+          // approved pick with no answer in it.
+          r.choice = state === "pending" ? null : (item.choice ?? null);
           return JSON.stringify(r);
         }
       } catch {
@@ -236,6 +247,7 @@ function taskBody(item: Item): string {
     laneGuard,
     `## Proposal`,
     item.proposal ?? item.title ?? "(none recorded)",
+    ...(choiceLabel(item) ? [`\n## CHOSEN OPTION\n${choiceLabel(item)}\n`] : []),
     "",
     item.evidence ? `## Evidence\n${item.evidence}\n` : "",
     item.revert ? `## Revert\n${item.revert}\n` : "",
@@ -251,7 +263,7 @@ function taskBody(item: Item): string {
  * Apply one decision to one item, in place. Does NOT save the store — the caller saves once so a
  * bulk submit is a single atomic write and a partial failure cannot leave the file half-decided.
  */
-function decideOne(item: Item, action: Action): Outcome {
+function decideOne(item: Item, action: Action, requestedChoice?: string | null): Outcome {
   const base = {
     id: item.id,
     title: item.title ?? item.id,
@@ -291,6 +303,9 @@ function decideOne(item: Item, action: Action): Outcome {
     item.status = "pending";
     item.decidedAt = null;
     item.decidedVia = null;
+    // The answer goes back with the status: a pending pick holds no choice, or a re-approve would
+    // silently reuse the old one.
+    item.choice = null;
     // Reset the SOURCE too, or the queue it came from still reads "decided" and the item vanishes
     // from the next brief while the page shows it pending again.
     const undoWarn = persistSourceDecision(item, "pending");
@@ -334,6 +349,21 @@ function decideOne(item: Item, action: Action): Outcome {
     };
   }
 
+  // PICK GUARD — one rule, applied here so GET and POST cannot disagree (this is the single
+  // decision path). An ask that declares options is approved only with one of them named; anything
+  // else leaves the item pending and says why. Non-pick items are unaffected.
+  const guard = approveGuard(item, requestedChoice);
+  if (!guard.ok) {
+    return {
+      ...base,
+      ok: false,
+      changed: false,
+      needsDispatch: false,
+      message: guard.error,
+      warn: "Nothing was recorded — the item is still pending.",
+    };
+  }
+
   let taskId: string | null = item.kanbanTaskId ?? null;
   let message = "";
 
@@ -348,12 +378,15 @@ function decideOne(item: Item, action: Action): Outcome {
     item.status = "approved";
     item.decidedAt = new Date().toISOString();
     item.decidedVia = "approvals-inbox";
+    item.choice = guard.choice;
     return {
       ...base,
       ok: true,
       changed: true,
       needsDispatch: false,
-      message: `Approved and recorded in ${item.origin === "research" ? "the research queue" : "the recommendation inbox"}. No board task created.`,
+      message:
+        `Approved${choiceLabel(item) ? ` (${choiceLabel(item)})` : ""} and recorded in ` +
+        `${item.origin === "research" ? "the research queue" : "the recommendation inbox"}. No board task created.`,
       warn: "",
       taskId: null,
     };
@@ -386,6 +419,7 @@ function decideOne(item: Item, action: Action): Outcome {
   item.status = "approved";
   item.decidedAt = new Date().toISOString();
   item.decidedVia = "approvals-inbox";
+  item.choice = guard.choice;
   item.kanbanTaskId = taskId;
   return { ...base, ok: true, changed: true, needsDispatch: true, message, warn: "", taskId };
 }
@@ -400,6 +434,8 @@ function dispatch(times: number): { ok: boolean; out: string } {
 export async function GET(req: NextRequest): Promise<Response> {
   const id = req.nextUrl.searchParams.get("id") ?? "";
   const action = req.nextUrl.searchParams.get("d") ?? "";
+  // `o=` names the chosen option for a pick-shaped ask. Ignored for every other item.
+  const choice = req.nextUrl.searchParams.get("o");
 
   let store: Store;
   try {
@@ -421,8 +457,18 @@ export async function GET(req: NextRequest): Promise<Response> {
     );
   }
 
-  const out = decideOne(item, action as Action);
+  const out = decideOne(item, action as Action, choice);
   if (out.changed) saveStore(store);
+
+  const pickNote = (() => {
+    const v = choiceVerdict(item);
+    if (v.kind === "not-a-pick") return "";
+    const opts = normalizeOptions(item.options)
+      .map((o) => `<li><a href="/approvals/decide?id=${encodeURIComponent(item.id)}&d=approve&o=${encodeURIComponent(o.key)}">approve ${esc(o.key)}</a> — ${esc(o.label)}</li>`)
+      .join("");
+    return `<div class="box ${v.kind === "pick-missing" ? "warn" : ""}"><b>This ask is a PICK (${v.kind}).</b>
+      <ul>${opts}</ul></div>`;
+  })();
 
   const head = `<h1>${esc(out.title)}</h1><p><code>${esc(out.id)}</code> · lane ${esc(out.lane)} · ${esc(item.source ?? "")}</p>`;
   const cls = out.ok ? "ok" : "warn";
@@ -439,7 +485,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     : "";
 
   return html(
-    `${head}<div class="box ${cls}">${out.ok ? "<b>" : "<b>No change.</b> "}${esc(out.message)}</div>
+    `${head}${pickNote}<div class="box ${cls}">${out.ok ? "<b>" : "<b>No change.</b> "}${esc(out.message)}</div>
      ${out.warn ? `<div class="box warn">${esc(out.warn)}</div>` : ""}${dispNote}${undoLink}${nav()}`
   );
 }

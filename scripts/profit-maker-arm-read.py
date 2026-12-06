@@ -136,6 +136,13 @@ def main(argv=None):
         if ma <= round(bid + 0.01, 4):
             book_hits["maker@bid+1c"] += 1
 
+    # 2026-12-06 (Lane B, label-basis census): every % column below is a FILL-PATH mark, not a
+    # settlement and not our exit — "reached" means the venue tape printed at/below the level inside
+    # the window. Named here so the census (and the reader) can tell this apart from a win rate.
+    print("[basis MARK: population = C-200 FillIntents dispatched since %s, deduped by intentId; "
+          "level = one leg; clock = intent detection ts; 'reached'/'hit' = a venue print at or below "
+          "the level within 1h (tape arm) or inside the >=50min book cover (book arm) — a FILL-PATH "
+          "mark, NOT a settlement and NOT our realized exit]" % a.since)
     print("dispatches since %s: %d   tape-silent: %d   tape-analysable: %d"
           % (a.since, len(legs), silent, tape_n))
     print("PRINT ARM (1h): reached %d/%d = %.1f%%   sell-side reached %d/%d = %.1f%%   all-dispatch %.1f%%"

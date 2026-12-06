@@ -6,7 +6,15 @@ putting an ask in prose. `approvals-intake.py` reads the inbox it writes, so any
 appears on http://<host>:3013/approvals and is decidable there.
 
   raise:  recommend.py --source copybot-btc-convergence-read --lane R \
-              --title "..." --proposal "..." [--evidence ".."] [--revert ".."] [--ref ".."]
+              --title "..." --proposal "..." [--evidence ".."] [--revert ".."] [--ref ".."] \
+              [--option "a|do X" --option "b|do Y"]
+
+A PICK-shaped ask (an answer that is one of N options, e.g. "PICK (a) or (b)") MUST declare its
+options with --option, one flag per option. Without them the approvals page can only offer a single
+Approve, and a click records "approved" for a question nobody answered — the store is sticky, so the
+ask is then dead-ended (measured 2026-12-06: two such items had been dead since 11-29 and 12-03).
+With them the page renders one button per option and src/app/approvals/decide refuses an approval
+that names none. Bare string options are also accepted (key = label).
 
   list:   recommend.py --list [--state pending]
 
@@ -75,6 +83,13 @@ def main() -> int:
     ap.add_argument("--evidence", default="", help="measured basis: population, clock, level")
     ap.add_argument("--revert", default="", help="how to undo")
     ap.add_argument("--ref", default="", help="pointer to a card/draft/artifact")
+    ap.add_argument(
+        "--option",
+        action="append",
+        default=[],
+        metavar="KEY|LABEL",
+        help="repeatable: declares this ask a PICK. One per option, e.g. --option 'a|raise the budget'",
+    )
     ap.add_argument("--list", action="store_true", help="list inbox contents")
     ap.add_argument("--state", default="", help="with --list: filter by state")
     args = ap.parse_args()
@@ -105,6 +120,14 @@ def main() -> int:
     for r in recs:
         if r.get("id") == rid:
             # Never reopen a decided item; never duplicate a pending one.
+            if args.option and r.get("state") == "pending" and not r.get("options"):
+                # A PENDING ask gaining its option list is not a reopened decision — its state is
+                # unchanged. Without this the first raise (prose only) could never become
+                # answerable, which is the defect --option exists to fix.
+                r["options"] = list(args.option)
+                save(recs)
+                print(f"updated: {rid} (state=pending, options now declared)")
+                return 0
             print(f"unchanged: {rid} (state={r.get('state')})")
             return 0
 
@@ -123,6 +146,7 @@ def main() -> int:
         "decided": None,
         "decided_note": None,
         "attempt": 0,
+        "options": list(args.option),
     })
     save(recs)
     print(f"raised: {rid} ({args.lane}) {args.title}")

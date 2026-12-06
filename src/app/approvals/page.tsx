@@ -2,6 +2,7 @@ import { Card, Stat, Empty } from "@/components/ui";
 import { SelectAll } from "@/components/SelectAll";
 import { readFileSync, existsSync } from "fs";
 import { join } from "path";
+import { choiceVerdict, normalizeOptions } from "@/lib/approvals-choice";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,9 @@ type Item = {
   decidedAt?: string | null;
   decidedVia?: string | null;
   kanbanTaskId?: string | null;
+  /** PICK-SHAPED ASKS (2026-12-06): declared options + the chosen key. See src/lib/approvals-choice.ts. */
+  options?: unknown;
+  choice?: string | null;
 };
 
 type Store = {
@@ -60,8 +64,22 @@ function load(): { store: Store | null; error: string | null } {
   }
 }
 
-function Decide({ id, action, label, tone }: { id: string; action: string; label: string; tone: string }) {
-  const href = `/approvals/decide?id=${encodeURIComponent(id)}&d=${action}`;
+function Decide({
+  id,
+  action,
+  label,
+  tone,
+  choice,
+}: {
+  id: string;
+  action: string;
+  label: string;
+  tone: string;
+  choice?: string;
+}) {
+  const href =
+    `/approvals/decide?id=${encodeURIComponent(id)}&d=${action}` +
+    (choice ? `&o=${encodeURIComponent(choice)}` : "");
   return (
     <a
       href={href}
@@ -178,7 +196,22 @@ export default function ApprovalsPage() {
                 ) : null}
 
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Decide id={i.id} action="approve" label="✓ Approve" tone="bg-emerald-600 text-white hover:bg-emerald-500" />
+                  {/* A PICK cannot be answered by one "Approve": the route refuses to record it, so
+                      the page offers one link per declared option (2026-12-06). */}
+                  {choiceVerdict(i).kind === "not-a-pick" ? (
+                    <Decide id={i.id} action="approve" label="✓ Approve" tone="bg-emerald-600 text-white hover:bg-emerald-500" />
+                  ) : (
+                    normalizeOptions(i.options).map((o) => (
+                      <Decide
+                        key={o.key}
+                        id={i.id}
+                        action="approve"
+                        choice={o.key}
+                        label={`✓ ${o.key}: ${o.label}`}
+                        tone="bg-emerald-600 text-white hover:bg-emerald-500"
+                      />
+                    ))
+                  )}
                   <Decide id={i.id} action="decline" label="✕ Decline" tone="bg-neutral-700 text-neutral-200 hover:bg-neutral-600" />
                   <span className="self-center text-xs text-neutral-600">
                     plain link — no expiry, bookmarkable
@@ -206,6 +239,18 @@ export default function ApprovalsPage() {
                   {String(i.status ?? "").toUpperCase()}
                 </span>
                 <span className="text-neutral-300">{i.title ?? i.id}</span>
+                {/* 2026-12-06: an approval with no chosen option is NOT an answered ask. It is
+                    labelled here so the page stops reading as "decided" for a pick nobody picked. */}
+                {choiceVerdict(i).kind === "pick-missing" ? (
+                  <span className="rounded bg-amber-500/20 px-2 py-0.5 text-xs font-bold text-amber-300">
+                    PICK NOT CHOSEN — approved, no option recorded
+                  </span>
+                ) : null}
+                {choiceVerdict(i).kind === "pick-decided" ? (
+                  <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-300">
+                    chose {String(i.choice)}
+                  </span>
+                ) : null}
                 {i.kanbanTaskId ? <span className="font-mono text-xs text-neutral-500">{i.kanbanTaskId}</span> : null}
                 <span className="text-xs text-neutral-600">{i.decidedAt ?? ""}</span>
                 <span className="ml-auto">

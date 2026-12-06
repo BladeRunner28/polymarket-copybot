@@ -20,7 +20,7 @@
  *   can it move a number?     has it EVER emitted a row with |polarity| >= the
  *                             aggregation threshold (0.3)? A feed at 0.0 forever
  *                             is neutrally-weighted by construction: zero weight
- *   therefore: page?          every state except OK carries a reason and pages
+ *   therefore: page?          every state except OK and RETIRED carries a reason and pages
  *
  * Pure functions only: no DB, no clock of its own, no Discord. The script
  * `scripts/research-source-liveness-check.ts` supplies the rows and delivers
@@ -28,7 +28,21 @@
  * the state is visible even on a day nobody opens the dashboard.
  */
 
-export type LivenessStatus = "OK" | "NEVER_EMITTED" | "SILENT" | "INERT" | "SILENT_INERT" | "RETIRED";
+export type LivenessStatus =
+  | "OK"
+  | "NEVER_EMITTED"
+  | "SILENT"
+  | "INERT"
+  | "SILENT_INERT"
+  | "RETIRED"
+  /**
+   * 2026-12-06: a RETIRED source that is emitting INSIDE its own policy window. Without this the
+   * retirement map was an unfalsifiable claim — "we switched it off" could never be contradicted by
+   * the data, so a feed that got re-enabled (or that something else still writes to) would read
+   * RETIRED forever and never page. It is the retirement analogue of INERT: the reading is not what
+   * the label says.
+   */
+  | "RETIRED_EMITTING";
 
 /** The aggregation's opinionated threshold (matches forecasting/sentiment). */
 export const LIVENESS_OPINIONATED_THRESHOLD = 0.3;
@@ -145,9 +159,27 @@ export function classifySource(
     reasons.push(
       `RETIRED ${retired.retiredAt} by ${retired.by} — ${retired.reason}; last row ${e.lastEmitAt ? e.lastEmitAt.toISOString() : "never"}`
     );
+    // The retirement map is a CLAIM ("off by decision"), so it needs a falsifier: a row written
+    // AFTER the decision date AND recent enough to be a live signal. Two conditions, both needed.
+    // Date alone is history, not an alarm — quiver's one post-retirement row (2026-09-06, a day
+    // after its 09-05 decision) is 90 days old today and must never page again. Window alone is a
+    // false alarm on every feed retired while live, which is the normal case: its last row is
+    // seconds old at the moment of the decision. Together they mean "it is writing after we said
+    // it was off, and it is writing now".
+    const retiredAtMs = Date.parse(`${retired.retiredAt}T00:00:00Z`);
+    const wroteAfterDecision =
+      e.lastEmitAt !== null && Number.isFinite(retiredAtMs) && e.lastEmitAt.getTime() > retiredAtMs;
+    const emitting = wroteAfterDecision && silentHours !== null && silentHours <= p.maxSilenceHours;
+    if (emitting) {
+      reasons.push(
+        `EMITTING ${silentHours.toFixed(1)}h ago despite retirement — a switched-off feed should have ` +
+          `no rows inside its ${p.maxSilenceHours}h policy window, so either it was re-enabled or ` +
+          `something is still writing to it`
+      );
+    }
     return {
       source: e.source,
-      status: "RETIRED",
+      status: emitting ? "RETIRED_EMITTING" : "RETIRED",
       silentHours,
       policy: p,
       policyMeasured: measured,
@@ -157,7 +189,7 @@ export function classifySource(
       windowOpinionated: e.windowOpinionated,
       lastEmitAt: e.lastEmitAt ? e.lastEmitAt.toISOString() : null,
       reasons,
-      pageRequired: false,
+      pageRequired: emitting,
     };
   }
 
@@ -268,8 +300,11 @@ export function livenessLine(readings: SourceLiveness[], now: Date): string {
   // (stopped emitting, cannot move a number) with one label is the same lie in a new costume;
   // each is counted and named separately here, and the INERT reason now prints its window rows so
   // "supplying but worth nothing" can be read off the line.
-  const silentAlarms = alarms.filter((r) => r.status !== "INERT");
+  // A RETIRED-BUT-EMITTING source is not "not supplying" (it is supplying) and not inert (that is a
+  // statement about polarity) — it is the retirement contradiction, counted on its own line.
+  const silentAlarms = alarms.filter((r) => r.status !== "INERT" && r.status !== "RETIRED_EMITTING");
   const inertAlarms = alarms.filter((r) => r.status === "INERT");
+  const retiredActiveAlarms = alarms.filter((r) => r.status === "RETIRED_EMITTING");
   const retiredN = readings.filter((r) => r.status === "RETIRED").length;
   const head: string[] = [];
   if (silentAlarms.length > 0) {
@@ -277,6 +312,9 @@ export function livenessLine(readings: SourceLiveness[], now: Date): string {
   }
   if (inertAlarms.length > 0) {
     head.push(`${inertAlarms.length} INERT (supplying, zero weight)`);
+  }
+  if (retiredActiveAlarms.length > 0) {
+    head.push(`${retiredActiveAlarms.length} RETIRED-BUT-EMITTING (a disabled feed is still writing)`);
   }
   // 2026-12-06: `ok` used to be readings-alarms, so two sources switched off by decision were
   // counted in the healthy total ("OK: 3" on a 4-source layer where 2 were retired). Retired is
