@@ -54,11 +54,26 @@ function pct(n: number, d: number): string {
   return d === 0 ? "n/a" : `${((100 * n) / d).toFixed(1)}%`;
 }
 
+/**
+ * Parse the alarm state file. The file wraps the per-source map in a `sources` key
+ * (the writer stores `{generatedAt, rePageHours, sources: {...}}`), so the map must be
+ * unwrapped here. Returning the wrapper made every `state[source]` undefined, so `planPages`
+ * read "new alarm" on EVERY run and the 24h dedupe never suppressed anything — measured
+ * 2026-12-06: a second run 6s after a delivered page still printed "new alarm" for all three
+ * paging sources and reset firstSeenAt. A flat map is still accepted (older/no history).
+ */
+function parseState(text: string): AlarmState {
+  const v = JSON.parse(text);
+  if (!v || typeof v !== "object") return {};
+  const map = (v as { sources?: unknown }).sources ?? v;
+  if (!map || typeof map !== "object" || Array.isArray(map)) return {};
+  return map as AlarmState;
+}
+
 function readState(): AlarmState {
   if (!existsSync(STATE_FILE)) return {};
   try {
-    const v = JSON.parse(readFileSync(STATE_FILE, "utf8"));
-    return v && typeof v === "object" ? (v as AlarmState) : {};
+    return parseState(readFileSync(STATE_FILE, "utf8"));
   } catch {
     // A corrupt state file must not silence the alarm: treat it as "no history",
     // which re-pages everything still in a paging state.
@@ -131,6 +146,27 @@ function selfTest(): void {
   checks.push(["re-page after the window", later.pages[0]?.send === true, later.pages[0]?.why]);
   const recovered = planPages(classifyAll([live], now), afterPage, now);
   checks.push(["recovery drops the entry", recovered.pages.length === 0 && Object.keys(recovered.nextState).length === 0, ""]);
+
+  // STATE ROUND-TRIP (2026-12-06). The paging checks above pass state objects in memory, so they
+  // could never see that the FILE wraps the map in `sources` and readState returned the wrapper —
+  // every scheduled run re-paged "new alarm" and reset firstSeenAt. Assert the file format itself.
+  const onDisk = JSON.stringify({
+    generatedAt: now.toISOString(),
+    rePageHours: DEFAULT_RE_PAGE_HOURS,
+    sources: markPaged(first.nextState, "quiver_congress_trade", now),
+  });
+  const reread = parseState(onDisk);
+  checks.push([
+    "state file round-trip keeps lastPagedAt",
+    reread.quiver_congress_trade?.lastPagedAt === now.toISOString(),
+    String(reread.quiver_congress_trade?.lastPagedAt),
+  ]);
+  const afterRestart = planPages(readings, reread, new Date(now.getTime() + 3 * 3_600_000));
+  checks.push([
+    "a delivered page survives a restart (no re-page)",
+    afterRestart.pages[0]?.send === false,
+    afterRestart.pages[0]?.why,
+  ]);
 
   let failed = 0;
   for (const [name, ok, detail] of checks) {

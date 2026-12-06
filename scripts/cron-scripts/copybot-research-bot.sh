@@ -17,6 +17,16 @@
 #     lane that dies at import cannot fail the job. The runner deliberately lets one
 #     source outage continue the others, so the fix is here: any NEW traceback in this
 #     run's log segment exits 1 and routes to failure_deliver=discord.
+#
+# 2026-12-06 self-audit — third defect, fixed OUTSIDE this repo (the runner is not in git;
+# original kept as run_research_bot.sh.bak-20261206-selfaudit):
+#     the GDELT bulk lane died in the TLS handshake. The runner's venv is CPython 3.9.6 on
+#     LibreSSL 2.8.3 and data.gdeltproject.org now refuses it ("TLSV1_ALERT_PROTOCOL_VERSION"),
+#     so gdelt_bulk.py raised before walking a single file and the cursor sat at 2026-12-05T11:45Z
+#     for 20h. Measured: venv python -> 0 rows; /opt/homebrew/bin/python3.14 (OpenSSL 3.6.4) ->
+#     24 files, 4,664 rows, cursor -> 2026-12-06T12:45Z. The runner now picks a TLS-capable
+#     interpreter for that one stdlib-only step, and its mirror line prints the NEWEST day file and
+#     its age instead of "ok (65 day file(s))" — a file count cannot fail.
 set -uo pipefail
 LOG=/Users/xsnyde2/polymarket-copybot/logs/cron/copybot-research-bot.log
 BEFORE=$(wc -l < "$LOG" 2>/dev/null || echo 0)
