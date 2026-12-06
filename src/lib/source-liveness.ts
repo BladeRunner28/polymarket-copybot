@@ -28,10 +28,35 @@
  * the state is visible even on a day nobody opens the dashboard.
  */
 
-export type LivenessStatus = "OK" | "NEVER_EMITTED" | "SILENT" | "INERT" | "SILENT_INERT";
+export type LivenessStatus = "OK" | "NEVER_EMITTED" | "SILENT" | "INERT" | "SILENT_INERT" | "RETIRED";
 
 /** The aggregation's opinionated threshold (matches forecasting/sentiment). */
 export const LIVENESS_OPINIONATED_THRESHOLD = 0.3;
+
+/**
+ * Sources that are OFF BY DECISION, not by outage.
+ *
+ * 2026-12-06 self-audit: this file could not tell "the feed stopped" from "we switched the feed
+ * off", so both read SILENT and both paged. Once the check was actually scheduled (it had no
+ * scheduler until today) that meant a Discord page every 24h about two sources the user had
+ * deliberately disabled — the fastest way to teach the reader to ignore the alarm. A retired
+ * source is still NAMED in every reading, with the decision date and reason, but it never pages.
+ * Anything not in this map is judged on supply alone.
+ */
+export const RETIRED_SOURCES: Record<string, { retiredAt: string; by: string; reason: string }> = {
+  quiver_congress_trade: {
+    retiredAt: "2026-09-05",
+    by: "user",
+    reason:
+      "poller call commented out after the Tier-A noise audit (57% duplicate rows, 84% sells, 45-day lag)",
+  },
+  reddit_trumpstrades: {
+    retiredAt: "2026-12-05",
+    by: "research brief",
+    reason:
+      "Reddit retired — 0 entries on 7 URL shapes, 18/18 runs void since 2026-11-20 (drafts/research-reddit-slots-prereg-20261203.md)",
+  },
+};
 
 export interface SourcePolicy {
   /** Expected poll interval, hours — the cadence a silence is measured against. */
@@ -112,6 +137,29 @@ export function classifySource(
   const silentHours = silentHoursRaw === null ? null : Math.max(0, silentHoursRaw);
 
   const reasons: string[] = [];
+
+  // Retired-by-decision sources are reported, never paged: their silence is a decision, not a
+  // supply failure, and paging on it daily is how an alarm becomes noise.
+  const retired = RETIRED_SOURCES[e.source];
+  if (retired) {
+    reasons.push(
+      `RETIRED ${retired.retiredAt} by ${retired.by} — ${retired.reason}; last row ${e.lastEmitAt ? e.lastEmitAt.toISOString() : "never"}`
+    );
+    return {
+      source: e.source,
+      status: "RETIRED",
+      silentHours,
+      policy: p,
+      policyMeasured: measured,
+      rows: e.rows,
+      opinionatedRows: e.opinionatedRows,
+      windowRows: e.windowRows,
+      windowOpinionated: e.windowOpinionated,
+      lastEmitAt: e.lastEmitAt ? e.lastEmitAt.toISOString() : null,
+      reasons,
+      pageRequired: false,
+    };
+  }
 
   const neverEmitted = e.rows === 0 || e.lastEmitAt === null;
   if (neverEmitted) {
@@ -198,7 +246,9 @@ export function livenessLine(readings: SourceLiveness[], now: Date): string {
     const head =
       r.status === "OK"
         ? `${r.source} ✅`
-        : `${r.source} ⚠️ ${r.status}`;
+        : r.status === "RETIRED"
+          ? `${r.source} ⏸ RETIRED`
+          : `${r.source} ⚠️ ${r.status}`;
     return (
       `${head} (${r.windowRows} rows/win, ${r.opinionatedRows.toLocaleString("en-US")} opinionated ` +
       `all-time, last ${ageText(r.silentHours)})`
@@ -211,7 +261,6 @@ export function livenessLine(readings: SourceLiveness[], now: Date): string {
   // The reason is the page: a status word alone would be the same silent label
   // the card exists to kill.
   const why = alarms.map((r) => `${r.source}: ${r.reasons.join("; ")}`).join(" | ");
-  const ok = readings.length - alarms.length;
   // 2026-11-21 self-audit: the header read `${alarms.length}/${readings.length} NOT SUPPLYING`,
   // and `alarms` includes INERT — a source that IS emitting on schedule but whose every row has
   // zero weight. Live that day: govinfo_fr_notice had written 96 rows in the 7d window and last
@@ -221,6 +270,7 @@ export function livenessLine(readings: SourceLiveness[], now: Date): string {
   // "supplying but worth nothing" can be read off the line.
   const silentAlarms = alarms.filter((r) => r.status !== "INERT");
   const inertAlarms = alarms.filter((r) => r.status === "INERT");
+  const retiredN = readings.filter((r) => r.status === "RETIRED").length;
   const head: string[] = [];
   if (silentAlarms.length > 0) {
     head.push(`${silentAlarms.length}/${readings.length} SILENT (not supplying)`);
@@ -228,10 +278,15 @@ export function livenessLine(readings: SourceLiveness[], now: Date): string {
   if (inertAlarms.length > 0) {
     head.push(`${inertAlarms.length} INERT (supplying, zero weight)`);
   }
+  // 2026-12-06: `ok` used to be readings-alarms, so two sources switched off by decision were
+  // counted in the healthy total ("OK: 3" on a 4-source layer where 2 were retired). Retired is
+  // named, never counted as supply.
+  const ok = readings.length - alarms.length - retiredN;
   return (
     `• ⚠️ Research sources — ${head.join(" + ")} ` +
     `(RegulatorySignal, clock=processedAt UTC, level=source): ${why}` +
-    (ok > 0 ? ` | OK: ${ok}` : "")
+    (ok > 0 ? ` | OK: ${ok}` : "") +
+    (retiredN > 0 ? ` | RETIRED by decision: ${retiredN}` : "")
   );
 }
 

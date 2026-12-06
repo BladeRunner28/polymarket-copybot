@@ -98,12 +98,19 @@ function selfTest(): void {
   const live: SourceEmission = {
     source: "congress_gov_api", rows: 1_520, opinionatedRows: 1_520, windowRows: 20, windowOpinionated: 20, lastEmitAt: h(4.2),
   };
+  // NOT quiver: since 2026-12-06 quiver is a RETIRED-by-decision source (see RETIRED_SOURCES), so
+  // using it as the "feed stopped" example would test the retirement branch by accident. A stopped
+  // source is one nobody switched off.
   const dead: SourceEmission = {
-    source: "quiver_congress_trade", rows: 190, opinionatedRows: 190, windowRows: 0, windowOpinionated: 0,
+    source: "govinfo_fr_notice", rows: 190, opinionatedRows: 190, windowRows: 0, windowOpinionated: 0,
     lastEmitAt: new Date("2026-09-06T22:46:13Z"),
   };
   const inert: SourceEmission = {
-    source: "govinfo_fr_notice", rows: 1_210, opinionatedRows: 0, windowRows: 13, windowOpinionated: 0, lastEmitAt: h(4.2),
+    source: "kalshi_macro_news", rows: 1_210, opinionatedRows: 0, windowRows: 13, windowOpinionated: 0, lastEmitAt: h(4.2),
+  };
+  const retiredSource: SourceEmission = {
+    source: "quiver_congress_trade", rows: 190, opinionatedRows: 190, windowRows: 0, windowOpinionated: 0,
+    lastEmitAt: new Date("2026-09-06T22:46:13Z"),
   };
 
   const [cls] = classifyAll([live], now);
@@ -118,6 +125,20 @@ function selfTest(): void {
   const [inertRead] = classifyAll([inert], now);
   checks.push(["NEVER-CONTRIBUTING source pages (INERT)", inertRead.status === "INERT" && inertRead.pageRequired, inertRead.status]);
 
+  // RETIRED (2026-12-06): a source switched off by DECISION must be named and must not page —
+  // otherwise a scheduled check paged the operator every 24h about quiver, paused since 09-05.
+  const [retiredRead] = classifyAll([retiredSource], now);
+  checks.push([
+    "retired-by-decision source does NOT page",
+    retiredRead.status === "RETIRED" && !retiredRead.pageRequired,
+    retiredRead.status,
+  ]);
+  checks.push([
+    "retired reason carries the decision date",
+    retiredRead.reasons.join().includes("RETIRED 2026-09-05"),
+    retiredRead.reasons[0],
+  ]);
+
   // NEGATIVE CONTROL: the old rows-only reading of the same inert source.
   const [oldReading] = classifyAll([{ ...inert, opinionatedRows: inert.rows }], now);
   checks.push(
@@ -130,16 +151,25 @@ function selfTest(): void {
   checks.push([
     "report line names the alarm",
     line.includes("1/3 SILENT (not supplying)") && line.includes("1 INERT (supplying, zero weight)") &&
-      line.includes("quiver_congress_trade"),
+      line.includes(dead.source),
     line.slice(0, 80),
   ]);
   checks.push(["report line keeps its basis", line.includes("clock=processedAt UTC") && line.includes("level=source"), ""]);
+
+  // 2026-12-06: retired sources must not be counted into the healthy total. Live that day the line
+  // read "OK: 3" on four sources where two were retired by decision.
+  const mixedLine = livenessLine(classifyAll([live, dead, retiredSource], now), now);
+  checks.push([
+    "retired is not counted as OK supply",
+    mixedLine.includes("| OK: 1") && mixedLine.includes("RETIRED by decision: 1"),
+    mixedLine.slice(-60),
+  ]);
 
   // Paging: entry pages, repeat within 24h does not, relapse after recovery does.
   const readings = classifyAll([dead], now);
   const first = planPages(readings, {}, now);
   checks.push(["entry pages", first.pages[0]?.send === true, first.pages[0]?.why]);
-  const afterPage = markPaged(first.nextState, "quiver_congress_trade", now);
+  const afterPage = markPaged(first.nextState, dead.source, now);
   const again = planPages(readings, afterPage, new Date(now.getTime() + 3 * 3_600_000));
   checks.push(["repeat within 24h is suppressed", again.pages[0]?.send === false, again.pages[0]?.why]);
   const later = planPages(readings, afterPage, new Date(now.getTime() + (DEFAULT_RE_PAGE_HOURS + 1) * 3_600_000));
@@ -153,13 +183,13 @@ function selfTest(): void {
   const onDisk = JSON.stringify({
     generatedAt: now.toISOString(),
     rePageHours: DEFAULT_RE_PAGE_HOURS,
-    sources: markPaged(first.nextState, "quiver_congress_trade", now),
+    sources: markPaged(first.nextState, dead.source, now),
   });
   const reread = parseState(onDisk);
   checks.push([
     "state file round-trip keeps lastPagedAt",
-    reread.quiver_congress_trade?.lastPagedAt === now.toISOString(),
-    String(reread.quiver_congress_trade?.lastPagedAt),
+    reread[dead.source]?.lastPagedAt === now.toISOString(),
+    String(reread[dead.source]?.lastPagedAt),
   ]);
   const afterRestart = planPages(readings, reread, new Date(now.getTime() + 3 * 3_600_000));
   checks.push([
@@ -215,7 +245,13 @@ async function main() {
   for (const r of readings) {
     if (r.pageRequired) console.log(`[ALARM] ${r.source}: ${r.reasons.join("; ")}`);
   }
-  if (!readings.some((r) => r.pageRequired)) console.log("[ALARM] none — every source is emitting and can carry a sign");
+  if (!readings.some((r) => r.pageRequired)) {
+    const retiredN = readings.filter((r) => r.status === "RETIRED").length;
+    console.log(
+      `[ALARM] none — ${readings.length - retiredN}/${readings.length} sources are emitting and can carry a sign` +
+        (retiredN > 0 ? ` (${retiredN} retired by decision, not judged)` : "")
+    );
+  }
 
   // ---- paging ----
   const state = readState();
