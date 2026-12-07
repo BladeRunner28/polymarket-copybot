@@ -90,7 +90,7 @@ def load(min_rule):
     rows = c.execute(
         """select p.id, p.botId bot, p.walletAddress wallet, p.marketId market, p.outcome,
                   p.entryPrice px, p.simulatedPositionSize ntl, p.realizedPnl pnl,
-                  p.openedAt ms, p.closedAt cms, p.status, o.conditionId cid
+                  p.openedAt ms, p.closedAt cms, p.status, p.fillStatus fs, o.conditionId cid
              from PaperTrade p
              join DecisionJournal j on j.id = p.decisionJournalId
              left join ObservedTrade o on o.id = j.observedTradeId
@@ -108,7 +108,8 @@ def load(min_rule):
         seen.add(k)
         out.append(dict(id=r["id"], bot=r["bot"], wallet=r["wallet"], market=r["market"],
                         outcome=r["outcome"], px=float(r["px"]), ntl=float(r["ntl"]),
-                        pnl=float(r["pnl"]), ms=r["ms"], cms=r["cms"], cid=r["cid"]))
+                        pnl=float(r["pnl"]), ms=r["ms"], cms=r["cms"], cid=r["cid"],
+                        fs=r["fs"] if "fs" in r.keys() else None))
     return out
 
 
@@ -221,7 +222,7 @@ def scope_load(min_rule, bot):
     rows = c.execute(
         """select p.id, p.botId bot, p.walletAddress wallet, p.marketId market, p.outcome,
                   p.entryPrice px, p.simulatedPositionSize ntl, p.realizedPnl pnl,
-                  p.openedAt ms, p.closedAt cms, p.resolvedAt rms, p.status,
+                  p.openedAt ms, p.closedAt cms, p.resolvedAt rms, p.status, p.fillStatus fs,
                   o.conditionId cid
              from PaperTrade p
              join DecisionJournal j on j.id = p.decisionJournalId
@@ -241,6 +242,7 @@ def scope_load(min_rule, bot):
         out.append(dict(id=r["id"], bot=r["bot"], wallet=r["wallet"], market=r["market"],
                         outcome=r["outcome"], px=float(r["px"]), ntl=float(r["ntl"]),
                         pnl=float(r["pnl"]), ms=r["ms"], cms=r["cms"], cid=r["cid"],
+                        fs=r["fs"] if "fs" in r.keys() else None,
                         end=r["rms"] or r["cms"] or r["ms"]))
     return out
 
@@ -346,6 +348,21 @@ def main():
         return 1
 
     # ---------------------------------------------------------------- S1
+    # A COUNTERFACTUAL EXIT ONLY EXISTS FOR A POSITION WE HELD. The fill chain adjudicates every
+    # settled leg as filled / unfilled; an unfilled leg was never bought, so "we would have exited
+    # it" is not a decision the book faced. Until 2026-12-07 this section pooled both classes and
+    # priced exits on legs with no position — 35 of 86 exits and 30 of 47 replay fires — which is
+    # how a phantom class produced the S7 "-$607 the rule costs us" line (101% of it unfilled).
+    ok_all = ok
+    held = [l for l in ok if (l.get("fs") or "filled") == "filled"]
+    phantom = [l for l in ok if (l.get("fs") or "filled") != "filled"]
+    if phantom:
+        pr, pp, pn = roi(phantom, "pnl")
+        print(f"S0  EXCLUDED — {len(phantom)} priced exits on legs the fill chain proves were NEVER "
+              f"BOUGHT (${pn:,.0f} notional, booked {money(pp)}); no position existed to exit.")
+        print(f"    kept: {len(held)} filled exits, ${sum((l.get('ntl') or 0) for l in held):,.0f} at risk\n")
+        ok = held
+
     print("S1  ACTUAL vs HOLD ARMS  (dollars at risk held constant; positive delta = the exit cost us)")
     act_roi, act_pnl, act_n = roi(ok, "pnl")
     print(f"  actual exit          ${act_n:>8,.0f}  {money(act_pnl):>10}  {act_roi:+.1f}%")
@@ -446,6 +463,11 @@ def main():
     for nm, bot in (("BANKROLL_200 (has the rule)", "BANKROLL_200"),
                     ("STANDARD (no rule)", "STANDARD")):
         ls = scope_load(a.min_rule, bot)
+        raw_n = len(ls)
+        # the rule can only close a position that exists: never-filled legs are not decisions
+        ls = [l for l in ls if (l.get("fs") or "filled") == "filled"]
+        if len(ls) < raw_n:
+            print(f"  {nm:<28} excluded {raw_n - len(ls)} never-bought legs of {raw_n}")
         with ThreadPoolExecutor(max_workers=6) as ex:
             ls = list(ex.map(lambda l: replay(l, allow_fetch=not a.no_fetch), ls))
         good = [l for l in ls if l["ok"]]
