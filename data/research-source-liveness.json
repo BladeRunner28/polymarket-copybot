@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-21T12:54:07.444Z",
+  "generatedAt": "2026-12-06T13:16:02.229Z",
   "windowDays": 7,
   "basis": {
     "population": "RegulatorySignal rows",
@@ -9,9 +9,28 @@
   },
   "readings": [
     {
+      "source": "govinfo_fr_notice",
+      "status": "INERT",
+      "silentHours": 13.194163611111112,
+      "policy": {
+        "cadenceHours": 6,
+        "maxSilenceHours": 24
+      },
+      "policyMeasured": true,
+      "rows": 1489,
+      "opinionatedRows": 0,
+      "windowRows": 86,
+      "windowOpinionated": 0,
+      "lastEmitAt": "2026-12-06T00:04:23.240Z",
+      "reasons": [
+        "INERT — 1,489 rows all-time (86 in the window) and 0 with |polarity| >= 0.3, so it can never change the aggregated delta"
+      ],
+      "pageRequired": true
+    },
+    {
       "source": "quiver_congress_trade",
-      "status": "SILENT",
-      "silentHours": 1814.1315211111112,
+      "status": "RETIRED",
+      "silentHours": 2174.496739166667,
       "policy": {
         "cadenceHours": 6,
         "maxSilenceHours": 24
@@ -23,14 +42,14 @@
       "windowOpinionated": 0,
       "lastEmitAt": "2026-09-06T22:46:13.968Z",
       "reasons": [
-        "SILENT 1814.1h (75.6d) since 2026-09-06T22:46:13.968Z — policy 24h (4× its 6h cadence)"
+        "RETIRED 2026-09-05 by user — poller call commented out after the Tier-A noise audit (57% duplicate rows, 84% sells, 45-day lag); last row 2026-09-06T22:46:13.968Z"
       ],
-      "pageRequired": true
+      "pageRequired": false
     },
     {
       "source": "reddit_trumpstrades",
-      "status": "SILENT_INERT",
-      "silentHours": 807.8216569444445,
+      "status": "RETIRED",
+      "silentHours": 1168.186875,
       "policy": {
         "cadenceHours": 6,
         "maxSilenceHours": 24
@@ -42,69 +61,35 @@
       "windowOpinionated": 0,
       "lastEmitAt": "2026-10-18T21:04:49.479Z",
       "reasons": [
-        "SILENT 807.8h (33.7d) since 2026-10-18T21:04:49.479Z — policy 24h (4× its 6h cadence)",
-        "INERT — 1 rows all-time and 0 with |polarity| >= 0.3, so it can never change the aggregated delta"
+        "RETIRED 2026-12-05 by research brief — Reddit retired — 0 entries on 7 URL shapes, 18/18 runs void since 2026-11-20 (drafts/research-reddit-slots-prereg-20261203.md); last row 2026-10-18T21:04:49.479Z"
       ],
-      "pageRequired": true
-    },
-    {
-      "source": "govinfo_fr_notice",
-      "status": "INERT",
-      "silentHours": 2.6140294444444443,
-      "policy": {
-        "cadenceHours": 6,
-        "maxSilenceHours": 24
-      },
-      "policyMeasured": true,
-      "rows": 1285,
-      "opinionatedRows": 0,
-      "windowRows": 96,
-      "windowOpinionated": 0,
-      "lastEmitAt": "2026-11-21T10:17:16.938Z",
-      "reasons": [
-        "INERT — 1,285 rows all-time and 0 with |polarity| >= 0.3, so it can never change the aggregated delta"
-      ],
-      "pageRequired": true
+      "pageRequired": false
     },
     {
       "source": "congress_gov_api",
       "status": "OK",
-      "silentHours": 2.6150458333333333,
+      "silentHours": 0.3407538888888889,
       "policy": {
         "cadenceHours": 6,
         "maxSilenceHours": 24
       },
       "policyMeasured": true,
-      "rows": 1625,
-      "opinionatedRows": 1625,
-      "windowRows": 135,
-      "windowOpinionated": 135,
-      "lastEmitAt": "2026-11-21T10:17:13.279Z",
+      "rows": 1895,
+      "opinionatedRows": 1895,
+      "windowRows": 110,
+      "windowOpinionated": 110,
+      "lastEmitAt": "2026-12-06T12:55:35.515Z",
       "reasons": [],
       "pageRequired": false
     }
   ],
   "pages": [
     {
-      "source": "quiver_congress_trade",
-      "status": "SILENT",
-      "reason": "SILENT 1814.1h (75.6d) since 2026-09-06T22:46:13.968Z — policy 24h (4× its 6h cadence)",
-      "send": true,
-      "why": "new alarm"
-    },
-    {
-      "source": "reddit_trumpstrades",
-      "status": "SILENT_INERT",
-      "reason": "SILENT 807.8h (33.7d) since 2026-10-18T21:04:49.479Z — policy 24h (4× its 6h cadence); INERT — 1 rows all-time and 0 with |polarity| >= 0.3, so it can never change the aggregated delta",
-      "send": true,
-      "why": "new alarm"
-    },
-    {
       "source": "govinfo_fr_notice",
       "status": "INERT",
-      "reason": "INERT — 1,285 rows all-time and 0 with |polarity| >= 0.3, so it can never change the aggregated delta",
-      "send": true,
-      "why": "new alarm"
+      "reason": "INERT — 1,489 rows all-time (86 in the window) and 0 with |polarity| >= 0.3, so it can never change the aggregated delta",
+      "send": false,
+      "why": "suppressed — paged 0.4h ago, window 24h"
     }
   ]
 }

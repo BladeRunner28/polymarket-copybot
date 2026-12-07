@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T09:06:39-06:00",
+  "updatedAt": "2026-12-06T22:05:57-06:00",
   "counts": {
-    "pending": 22,
+    "pending": 25,
     "approved": 91,
     "declined": 1,
     "excluded": 18,
@@ -409,6 +409,65 @@
         "b|cut the kalshi-1c-queue capture cadence",
         "c|untrack + rotate the shadow trio (10.2 MB/day)",
         "d|leave it: accept the breach and the exclusion list"
+      ]
+    },
+    {
+      "id": "apr-rec-fb5400fc2df7",
+      "lane": "A",
+      "status": "pending",
+      "title": "PHASE 1 \u2014 convert C-200 from taker to WIDE-BOOK MAKER (the only untried mechanism with a documented large effect)",
+      "proposal": "Stop crossing the spread on C-200. Rest post-only quotes at min size in wide books only (spread > 5c), never cross, gap-pull on book jumps. On $1,500. Rationale: our book is the documented losing side. Every large-sample study finds makers beat takers (Becker 72.1M trades +1.12% vs -1.12%; Akey et al. maker volume share the strongest predictor at +9.0pp/SD; Whelan -9.64% vs -31.46%), and our fill-verified result is -24.1% per leg. As a maker the taker fee (2.15% of notional measured) goes to zero and we stop paying the 1.68c mean spread. WIDE BOOKS ONLY because the same external measurement finds back-of-queue makers in tight books (84% of volume) lose -0.33c/share, while wide books (>5c, \u2026",
+      "evidence": "Fill-verified baseline, live era: filled 209 legs / $4,309 notional / -$1,037.83 = -24.1%; unfilled 560 legs / $10,544 crediting +366.14 of fictitious PnL; NULL 464 / -$250.80. Fee is unbooked (src/lib/fee.ts says NOT WIRED) at 2.15% of notional measured. Spread mean 1.68c, median 1.00c (data/c200-bookwalk-taker.jsonl, 477 clean legs). We currently fill 96% at or below intent (median -0.37c), so our execution is already patient - the loss is the taker role plus selection, not slippage. Bar: to double $1,500 in 12 months with 50% roll needs +1.27%/leg at 18 legs/day or +0.38%/leg at 60 legs/day (swing = 25.4pp). No positive cell survives robustness: sports +14.6% -> -16.6% ex-top-1; $20-59 ti",
+      "revert": "Shadow lane first: a separate maker-only paper lane with its own capital pool and data/maker-lane.jsonl. The existing taker lane keeps running unchanged at $25 clips, so this adds measurement without altering live admission. One RuleSet field, defaulted OFF.",
+      "source": "inbox:rec-fb5400fc2df7",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-fb5400fc2df7",
+      "requestedBy": "copybot-profitability-plan",
+      "createdAt": "2026-12-06T09:17:02-06:00",
+      "decidedAt": null,
+      "decidedVia": null,
+      "kanbanTaskId": null
+    },
+    {
+      "id": "apr-rec-06babda59d88",
+      "lane": "A",
+      "status": "pending",
+      "title": "PHASE 2 \u2014 re-point ML at FILL TOXICITY instead of outcome prediction (outcome has +0.005 AUC headroom; fills do not)",
+      "proposal": "Abandon outcome prediction as the ML target and predict fill toxicity instead: given a resting quote, will its fill be adversely selected? Why: price-only AUC is 0.7292 against a best-model 0.7339 = +0.005 headroom, so outcome prediction is unwinnable (price already contains the signal), while fill probability and toxicity are NOT efficiently priced - which is precisely why the maker side pays. This is the mechanism that decides whether Phase 1 works: the external liquidity-rewards pilot died on event-reveal pickoff (5 information lumps hit 5 markets in under 2 days, one 50-share NO fill -11.75), and a toxicity model converts that failure into a usable filter. First step is Lane B: the live \u2026",
+      "evidence": "data/jev-shadow-summary.json generated 2026-12-06T14:44Z: JEV AUC 0.5105 / Brier 0.2817 / net per leg -0.2928 on 4,000 model-covered legs; price-only AUC 0.6021 / Brier 0.2468 on 38,913 (different populations, so not a clean head-to-head - but the gate's kept-vs-vetoed split is within one population and is unambiguous). data/ml1-gate-read.json: bar auc 0.729 / brier 0.212; decision-dataset priceOnly auc 0.7292, y_win cross-check auc 0.7339. Fill-labelled data available: 769 legs since 2026-09-26 (209 filled / 560 unfilled) - needs ~2,000 for a defensible fit. Gate: beat a quote-characteristics-only baseline (spread, depth at touch, time-to-event, category, price band) by >0.02 OOS AUC.",
+      "revert": "No live effect: the ML lane is measurement-only by construction. Kill it and move its $1,500 to Phase 1; nothing in the scoring path changes either way.",
+      "source": "inbox:rec-06babda59d88",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-06babda59d88",
+      "requestedBy": "copybot-profitability-plan",
+      "createdAt": "2026-12-06T09:17:02-06:00",
+      "decidedAt": null,
+      "decidedVia": null,
+      "kanbanTaskId": null
+    },
+    {
+      "id": "apr-rec-8599e76a61a6",
+      "lane": "A",
+      "status": "pending",
+      "title": "PUBLISH net-of-fee PnL: the fee ledger is now continuous, so the only thing left is the read switch",
+      "proposal": "Fee columns are complete on the write side as of 2026-12-07 (13,547/13,547 settled legs priced, 0 NULL, and the settlement path now stamps them itself). Option (a) wire netPnl() into the EOD, the dashboard pages and the ladder advance behind FEE_NET_LEDGER=1; (b) EOD only, pages stay gross; (c) hold everything until the ladder is re-derived on net. Nothing is wired by the worker; this is the publish decision only.",
+      "evidence": "paper book, level = one PaperTrade leg, clock 2026-12-07T02:0xZ: 13,547 settled non-demo legs, notional $153,951.96, gross realizedPnl $13,570.57, entry fee $3,308.60 + exit fee $530.47 = $3,839.07 (2.49% of notional) -> net $9,731.50. Caveats the reader must carry: gross still contains $2,297.07 on 885 legs the resolver later proved unfilled (the EOD now removes those via bookedPnl), and $450.87 of the fee sits on 902 unfilled legs and is phantom under the fill-aware law - both are pre-existing, neither is corrected by this ask.",
+      "revert": "no code changes until you pick; if applied, unset FEE_NET_LEDGER (default off) - every published number returns to gross with no rebuild.",
+      "source": "inbox:rec-8599e76a61a6",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-8599e76a61a6",
+      "requestedBy": "copybot-backlog-worker",
+      "createdAt": "2026-12-06T20:08:13-06:00",
+      "decidedAt": null,
+      "decidedVia": null,
+      "kanbanTaskId": null,
+      "options": [
+        "a|publish net everywhere (EOD + pages + ladder)",
+        "b|EOD only, pages stay gross",
+        "c|hold until the ladder is re-derived on net"
       ]
     },
     {

@@ -1,29 +1,29 @@
 {
- "generatedAt": "2026-12-05T11:42:54.165258Z",
+ "generatedAt": "2026-12-06T11:42:59.122337Z",
  "sources": {
   "marketCandidates": {
    "path": "data/ml/market-candidates.parquet",
    "role": "rolling",
    "exists": true,
-   "mtimeZ": "2026-12-05T11:42:34.189839Z",
+   "mtimeZ": "2026-12-06T11:42:39.059792Z",
    "ageHours": 0.0,
    "evidenceClock": "resolved_at",
-   "evidenceZ": "2026-12-05T11:08:58Z",
-   "evidenceAgeHours": 0.6
+   "evidenceZ": "2026-12-06T07:29:59Z",
+   "evidenceAgeHours": 4.2
   },
   "paperTrades": {
    "path": "prisma/dev.db",
    "role": "rolling",
    "exists": true,
-   "mtimeZ": "2026-12-05T11:42:03.124331Z",
-   "ageHours": 0.0
+   "mtimeZ": "2026-12-06T11:33:01.315495Z",
+   "ageHours": 0.2
   },
   "predictionsTest": {
    "path": "data/ml/predictions_test.parquet",
    "role": "study",
    "exists": true,
    "mtimeZ": "2026-10-19T08:54:09.889491Z",
-   "ageHours": 1130.8
+   "ageHours": 1154.8
   }
  },
  "lane": {
@@ -38,18 +38,18 @@
   "note": "same <0.20 band, same accounting -- the difference is WHICH WALLETS were copied"
  },
  "marketOnly": {
-  "candidates": 130188,
-  "gated": 106858,
+  "candidates": 130384,
+  "gated": 107034,
   "bands": [
    {
     "band": "0.0-0.2",
-    "rows": 22830,
-    "markets": 11807,
+    "rows": 22904,
+    "markets": 11844,
     "premiumPct": 15.4,
-    "roiMidPct": -43.73,
-    "roiNetPct": -53.0,
-    "ciLoPct": -61.16,
-    "ciHiPct": -43.22
+    "roiMidPct": -43.91,
+    "roiNetPct": -53.15,
+    "ciLoPct": -60.72,
+    "ciHiPct": -43.15
    },
    {
     "band": "0.2-0.4",
@@ -63,13 +63,13 @@
    },
    {
     "band": "0.4-0.6",
-    "rows": 18503,
-    "markets": 5150,
+    "rows": 18511,
+    "markets": 5152,
     "premiumPct": 1.1,
     "roiMidPct": -0.19,
     "roiNetPct": -4.81,
-    "ciLoPct": -5.16,
-    "ciHiPct": -4.48
+    "ciLoPct": -5.17,
+    "ciHiPct": -4.47
    },
    {
     "band": "0.6-0.8",
@@ -83,13 +83,13 @@
    },
    {
     "band": "0.8-1.0",
-    "rows": 43007,
-    "markets": 21928,
+    "rows": 43101,
+    "markets": 21975,
     "premiumPct": 0.8,
     "roiMidPct": 2.57,
-    "roiNetPct": 0.92,
+    "roiNetPct": 0.93,
     "ciLoPct": 0.65,
-    "ciHiPct": 1.2
+    "ciHiPct": 1.23
    }
   ]
  },
@@ -106,28 +106,28 @@
    },
    {
     "band": "0.85-0.90",
-    "rows": 3949,
-    "markets": 2237,
-    "roiNetPct": 0.4,
-    "ciLoPct": -1.01,
-    "ciHiPct": 1.7,
+    "rows": 3951,
+    "markets": 2238,
+    "roiNetPct": 0.41,
+    "ciLoPct": -0.93,
+    "ciHiPct": 1.68,
     "clearsZero": false
    },
    {
     "band": "0.90-0.95",
-    "rows": 8701,
-    "markets": 4405,
-    "roiNetPct": 1.92,
-    "ciLoPct": 1.36,
-    "ciHiPct": 2.5,
+    "rows": 8749,
+    "markets": 4429,
+    "roiNetPct": 1.95,
+    "ciLoPct": 1.37,
+    "ciHiPct": 2.49,
     "clearsZero": true
    },
    {
     "band": "0.95-1.00",
-    "rows": 27506,
-    "markets": 13807,
-    "roiNetPct": 0.64,
-    "ciLoPct": 0.4,
+    "rows": 27550,
+    "markets": 13829,
+    "roiNetPct": 0.65,
+    "ciLoPct": 0.42,
     "ciHiPct": 0.99,
     "clearsZero": true
    }
@@ -135,15 +135,15 @@
   "sensitivity": [
    {
     "premiumMult": 1.0,
-    "roiNetPct": 0.92
+    "roiNetPct": 0.93
    },
    {
     "premiumMult": 1.5,
-    "roiNetPct": 0.12
+    "roiNetPct": 0.13
    },
    {
     "premiumMult": 2.0,
-    "roiNetPct": -1.42
+    "roiNetPct": -1.41
    }
   ],
   "geometry": {
@@ -153,16 +153,16 @@
    "breakevenWrPct": 96.4,
    "realisedWrPct": 97.3,
    "marginPp": 0.9,
-   "geoMeanPct": -19.11,
-   "arithMeanPct": 0.92
+   "geoMeanPct": -19.06,
+   "arithMeanPct": 0.93
   },
   "capitalDay": {
-   "perDayPct": 0.033,
+   "perDayPct": 0.034,
    "per20LegUsd": 0.0067,
    "c200Usd": 0.3818,
    "standardUsd": 0.0114
   },
-  "rows": 43007
+  "rows": 43101
  },
  "veto": {
   "available": true,
