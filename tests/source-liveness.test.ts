@@ -251,14 +251,39 @@ describe("classifySource — a source switched OFF by decision", () => {
     expect(today.pageRequired).toBe(false);
   });
 
-  it("a retired source that is EMITTING inside its policy window pages — retirement is falsifiable", () => {
+  it("a retired source that is EMITTING pages — retirement is falsifiable", () => {
     const r = classifySource(retired({ lastEmitAt: hoursAgo(2) }), NOW);
     expect(r.status).toBe("RETIRED_EMITTING");
     expect(r.pageRequired).toBe(true);
     expect(r.reasons).toHaveLength(2);
     expect(r.reasons[1]).toContain("EMITTING 2.0h ago despite retirement");
+    expect(r.reasons[1]).toContain("168h retirement window");
     // Still names the retirement decision, so the page cannot be read as a plain supply alarm.
     expect(r.reasons[0]).toContain("RETIRED 2026-09-05");
+  });
+
+  it("MEASURES THE PRE-FIX HOLE: a post-decision row 31h old used to read RETIRED and never page", () => {
+    // The pre-2026-12-07 branch keyed recency off the per-source SILENCE policy (maxSilenceHours = 24h).
+    // On the shipped code a row written AFTER the 09-05 decision and read 31h later returned
+    // {status:"RETIRED", pageRequired:false} — a sub-daily feed could write post-retirement forever
+    // without a page. This arm fails if the alarm window is ever narrowed back to 24h.
+    const now = new Date("2026-09-08T06:00:00Z"); // 31.2h after the 09-06T22:46:13Z row
+    const r = classifySource(retired(), now);
+    expect(r.silentHours).toBeCloseTo(31.2, 1);
+    expect(r.status).toBe("RETIRED_EMITTING");
+    expect(r.pageRequired).toBe(true);
+  });
+
+  it("the retirement window is 7d inclusive and bounded — a 91-day-old row stays history", () => {
+    const row = new Date("2026-09-06T22:46:13Z");
+    const at168 = new Date(row.getTime() + 168 * 3_600_000);
+    expect(classifySource(retired(), at168).status).toBe("RETIRED_EMITTING");
+    const at169 = new Date(row.getTime() + 169 * 3_600_000);
+    const quiet = classifySource(retired(), at169);
+    expect(quiet.status).toBe("RETIRED");
+    expect(quiet.pageRequired).toBe(false);
+    // The live quiver row read today (91 days) is history, not an alarm.
+    expect(classifySource(retired(), NOW).status).toBe("RETIRED");
   });
 
   it("does not count a retired source as healthy supply, and names the emitting one separately", () => {

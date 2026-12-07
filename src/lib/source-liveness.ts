@@ -99,6 +99,21 @@ export const SOURCE_LIVENESS_POLICY: Record<string, SourcePolicy> = {
 
 export const DEFAULT_SOURCE_POLICY: SourcePolicy = { cadenceHours: 6, maxSilenceHours: 24 };
 
+/**
+ * How recent a post-decision row must be before a RETIRED source pages.
+ *
+ * 2026-12-07 (Lane B): this branch used the per-source SILENCE policy
+ * (`maxSilenceHours`, 24 h — measured as 4x the 6 h poller cadence). That is the right clock for
+ * "is supply still arriving", and the wrong clock for "we switched this feed off and it is still
+ * writing": 24 h is one seventh of the reporting window, so any feed whose cadence is slower than
+ * daily can write post-retirement forever and never page. Measured on the shipped code at
+ * 2026-12-07T15:00Z with reddit_trumpstrades (retired 2026-12-05) and a row at 2026-12-06T12:00Z —
+ * a row written AFTER the decision, 27 h old: status RETIRED, pageRequired false, silent.
+ * The alarm window is therefore the reporting window (7 d), not the poller's silence policy; quiver's
+ * 91-day-old 2026-09-06 row stays history and still never pages.
+ */
+export const RETIRED_EMIT_ALARM_HOURS = 168;
+
 /** What one source looks like from the DB right now. */
 export interface SourceEmission {
   source: string;
@@ -166,15 +181,19 @@ export function classifySource(
     // false alarm on every feed retired while live, which is the normal case: its last row is
     // seconds old at the moment of the decision. Together they mean "it is writing after we said
     // it was off, and it is writing now".
+    // The recency window is RETIRED_EMIT_ALARM_HOURS (7 d), NOT the per-source silence policy: a
+    // 24 h window let a sub-daily feed write post-retirement without ever paging (measured
+    // 2026-12-07, see that constant).
     const retiredAtMs = Date.parse(`${retired.retiredAt}T00:00:00Z`);
     const wroteAfterDecision =
       e.lastEmitAt !== null && Number.isFinite(retiredAtMs) && e.lastEmitAt.getTime() > retiredAtMs;
-    const emitting = wroteAfterDecision && silentHours !== null && silentHours <= p.maxSilenceHours;
+    const emitting =
+      wroteAfterDecision && silentHours !== null && silentHours <= RETIRED_EMIT_ALARM_HOURS;
     if (emitting) {
       reasons.push(
         `EMITTING ${silentHours.toFixed(1)}h ago despite retirement — a switched-off feed should have ` +
-          `no rows inside its ${p.maxSilenceHours}h policy window, so either it was re-enabled or ` +
-          `something is still writing to it`
+          `no rows inside the ${RETIRED_EMIT_ALARM_HOURS}h retirement window, so either it was ` +
+          `re-enabled or something is still writing to it`
       );
     }
     return {
