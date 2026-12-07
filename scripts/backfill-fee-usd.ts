@@ -57,6 +57,22 @@ const BATCH = 500;
  * The default (no flag) run keeps its original whole-book, backfill-era semantics.
  */
 const ONLY_NULL = process.argv.includes("--only-null");
+/**
+ * --zero-unfilled restates the class the fill resolver proved was never a position.
+ *
+ * WHY: the fee columns were first priced by a whole-book backfill, which charges every row;
+ * the live law (`feeColumnsFor`) books 0/0 on `fillStatus='unfilled'`. So the historical rows
+ * carry a fee for legs we never held. Measured 2026-12-07 (scripts/profit-fee-net.py §FN.9,
+ * 30d, C-200 settled): 485 unfilled legs carry $348.75 = 66.4% of the whole fee bill and 10.3%
+ * of the filled notional, which is exactly what a naive net-of-fee surface would charge.
+ *
+ * SCOPE IS DELIBERATELY NARROW: `fillStatus='unfilled' AND realizedPnl = 0` — the class
+ * `bookedPnl()` already voids in the read path. The late-stamped class (unfilled stamp but
+ * non-zero PnL) keeps its fee because it booked a result and may have filled late.
+ * DRY RUN by default; `--apply` writes 0/0 with basis `unfilled` (rate kept) and prints the
+ * before/after sums in the same run.
+ */
+const ZERO_UNFILLED = process.argv.includes("--zero-unfilled");
 
 interface Row {
   id: string;
@@ -107,6 +123,39 @@ async function main() {
     console.error("  ALTER TABLE PaperTrade ADD COLUMN feeBasis TEXT;");
     console.error("  (or add the fields to prisma/schema.prisma and run `npm run db:push`)");
     process.exitCode = 2;
+    return;
+  }
+
+  if (ZERO_UNFILLED) {
+    const where =
+      `isDemo=0 AND fillStatus='unfilled' AND COALESCE(realizedPnl,0)=0` +
+      ` AND status IN ('closed','resolved') AND (COALESCE(feeUsd,0)>0 OR COALESCE(feeExitUsd,0)>0)`;
+    const agg = await prisma.$queryRawUnsafe<Array<{ n: number; ntl: number; fe: number; ne: number }>>(
+      `SELECT COUNT(*) n, COALESCE(SUM(simulatedPositionSize),0) ntl,
+              COALESCE(SUM(feeUsd),0) fe, COALESCE(SUM(feeExitUsd),0) ne
+         FROM PaperTrade WHERE ${where}`
+    );
+    const r = agg[0] ?? { n: 0, ntl: 0, fe: 0, ne: 0 };
+    const before = Number(r.fe) + Number(r.ne);
+    console.log(`backfill:fee --zero-unfilled — ${APPLY ? "APPLY" : "DRY RUN"}`);
+    console.log(
+      `population: settled (closed|resolved) rows the fill resolver stamped unfilled with $0 booked PnL`
+    );
+    console.log(`  legs          ${Number(r.n)}`);
+    console.log(`  notional      $${Number(r.ntl).toFixed(2)}  (a leg with no position: never at risk)`);
+    console.log(
+      `  fee before    $${before.toFixed(2)}  (entry $${Number(r.fe).toFixed(2)} + exit $${Number(r.ne).toFixed(2)})`
+    );
+    console.log(`  fee after     $0.00`);
+    if (!APPLY) {
+      console.log("\nDRY RUN — nothing written. Re-run with --apply --dump=<path> to write.");
+      return;
+    }
+    const n = await prisma.$executeRawUnsafe(
+      `UPDATE PaperTrade SET feeUsd = 0, feeExitUsd = 0, feeBasis = 'unfilled'
+        WHERE ${where}`
+    );
+    console.log(`\nwrote ${n} rows: feeUsd=0, feeExitUsd=0, feeBasis='unfilled' (feeRate kept, realizedPnl untouched).`);
     return;
   }
 

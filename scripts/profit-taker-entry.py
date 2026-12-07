@@ -66,6 +66,10 @@ ppi = _mod("ppi", os.path.join(HERE, "profit-postfix-integrity.py"))
 ft = _mod("ft", os.path.join(HERE, "profit-fill-tape.py"))
 
 MIN_RULE = 68
+# Fee rate default: the slug-keyword proxy in src/lib/scoring/price-edge.ts (0.05 base,
+# 0.04 politics/finance, 0.07 crypto), which the fee ledger stamps as `proxy` where the
+# venue's own schedule was not captured. The 0.02/0.07 columns in S7b are the sensitivity.
+DEFAULT_RATE = 0.05
 BANDS = ((0.0, 0.20), (0.20, 0.40), (0.40, 0.60), (0.60, 0.80), (0.80, 1.01))
 AMBIG = 0.02
 FAIL = []
@@ -519,6 +523,70 @@ def main():
         print(f"  {tag:<28} {p / d:>+8.2f} {r:>+6.1f}%   {need}")
     print(f"  today's notional: ${sum(l['simulatedPositionSize'] for l in S) / d:,.0f}/day. A multiple of")
     print("  that is the only way to the rung, so the ratio above IS the ladder's distance.")
+
+    # ---------------------------------------------------------------- S7b net of fee
+    print("\n" + "-" * 94)
+    print("S7b. NET OF FEE — the same arms charged the fee each MECHANISM would actually pay")
+    print("-" * 94)
+    print("  The arms above are GROSS, and the two pending mechanism asks (pay the offer; rest as a")
+    print("  wide-book maker) are both priced gross. The fee is what separates them: a taker pays an")
+    print("  entry fee on EVERY intent it fills (2.4x the notional the maker book owns), a maker pays")
+    print("  nothing on entry and only on a real sell. rate default 0.05 (src/lib/scoring/price-edge")
+    print("  slug proxy; venue schedule where captured). Law: fee = size * rate * (1 - entry px).")
+    print(f"  {'arm':<30} {'gross/day':>9} {'fee/day':>8} {'net/day':>8} {'net ROI':>8}"
+          f" {'@0.02':>8} {'@0.07':>8}")
+
+    def fee_usd(size, px, rate):
+        """size * rate * (1 - px) — identical to src/lib/fee.ts feeUsdAtEntry (shares = size/px)."""
+        return max(0.0, size * rate * (1.0 - max(0.0, min(1.0, px))))
+
+    def arm_net(pop, price_of, is_taker, rate=DEFAULT_RATE):
+        gross = sum(pnl_at(l, price_of(l)) for l in pop)
+        fee = 0.0
+        for l in pop:
+            sz = l["simulatedPositionSize"]
+            if is_taker:
+                fee += fee_usd(sz, price_of(l), rate)
+            if l.get("status") == "closed":
+                e = exit_of(l)
+                if e is not None:
+                    fee += fee_usd(sz, e, rate)
+        ntl = sum(l["simulatedPositionSize"] for l in pop)
+        return gross, fee, (100.0 * (gross - fee) / ntl if ntl else 0.0)
+
+    for tag, pop, f, taker in (
+            ("maker: positions @bid", P, lambda l: l["trueP"], False),
+            ("taker: all intents @ask", S, lambda l: l["mkt_ask"], True),
+            ("taker: all intents @ask+1c", S, lambda l: min(0.999, l["mkt_ask"] + 0.01), True)):
+        g, fee, net = arm_net(pop, f, taker)
+        _, _, at02 = arm_net(pop, f, taker, 0.02)
+        _, _, at07 = arm_net(pop, f, taker, 0.07)
+        print(f"  {tag:<30} {g / d:>+9.2f} {fee / d:>8.2f} {(g - fee) / d:>+8.2f}"
+              f" {net:>+7.1f}% {at02:>+7.1f}% {at07:>+7.1f}%")
+    print("  read: the taker arm pays the fee on 2.4x the notional, so a gross +5.5pp of selection")
+    print("  must survive a fee bill that grows with the flow it unlocks. Compare net/day, not pp.")
+    chk("fee identity fee(100,0.20)=4.00 at rate 0.05", abs(fee_usd(100.0, 0.20, 0.05) - 4.0) < 1e-9,
+        f"{fee_usd(100.0, 0.20, 0.05):.4f}")
+
+    # The decision is not "which arm has the better ROI" (the arms own different notional) --
+    # it is "what changes if this cohort switches to taker-at-ask", leg by leg. A leg the maker
+    # book never held contributes 0 to the maker arm and its full taker result to the other.
+    pairs = []
+    for l in S:
+        sz = l["simulatedPositionSize"]
+        ex = exit_of(l) if l.get("status") == "closed" else None
+        ex_fee = fee_usd(sz, ex, DEFAULT_RATE) if ex is not None else 0.0
+        taker_net = pnl_at(l, l["mkt_ask"]) - fee_usd(sz, l["mkt_ask"], DEFAULT_RATE) - ex_fee
+        maker_net = (pnl_at(l, l["trueP"]) - ex_fee) if l["is_pos"] else 0.0
+        pairs.append(dict(l, delta=taker_net - maker_net))
+    tot_d = sum(l["delta"] for l in pairs)
+    lo, hi = ppi.cluster_ci(pairs, lambda l: l["delta"])
+    cis = f"[{lo:+.1f},{hi:+.1f}]pp" if lo is not None else "n/a"
+    print(f"\n  SWITCH THE COHORT TO TAKER-AT-ASK: net delta ${tot_d:+,.2f} over {d:.1f}d = "
+          f"{tot_d / d:+.2f}/day, {100 * tot_d / sum(l['simulatedPositionSize'] for l in S):+.1f}% of "
+          f"intent notional, market-clustered 95% CI {cis}")
+    print("  (paired per leg against the maker book, fee charged per mechanism; a leg the maker book")
+    print("   never held counts 0 in its arm. This is the number the mechanism ask should be priced on.)")
 
     # ---------------------------------------------------------------- S8 the maker fill class
     print("\n" + "-" * 94)

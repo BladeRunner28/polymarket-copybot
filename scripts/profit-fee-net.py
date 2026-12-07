@@ -218,6 +218,89 @@ def selftest():
     print("[selftest] OK")
 
 
+def fn_stamped_vs_law(days=30):
+    """FN.9 — the STAMPED fee ledger against the law, split by fill class.
+
+    The fee columns were written by a backfill that prices every row; the fill-aware law
+    (src/lib/fee.ts feeColumnsFor) books 0/0 on a leg the resolver proved unfilled. Any row
+    whose fillStatus=='unfilled' therefore carries a fee for a position that never existed.
+    This section prices that class, because it is the one the net-of-fee publication
+    (approvals apr-rec-8599e76a61a6) will charge against a book that has no such positions.
+    """
+    con = sqlite3.connect(f"file:{DB}?immutable=1", uri=True)
+    since = int((time.time() - days * 86400) * 1000) - (int(time.time() * 1000) % 86400000)
+    print(f"\n== FN.9  STAMPED fee columns vs the law, by fill class ({days}d, clock = openedAt) ==")
+    print("   law: fee = size * rate * (1 - px) at the row's own entry; exit only on a real sell.")
+    print(f"   {'bot':<14} {'fill':<9} {'legs':>5} {'notional':>10} {'stamped':>9} {'law':>8} "
+          f"{'stamped-law':>12} {'%of bill':>9}")
+    tot = {}
+    for bot in ("BANKROLL_200", "STANDARD"):
+        for cls, filt in (("filled", "fillStatus='filled'"), ("unfilled", "fillStatus='unfilled'"),
+                          ("NULL", "fillStatus IS NULL")):
+            rows = con.execute(
+                f"SELECT count(*) n, COALESCE(SUM(simulatedPositionSize),0) ntl,"
+                f" COALESCE(SUM(feeUsd),0) fe, COALESCE(SUM(feeExitUsd),0) fx,"
+                f" COALESCE(SUM(realizedPnl),0) pnl,"
+                f" COALESCE(SUM(simulatedPositionSize*entryPrice),0) pxntl"
+                f" FROM PaperTrade WHERE isDemo=0 AND botId=? AND {filt}"
+                f" AND openedAt >= ? AND status IN ('closed','resolved')", (bot, since)).fetchone()
+            n, ntl, fe, fx, pnl, pxntl = rows
+            if not n:
+                continue
+            rate, _ = rate_of("", DEFAULT_RATE)
+            px = (pxntl / ntl) if ntl else 0.0
+            law = ntl * rate * (1.0 - px) if cls != "unfilled" else 0.0
+            stamped = fe + fx
+            tot[cls] = tot.get(cls, 0.0) + stamped
+            print(f"   {bot:<14} {cls:<9} {n:>5} {ntl:>10,.0f} {stamped:>9,.2f} {law:>8,.2f} "
+                  f"{stamped - law:>+12,.2f} {'':>9}")
+            if bot == "BANKROLL_200" and cls == "filled":
+                print(f"   {'':<14} {'':<9} gross PnL ${pnl:+,.2f} on ${ntl:,.0f} = "
+                      f"{100*pnl/ntl:+.2f}%  ->  net (stamped) ${pnl-stamped:+,.2f} = "
+                      f"{100*(pnl-stamped)/ntl:+.2f}%  |  net (law) ${pnl-law:+,.2f} = "
+                      f"{100*(pnl-law)/ntl:+.2f}%")
+    bill = sum(tot.values())
+    phantom = tot.get("unfilled", 0.0)
+    print(f"   TOTAL stamp {bill:,.2f}; on fill-verified-unfilled legs {phantom:,.2f} = "
+          f"{100*phantom/bill if bill else 0:.1f}% of the bill")
+    print("   read: the unfilled row is not a correction to be estimated — a leg with no position has")
+    print("   no fee. Publishing net-of-fee on this ledger charges that class against a book that")
+    print("   never held it, which is the same error the fill-aware booking flip exists to remove.")
+
+    print(f"\n   fee as % of notional, C-200 fill-verified, by band vs the law rate*(1-p):")
+    print(f"   {'band':<10} {'legs':>5} {'notional':>9} {'gross$':>9} {'gross%':>7} {'fee$':>8} {'fee%':>7} {'net%':>7} {'law%':>7}")
+    rows = con.execute(
+        "SELECT entryPrice px, simulatedPositionSize ntl, COALESCE(feeUsd,0)+COALESCE(feeExitUsd,0) fe,"
+        " COALESCE(realizedPnl,0) pnl"
+        " FROM PaperTrade WHERE isDemo=0 AND botId='BANKROLL_200' AND fillStatus='filled'"
+        " AND status IN ('closed','resolved') AND openedAt >= ?", (since,)).fetchall()
+    for lo, hi, name in BANDS:
+        sub = [r for r in rows if lo <= r[0] < hi or (hi >= 1.01 and r[0] >= lo)]
+        if not sub:
+            continue
+        ntl = sum(r[1] for r in sub)
+        fe = sum(r[2] for r in sub)
+        pnl = sum(r[3] for r in sub)
+        px = sum(r[1] * r[0] for r in sub) / ntl if ntl else 0.0
+        rate, _ = rate_of("", DEFAULT_RATE)
+        print(f"   {name:<10} {len(sub):>5} {ntl:>9,.0f} {pnl:>+9,.2f} {100*pnl/ntl if ntl else 0:>+6.1f}% "
+              f"{fe:>8,.2f} {100*fe/ntl if ntl else 0:>6.2f}% {100*(pnl-fe)/ntl if ntl else 0:>+6.1f}% "
+              f"{100*rate*(1-px):>6.2f}%")
+
+    print(f"\n   C-200 fill-verified by rule version (the cut is v75, 2026-12-03):")
+    print(f"   {'v':<5} {'legs':>5} {'notional':>9} {'gross$':>9} {'gross%':>7} {'fee$':>8} {'net%':>7}")
+    rows = con.execute(
+        "SELECT j.ruleSetVersion v, count(*) n, COALESCE(SUM(p.simulatedPositionSize),0) ntl,"
+        " COALESCE(SUM(p.realizedPnl),0) pnl, COALESCE(SUM(COALESCE(p.feeUsd,0)+COALESCE(p.feeExitUsd,0)),0) fe"
+        " FROM PaperTrade p JOIN DecisionJournal j ON p.decisionJournalId=j.id"
+        " WHERE p.isDemo=0 AND p.botId='BANKROLL_200' AND p.fillStatus='filled'"
+        " AND p.openedAt >= ? AND p.status IN ('closed','resolved')"
+        " GROUP BY j.ruleSetVersion ORDER BY j.ruleSetVersion DESC", (since,)).fetchall()
+    for v, n, ntl, pnl, fe in rows:
+        print(f"   {str(v):<5} {n:>5} {ntl:>9,.0f} {pnl:>+9,.2f} {100*pnl/ntl:>+6.1f}% {fe:>8,.2f} "
+              f"{100*(pnl-fe)/ntl:>+6.1f}%")
+
+
 def main():
     global CUTOFF
     rate = DEFAULT_RATE
@@ -353,6 +436,8 @@ def main():
         d = agg(bets, rr, rr)[("all", "all")]
         print(f"   rate {rr:.2f}: net {100*(d['gross']-d['fee1'])/d['notional']:>7.2f}%  "
               f"fee ${d['fee1']:>8,.0f} = {100*d['fee1']/d['notional']:.2f}% of notional")
+
+    fn_stamped_vs_law()
 
 
 if __name__ == "__main__":
