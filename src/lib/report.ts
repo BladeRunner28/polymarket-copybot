@@ -24,7 +24,7 @@
  */
 
 import { prisma } from "./db";
-import { bookedPnl } from "./paper";
+import { bookedPnl, isUnfilledLeg } from "./paper";
 import { computeBenchmarks, beatBlindOnMatchedBasis } from "./benchmarks";
 import { computeEdgeCostSnapshot, edgeCostLines } from "./copy-cost";
 import { researchLivenessLine } from "./source-liveness-read";
@@ -718,8 +718,15 @@ export function payoffStats(
     fillStatus?: string | null;
   }[]
 ): Payoff {
+  // 2026-12-07 (self-audit): EXCLUDE legs the resolver proved were never positions, rather than
+  // scoring them at 0. The 2026-12-06 Phase 0b fix changed the numerator (bookedPnl) but left the
+  // POPULATION intact, and payoffSummary counts a 0-PnL row as a NON-win and charges its stake to
+  // `cost` — so 908 never-bought C-200 legs turned into 908 losses and $14,059.85 of phantom cost.
+  // Measured on live data: win rate 39.23% (raw) -> 34.96% (zeroed) -> 47.99% (excluded, the
+  // population that is actually "settled legs we held"); ROI 12.84% -> 7.92% -> 12.84%.
+  const kept = rows.filter((t) => !isUnfilledLeg(t));
   return payoffSummary(
-    rows.map((t) => ({
+    kept.map((t) => ({
       pnl: bookedPnl(t, t.realizedPnl ?? 0),
       stake: t.simulatedPositionSize ?? 0,
       at: t.closedAt ?? t.resolvedAt,
@@ -731,11 +738,16 @@ export function payoffStats(
  * The win rate WITH its clock, population, level and payoff companions, on ONE line (prereg Part C).
  * A caller cannot print the rate without them, because this is the only thing that renders one.
  */
-export function winRateLine(p: Payoff, openCount: number): string {
+export function winRateLine(p: Payoff, openCount: number, excludedUnfilled = 0): string {
   const rate = p.n ? `• Win Rate: ${(p.winRate * 100).toFixed(1)}%` : "• Win Rate: undefined";
   const basis = payoffCompanionText(p, localDate);
+  // 2026-12-07: a fill-aware population is not the whole settled book, so say which legs are absent
+  // rather than letting a reader assume n is every leg that settled.
+  const excl = excludedUnfilled > 0
+    ? ` | ${excludedUnfilled.toLocaleString("en-US")} settled leg(s) EXCLUDED — resolved as never filled, so not a position and not an outcome`
+    : "";
   return (
-    `${rate} (${basis}) | Open Positions: ${openCount}` +
+    `${rate} (${basis})${excl} | Open Positions: ${openCount}` +
     ` — win rate alone cannot separate payoff from decay; the three beside it can`
   );
 }
@@ -995,7 +1007,7 @@ export async function generateDailyReport(
     ``, 
     `**🤖 STANDARD Bot (Infinite Pool):**`,
     `• PnL Today: ${fmt(stdPnlToday)} | Total PnL: ${fmt(stdTotalPnl)} = settled realized ${fmt(stdRealized)} + open MTM ${fmt(stdOpenMtm)} (${standardOpen.length} open legs; the ROI below is realized-only, so Total PnL is NOT ROI x cost)${dayCut}`,
-    winRateLine(stdPayoff, standardOpen.length),
+    winRateLine(stdPayoff, standardOpen.length, stdFinished.filter((t) => isUnfilledLeg(t)).length),
     sizingRangeLine("STANDARD", sizingRanges),
     `• Net of legacy duplicate stacks: ${fmt(stdNetOfStacks)} (day ${fmt(stdPnlToday)} − ${fmtSub(stackedDayPnl)} from ${stackedDayRows.length} stacked row${stackedDayRows.length === 1 ? "" : "s"}; stack = key with >1 row in the book)`,
     largestStack && largestStackShare > 0.5
@@ -1004,7 +1016,7 @@ export async function generateDailyReport(
     ``,
     `**⚖️ BANKROLL_200 Bot (Compounding Pool):**`,
     `• PnL Today: ${fmt(cmpPnlToday)} | Total PnL: ${fmt(cmpTotalPnl)} = settled realized ${fmt(cmpRealized)} + open MTM ${fmt(cmpOpenMtm)} (${compoundOpen.length} open legs)${dayCut}`,
-    winRateLine(cmpPayoff, compoundOpen.length),
+    winRateLine(cmpPayoff, compoundOpen.length, cmpFinished.filter((t) => isUnfilledLeg(t)).length),
     sizingRangeLine("BANKROLL_200", sizingRanges),
     bankrollLine(cmpBankroll, cmpTotalPnl),
     ledgerNote,

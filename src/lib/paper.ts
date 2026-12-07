@@ -51,6 +51,20 @@ export function bookedPnl(leg: { fillStatus?: string | null }, pnl: number): num
   return pnl;
 }
 
+/**
+ * True only when fill-aware booking is ON and the resolver proved this leg was never a position.
+ *
+ * 2026-12-07 (self-audit): this predicate exists because `bookedPnl` alone is not enough. Zeroing an
+ * unfilled leg's PnL removes it from a SUM but leaves it inside every population that is counted
+ * rather than added — a win-rate denominator and a ROI cost base. Measured on live C-200 the day
+ * after the fill-aware EOD fix: n stayed 3,344, win rate fell 39.23% -> 34.96% (908 legs we never
+ * bought became losses) and ROI fell 12.84% -> 7.92% ($14,059.85 of stake charged on legs that were
+ * never positions). A leg that was never a position is not an outcome to score — it is excluded.
+ */
+export function isUnfilledLeg(leg: { fillStatus?: string | null }): boolean {
+  return fillAwareBookingEnabled() && leg.fillStatus === "unfilled";
+}
+
 export function computePnl(entryPrice: number, currentPrice: number, sizeUsd: number): number {
   if (entryPrice <= 0) return 0;
   const shares = sizeUsd / entryPrice;
