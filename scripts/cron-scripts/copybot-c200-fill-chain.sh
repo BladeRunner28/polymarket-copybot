@@ -22,7 +22,8 @@ STATE="logs/c200-fill-chain-state.json"
 
 # Turn the resolver's stdout into either silence or one line. $1 = resolver stdout.
 report() {
-  local out="$1" done_line n pending cov now last
+  local out="$1" done_line n pending cov now last lastn
+  local basis_line book_pending invisible
   # The resolver's result line is the ONLY thing that tells this shim what happened. If it is absent
   # the interface drifted, and the old code's `N=${N:-0}` turned that into a silent healthy no-op
   # forever. Say so instead.
@@ -35,35 +36,56 @@ report() {
   n=$(printf '%s' "$done_line" | grep -oE '[0-9,]+' | head -1 | tr -d ',')
   n=${n:-0}
 
-  # Pending = legs with no stamp yet, with the coverage denominator the resolver printed for them.
+  # Pending = legs with no stamp yet, WITHIN THIS TICK'S POPULATION (the legs whose intent the
+  # print-through artifact carries). It is NOT the book's unstamped backlog — see the BASIS read
+  # immediately below, which exists because this number alone published a 2,047-leg blind spot as
+  # "1 pending leg" (measured 2026-12-07).
   pending=$(printf '%s' "$out" | awk '/^ *unresolved /{gsub(",","",$2); print $2; exit}')
   pending=${pending:-0}
   cov=$(printf '%s' "$out" | grep -oE 'resolution coverage (n/a|[0-9.]+% of [0-9,]+)' | head -1)
   cov=${cov:-resolution coverage not printed}
 
-  if [ "$n" -gt 0 ]; then
-    echo "c200 fill-aware: stamped $n new legs — $cov"
-    return 0
-  fi
-  if [ "$pending" -le 0 ]; then
-    return 0                      # genuine no-op: nothing pending, nothing to say
+  # BOOK backlog, from the resolver's own BASIS line: every C-200 non-demo leg with no stamp, and how
+  # many of those this chain cannot see at all. THE DEFECT THIS FIXES (2026-12-07): the only line this
+  # job ever emitted was built from `unresolved` alone, and printed, verbatim —
+  #   "stamped 0 of 1 pending leg(s) — ALL unresolved ... resolution coverage 0.0% of 1"
+  # while the database held 2,047 C-200 legs with fillStatus NULL and the resolver's BASIS line (which
+  # the shim captured and threw away) said "could see 1 of those 2,047; 2,046 are INVISIBLE here".
+  # A 1-in-2,047 denominator made a book-wide blind spot read as one stubborn leg. Worse, the
+  # `pending -le 0` no-op guard below used the same visible count, so a tick whose artifact carried no
+  # intents at all would exit SILENTLY while the whole book went unstamped.
+  basis_line=$(printf '%s' "$out" | grep -E '^ *BASIS: C-200 non-demo legs' | head -1)
+  book_pending=$(printf '%s' "$basis_line" | grep -oE '[0-9,]+ with NO stamp' | head -1 | tr -dc '0-9')
+  invisible=$(printf '%s' "$basis_line" | grep -oE '[0-9,]+ are INVISIBLE' | head -1 | tr -dc '0-9')
+  if [ -z "$book_pending" ] || [ -z "$invisible" ]; then
+    echo "c200 fill chain: resolver printed no parseable BASIS line — the BOOK's unstamped population is unknown this tick, and the visible-slice count cannot stand in for it (interface drift, not a clean no-op). Output tail:"
+    printf '%s\n' "$out" | tail -6
+    return 1
   fi
 
-  # 0 stamped WITH a non-empty pending set is not a no-op: every pending leg resolved to
-  # 'unresolved' (no evidence in either direction), which is the decay this chain exists to catch.
-  # Speaking every tick would be a nag over one permanently unmeasurable leg (the backlog is
-  # re-attempted each run), so: speak on any CHANGE in the pending count, else at most weekly.
+  if [ "$n" -gt 0 ]; then
+    echo "c200 fill-aware: stamped $n new legs — $cov. BOOK backlog: $book_pending C-200 legs still carry NO stamp, $invisible of them invisible to this chain (they book at p(fill)=1)."
+    return 0
+  fi
+  if [ "$book_pending" -le 0 ]; then
+    return 0                      # genuine no-op: every C-200 leg carries a stamp
+  fi
+
+  # 0 stamped WITH a non-empty BOOK backlog is not a no-op: either every leg this tick could see
+  # resolved to 'unresolved', or the artifact carried no intent at all — both are the coverage decay
+  # this chain exists to catch. Speaking every tick would be a nag, so: speak on any CHANGE in the
+  # BOOK backlog (the number that actually matters), else at most weekly.
   now=$(date +%s)
   last=$(sed -n 's/.*"at": *\([0-9][0-9]*\).*/\1/p' "$STATE" 2>/dev/null | head -1)
   last=${last:-0}
   lastn=$(sed -n 's/.*"pending": *\([0-9][0-9]*\).*/\1/p' "$STATE" 2>/dev/null | head -1)
   lastn=${lastn:--1}
   mkdir -p logs
-  if [ "$pending" -ne "$lastn" ] || [ $((now - last)) -ge 604800 ]; then
-    printf '{"at": %s, "pending": %s, "stamped": %s}\n' "$now" "$pending" "$n" > "$STATE"
-    echo "c200 fill-aware: ran clean but stamped 0 of $pending pending leg(s) — ALL unresolved, so no leg got evidence this tick and those legs keep booking at p(fill)=1. $cov. Re-reported only when this count changes, or weekly."
+  if [ "$book_pending" -ne "$lastn" ] || [ $((now - last)) -ge 604800 ]; then
+    printf '{"at": %s, "pending": %s, "visible": %s, "stamped": %s}\n' "$now" "$book_pending" "$pending" "$n" > "$STATE"
+    echo "c200 fill-aware: stamped 0 — BOOK backlog: $book_pending C-200 leg(s) carry NO fill stamp; this tick could see $pending of them, $invisible are INVISIBLE to this chain and keep booking at p(fill)=1. $cov. Re-reported when the book backlog changes, or weekly."
   else
-    printf '{"at": %s, "pending": %s, "stamped": %s}\n' "$last" "$pending" "$n" > "$STATE"
+    printf '{"at": %s, "pending": %s, "visible": %s, "stamped": %s}\n' "$last" "$book_pending" "$pending" "$n" > "$STATE"
   fi
   return 0
 }
