@@ -38,7 +38,7 @@
 
 import * as fs from "fs";
 import { prisma } from "../src/lib/db";
-import { bookedFee, type FeeBasis } from "../src/lib/fee";
+import { bookedFee, feeColumnsFor, needsFeeStamp, type FeeBasis } from "../src/lib/fee";
 
 const APPLY = process.argv.includes("--apply");
 const REVERT = process.argv.includes("--revert");
@@ -47,6 +47,16 @@ const BASIS: FeeBasis = basisArg && basisArg.split("=")[1] === "entry" ? "entry"
 const dumpArg = process.argv.find((a) => a.startsWith("--dump="));
 const DUMP_PATH = dumpArg ? dumpArg.split("=")[1] : null;
 const BATCH = 500;
+/**
+ * --only-null fills the gap the LIVE stamp cannot reach: rows that settled BEFORE
+ * src/lib/paper.ts started writing the fee columns (2026-12-06). It is deliberately
+ * narrow -- settled rows whose feeUsd is still NULL -- so it can never restamp a row
+ * that already carries a newer reading, and it prices with `feeColumnsFor`, the law
+ * the settlement path now uses (including the fill-aware zero for a leg the resolver
+ * proved was never a position), so a gap-fill and a live settlement agree.
+ * The default (no flag) run keeps its original whole-book, backfill-era semantics.
+ */
+const ONLY_NULL = process.argv.includes("--only-null");
 
 interface Row {
   id: string;
@@ -58,6 +68,7 @@ interface Row {
   realizedPnl: number | null;
   feeUsd: number | null;
   feeExitUsd: number | null;
+  fillStatus?: string | null;
 }
 
 function venueRateMap(): Map<string, number> {
@@ -100,14 +111,22 @@ async function main() {
   }
 
   const rows = await prisma.$queryRawUnsafe<Row[]>(
-    `SELECT id, botId, marketId, status, entryPrice, simulatedPositionSize, realizedPnl, feeUsd, feeExitUsd
+    `SELECT id, botId, marketId, status, entryPrice, simulatedPositionSize, realizedPnl, feeUsd, feeExitUsd, fillStatus
        FROM PaperTrade WHERE isDemo = 0`
   );
-  console.log(`backfill:fee — ${APPLY ? "APPLY" : "DRY RUN"}${REVERT ? " (REVERT)" : ""} · basis=${BASIS}`);
+  const population = ONLY_NULL ? rows.filter((r) => needsFeeStamp(r)) : rows;
   console.log(
-    `BASIS: population = PaperTrade isDemo=0 (${rows.length} rows) · cost basis = simulatedPositionSize ` +
-      `(dollars at risk) · rate = venue schedule where captured, else the slug-keyword proxy · ` +
-      `exit fee only on status='closed'`
+    `backfill:fee — ${APPLY ? "APPLY" : "DRY RUN"}${REVERT ? " (REVERT)" : ""} · basis=${BASIS}` +
+      (ONLY_NULL ? ` · ONLY-NULL (settled rows with no fee: ${population.length} of ${rows.length})` : "")
+  );
+  console.log(
+    `BASIS: population = PaperTrade isDemo=0 ` +
+      (ONLY_NULL
+        ? `settled (closed|resolved) rows with feeUsd IS NULL (${population.length} of ${rows.length} in the book) `
+        : `(${rows.length} rows) `) +
+      `· cost basis = simulatedPositionSize (dollars at risk) · rate = venue schedule where captured, ` +
+      `else the slug-keyword proxy · exit fee only on status='closed'` +
+      (ONLY_NULL ? ` · a leg the resolver proved unfilled books 0 (live law)` : "")
   );
 
   if (REVERT) {
@@ -131,17 +150,27 @@ async function main() {
   let venueRows = 0;
   const byStatus = new Map<string, { n: number; fee: number }>();
 
-  for (const r of rows) {
-    const f = bookedFee(
-      {
-        entryPrice: Number(r.entryPrice),
-        simulatedPositionSize: Number(r.simulatedPositionSize),
-        realizedPnl: r.realizedPnl === null ? 0 : Number(r.realizedPnl),
-        status: r.status,
-        marketId: r.marketId,
-      },
-      { basis: BASIS, venueRates: vrates }
-    );
+  const priceRow = (r: Row) => {
+    const leg = {
+      entryPrice: Number(r.entryPrice),
+      simulatedPositionSize: Number(r.simulatedPositionSize),
+      realizedPnl: r.realizedPnl === null ? 0 : Number(r.realizedPnl),
+      status: r.status,
+      marketId: r.marketId,
+      fillStatus: r.fillStatus ?? null,
+    };
+    // ONLY-NULL must match what the settlement path would have written; the
+    // whole-book run keeps the era's own law so a re-run reproduces its numbers.
+    if (ONLY_NULL) {
+      const c = feeColumnsFor(leg, { basis: BASIS, venueRates: vrates });
+      return { entry: c.feeUsd, exit: c.feeExitUsd, rate: c.feeRate, rateSource: c.feeBasis };
+    }
+    const f = bookedFee(leg, { basis: BASIS, venueRates: vrates });
+    return { entry: f.entry, exit: f.exit, rate: f.rate, rateSource: f.rateSource };
+  };
+
+  for (const r of population) {
+    const f = priceRow(r);
     feeEntry += f.entry;
     feeExit += f.exit;
     notional += Number(r.simulatedPositionSize);
@@ -149,7 +178,7 @@ async function main() {
     if (f.rateSource === "venue") venueRows += 1;
     const s = byStatus.get(r.status) ?? { n: 0, fee: 0 };
     s.n += 1;
-    s.fee += f.total;
+    s.fee += f.entry + f.exit;
     byStatus.set(r.status, s);
     if (DUMP_PATH) {
       dump.push({
@@ -171,14 +200,17 @@ async function main() {
     if (s) console.log(`${st.padEnd(10)} ${String(s.n).padStart(6)} ${s.fee.toFixed(2).padStart(10)}`);
   }
   console.log("");
-  console.log(`rows priced          ${rows.length}`);
-  console.log(`notional             $${notional.toFixed(2)}`);
+  console.log(`rows priced          ${population.length}${ONLY_NULL ? ` (of ${rows.length} in the book)` : ""}`);
+  console.log(`notional             $${notional.toFixed(2)}${ONLY_NULL ? "   (priced rows only)" : ""}`);
   console.log(`gross realizedPnl    $${gross.toFixed(2)}   (UNCHANGED by this script)`);
-  console.log(`entry fee            $${feeEntry.toFixed(2)}  = ${((100 * feeEntry) / notional).toFixed(2)}% of notional`);
+  // A zero-size population (e.g. --only-null once the gap is closed) must print
+  // "n/a", not "NaN%": a percentage of nothing is not a number.
+  const pctOf = (x: number) => (notional > 0 ? `${((100 * x) / notional).toFixed(2)}% of notional` : "n/a (no priced rows)");
+  console.log(`entry fee            $${feeEntry.toFixed(2)}  = ${pctOf(feeEntry)}`);
   console.log(`exit fee (closed)    $${feeExit.toFixed(2)}`);
-  console.log(`total fee            $${totalFee.toFixed(2)}  = ${((100 * totalFee) / notional).toFixed(2)}% of notional`);
-  console.log(`net after fee        $${(gross - totalFee).toFixed(2)}   (${((100 * (gross - totalFee)) / notional).toFixed(2)}% of notional)`);
-  console.log(`venue-rate rows      ${venueRows} of ${rows.length} (${((100 * venueRows) / Math.max(rows.length, 1)).toFixed(2)}%)`);
+  console.log(`total fee            $${totalFee.toFixed(2)}  = ${pctOf(totalFee)}`);
+  console.log(`net after fee        $${(gross - totalFee).toFixed(2)}   (${pctOf(gross - totalFee)})`);
+  console.log(`venue-rate rows      ${venueRows} of ${population.length} (${((100 * venueRows) / Math.max(population.length, 1)).toFixed(2)}%)`);
   if (DUMP_PATH) {
     fs.writeFileSync(DUMP_PATH, JSON.stringify({ generatedAt: new Date().toISOString(), basis: BASIS, rows: dump }, null, 2));
     console.log(`dump written         ${DUMP_PATH} (${dump.length} rows)`);
@@ -191,20 +223,11 @@ async function main() {
   }
 
   let written = 0;
-  for (let i = 0; i < rows.length; i += BATCH) {
-    const chunk = rows.slice(i, i + BATCH);
+  for (let i = 0; i < population.length; i += BATCH) {
+    const chunk = population.slice(i, i + BATCH);
     await prisma.$transaction(
       chunk.map((r) => {
-        const f = bookedFee(
-          {
-            entryPrice: Number(r.entryPrice),
-            simulatedPositionSize: Number(r.simulatedPositionSize),
-            realizedPnl: r.realizedPnl === null ? 0 : Number(r.realizedPnl),
-            status: r.status,
-            marketId: r.marketId,
-          },
-          { basis: BASIS, venueRates: vrates }
-        );
+        const f = priceRow(r);
         return prisma.$executeRawUnsafe(
           `UPDATE PaperTrade SET feeUsd = ?, feeExitUsd = ?, feeRate = ?, feeBasis = ? WHERE id = ?`,
           f.entry,
@@ -223,9 +246,18 @@ async function main() {
   console.log("");
   console.log(`WROTE ${written} rows.`);
   console.log(
-    `VERIFY: ${Number(check[0]?.n ?? 0)} rows carry a fee, SUM(feeUsd)=$${Number(check[0]?.fee ?? 0).toFixed(2)}, ` +
-      `SUM(realizedPnl)=$${Number(check[0]?.pnl ?? 0).toFixed(2)} (must equal the gross printed above).`
+    `VERIFY (whole book, isDemo=0): ${Number(check[0]?.n ?? 0)} rows carry a fee, ` +
+      `SUM(feeUsd)=$${Number(check[0]?.fee ?? 0).toFixed(2)}, SUM(realizedPnl)=$${Number(check[0]?.pnl ?? 0).toFixed(2)}.`
   );
+  if (ONLY_NULL) {
+    // The falsifier this mode exists for: no settled leg may be left unpriced.
+    const gap = await prisma.$queryRawUnsafe<Array<{ n: bigint | number }>>(
+      `SELECT COUNT(*) AS n FROM PaperTrade WHERE isDemo=0 AND status IN ('closed','resolved') AND feeUsd IS NULL`
+    );
+    const left = Number(gap[0]?.n ?? 0);
+    console.log(`settled legs still without a fee: ${left}${left === 0 ? " (gap closed)" : " -> GAP REMAINS"}`);
+    if (left !== 0) process.exitCode = 1;
+  }
   console.log("REVERT: npx tsx scripts/backfill-fee-usd.ts --revert --apply");
 }
 

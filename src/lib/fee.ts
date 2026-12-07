@@ -43,6 +43,7 @@
  */
 
 import { categoryFeeRate, takerFeePerShare } from "./scoring/price-edge";
+import * as fs from "fs";
 
 /** Which notional the booked net figure charges. Stamped per row in `feeBasis`. */
 export type FeeBasis = "entry" | "two";
@@ -164,6 +165,101 @@ export function bookedFee(
     exit = feeUsdAtExit(leg.entryPrice, leg.simulatedPositionSize, px, rate);
   }
   return { rate, rateSource: res.source, entry, exit, total: round2(entry + exit) };
+}
+
+
+/**
+ * THE LIVE STAMP — what the settlement write path books.
+ *
+ * WHY THIS EXISTS. `bookedFee()` above was only ever called by the one-off
+ * backfill (scripts/backfill-fee-usd.ts). Nothing in the write path stamped the
+ * fee, so every leg that settled AFTER that backfill landed with NULL in all four
+ * columns and `netPnl()` silently fell back to gross for it. Measured on
+ * prisma/dev.db read 2026-12-07T02:0xZ (population = PaperTrade isDemo=0 status in
+ * (closed,resolved), level = one leg): 13,547 settled legs, 13,537 carrying a
+ * fee, 10 NULL -- and all 10 resolved 2026-12-06T23:45Z..2026-12-07T01:47Z, i.e.
+ * after the 2026-12-06 backfill. The decay is 100% of post-backfill settlements,
+ * not a tail.
+ *
+ * THE LAW IS THE SAME ONE. Same `bookedFee()`, same basis (`two`: exit fee only
+ * on a real sell), same rate order (venue schedule where captured, else the slug
+ * proxy), so a live row and a backfilled row cannot disagree about what a fee is.
+ *
+ * THE ONE DEVIATION, AND WHY. A leg the resolver proved was NEVER A POSITION
+ * (`fillStatus === "unfilled"`) is booked at 0/0 with basis `unfilled`: a fee is
+ * charged on a fill, and booking one on a leg we never held inflates exactly the
+ * number the fee column exists to correct. The historical population keeps the
+ * old reading -- this is not a backfill and no existing row is rewritten -- so the
+ * 902 unfilled legs that carry $450.87 of booked fee today stay visible as a
+ * correction candidate rather than being quietly erased.
+ */
+
+const VENUE_RATE_CACHE = new Map<string, Map<string, number>>();
+
+/**
+ * slug -> the venue's published rate, read once per process from
+ * data/fee-schedules.jsonl (the same file and the same two field paths the
+ * backfill used). Never throws: a missing or unreadable capture file yields an
+ * empty map, which degrades to the slug proxy and says so in `feeBasis`.
+ */
+export function loadVenueFeeRates(path = "data/fee-schedules.jsonl"): Map<string, number> {
+  const cached = VENUE_RATE_CACHE.get(path);
+  if (cached) return cached;
+  const out = new Map<string, number>();
+  try {
+    if (fs.existsSync(path)) {
+      for (const ln of fs.readFileSync(path, "utf8").split("\n")) {
+        if (!ln.trim()) continue;
+        try {
+          const row = JSON.parse(ln);
+          const r = row.resolvedRate ?? row.feeSchedule?.rate;
+          if (row.slug && typeof r === "number" && Number.isFinite(r) && r >= 0 && r < 1) {
+            out.set(String(row.slug), r);
+          }
+        } catch {
+          /* a malformed capture line must not abort a settlement */
+        }
+      }
+    }
+  } catch {
+    /* unreadable capture file -> proxy basis, never a thrown settlement */
+  }
+  VENUE_RATE_CACHE.set(path, out);
+  return out;
+}
+
+/** The four PaperTrade columns, ready to spread into an update payload. */
+export interface FeeColumns {
+  feeUsd: number;
+  feeExitUsd: number;
+  feeRate: number;
+  feeBasis: "venue" | "proxy" | "unfilled";
+}
+
+/**
+ * Price one leg for the ledger. `fillStatus` is optional so a caller that does
+ * not carry it prices the row on the backfill's law rather than crashing.
+ */
+export function feeColumnsFor(
+  leg: FeeableLeg & { fillStatus?: string | null },
+  opts: { basis?: FeeBasis; venueRates?: Map<string, number> | Record<string, number>; defaultRate?: number } = {}
+): FeeColumns {
+  if (leg.fillStatus === "unfilled") {
+    const res = resolveFeeRate(leg.marketId, opts.venueRates ?? loadVenueFeeRates());
+    return { feeUsd: 0, feeExitUsd: 0, feeRate: res.rate, feeBasis: "unfilled" };
+  }
+  const f = bookedFee(leg, { ...opts, venueRates: opts.venueRates ?? loadVenueFeeRates() });
+  return { feeUsd: f.entry, feeExitUsd: f.exit, feeRate: f.rate, feeBasis: f.rateSource };
+}
+
+/**
+ * Is this row one the ledger still owes a fee? Settled (closed|resolved) legs only:
+ * an OPEN row's entry price and size can still move (the C-200 sidecar stamps its
+ * fill afterwards), so pricing one early would write a number nothing corrects.
+ * Shared by the --only-null gap-fill and its tests so the filter cannot drift.
+ */
+export function needsFeeStamp(leg: { status?: string | null; feeUsd?: number | null }): boolean {
+  return (leg.status === "closed" || leg.status === "resolved") && (leg.feeUsd ?? null) === null;
 }
 
 /** Net PnL for one leg: booked realizedPnl minus the booked fee. */

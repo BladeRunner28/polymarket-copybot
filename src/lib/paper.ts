@@ -11,6 +11,7 @@ import { assertPaperOnly, clampPaperSize, checkCircuitBreaker } from "./safety";
 import { applyMaturitySizeFactor, type MaturityFactors } from "./maturity-size";
 import { recordFillIntent, stampIntentLink } from "./fill-intent";
 import { appendCloseReason } from "./close-log";
+import { feeColumnsFor } from "./fee";
 
 /**
  * FILL-AWARE BOOKING — approved 2026-10-27 ("I approve your recommendations") and re-affirmed
@@ -380,6 +381,17 @@ export async function resolvePaperTrade(tradeId: string, won: boolean) {
   const finalPrice = won ? 1 : 0;
   const pnl = bookedPnl(trade, computePnl(trade.entryPrice, finalPrice, trade.simulatedPositionSize));
   const payout = trade.simulatedPositionSize + pnl;
+  // The fee columns are stamped HERE, at settlement, not at creation: a C-200 leg is
+  // created by the Rust sidecar's webhook and its fill price only settles afterwards,
+  // so the row's own entryPrice / size at this instant is the honest base.
+  const fee = feeColumnsFor({
+    entryPrice: trade.entryPrice,
+    simulatedPositionSize: trade.simulatedPositionSize,
+    realizedPnl: pnl,
+    status: "resolved",
+    marketId: trade.marketId,
+    fillStatus: trade.fillStatus,
+  });
 
   return prisma.$transaction(async (tx) => {
     if (trade.botId !== "STANDARD") {
@@ -399,6 +411,10 @@ export async function resolvePaperTrade(tradeId: string, won: boolean) {
         unrealizedPnl: 0,
         realizedPnl: pnl,
         resolvedAt: new Date(),
+        feeUsd: fee.feeUsd,
+        feeExitUsd: fee.feeExitUsd,
+        feeRate: fee.feeRate,
+        feeBasis: fee.feeBasis,
       },
     });
   });
@@ -505,6 +521,15 @@ export async function closePaperTrade(tradeId: string, exitPrice: number, reason
     reason,
   });
 
+  const fee = feeColumnsFor({
+    entryPrice: trade.entryPrice,
+    simulatedPositionSize: trade.simulatedPositionSize,
+    realizedPnl: pnl,
+    status: "closed",
+    marketId: trade.marketId,
+    fillStatus: trade.fillStatus,
+  });
+
   return prisma.$transaction(async (tx) => {
     if (trade.botId !== "STANDARD") {
       await tx.botBankroll.update({
@@ -523,6 +548,10 @@ export async function closePaperTrade(tradeId: string, exitPrice: number, reason
         unrealizedPnl: 0,
         realizedPnl: pnl,
         closedAt: new Date(),
+        feeUsd: fee.feeUsd,
+        feeExitUsd: fee.feeExitUsd,
+        feeRate: fee.feeRate,
+        feeBasis: fee.feeBasis,
       },
     });
   });
