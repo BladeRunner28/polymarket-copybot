@@ -25,6 +25,7 @@
  */
 
 import { payoffSummary, type Payoff } from "./payoff";
+import { bookedPnl, isUnfilledLeg } from "./paper";
 
 export type FinishedRow = {
   realizedPnl: number | null;
@@ -152,7 +153,7 @@ export function localDayKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-export type LaneSettledRow = FinishedRow & { botId: string; simulatedPositionSize?: number | null };
+export type LaneSettledRow = FinishedRow & { botId: string; simulatedPositionSize?: number | null; fillStatus?: string | null };
 
 /** Settled rows bucketed by `<local day>|<botId>` — one lookup per card, one query for the page. */
 export function bucketByDayAndBot<T extends LaneSettledRow>(rows: T[]): Map<string, T[]> {
@@ -168,9 +169,25 @@ export function bucketByDayAndBot<T extends LaneSettledRow>(rows: T[]): Map<stri
   return out;
 }
 
-/** Payoff for ONE lane on ONE day, from the rows that day's PnL was summed over. */
+/**
+ * Payoff for ONE lane on ONE day, from the rows that day's PnL was summed over.
+ *
+ * 2026-12-08 (self-audit): the day's population was the raw settled rows, so a leg the resolver
+ * proved we never bought was counted as a settled outcome — a 0-PnL row is a NON-win to
+ * payoffSummary and its stake is charged to `cost`. The EOD report was moved onto this basis on
+ * 2026-12-07 and this page was not, so the two surfaces the docstring above says "cannot drift
+ * apart" had drifted: measured live 2026-12-08, C-200 on 2026-12-07 printed n=15 / win rate 6.7%
+ * / ROI +2.1% where 14 of the 15 legs were never positions; on the legs actually held it is
+ * n=1 / 100% / +40.6%. Same exclusion as payoffStats (src/lib/report.ts).
+ */
 export function dayPayoff(rows: LaneSettledRow[]): Payoff {
   return payoffSummary(
-    rows.map((r) => ({ pnl: r.realizedPnl, stake: r.simulatedPositionSize ?? 0, at: finishedAt(r) }))
+    rows
+      .filter((r) => !isUnfilledLeg(r))
+      .map((r) => ({
+        pnl: bookedPnl(r, r.realizedPnl ?? 0),
+        stake: r.simulatedPositionSize ?? 0,
+        at: finishedAt(r),
+      }))
   );
 }

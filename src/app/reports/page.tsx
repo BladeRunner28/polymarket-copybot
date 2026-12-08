@@ -61,7 +61,7 @@ export default async function Reports() {
         // TR-15: early exits book at closedAt (resolvedAt NULL).
         OR: [{ closedAt: { gte: since } }, { resolvedAt: { gte: since } }],
       },
-      select: { botId: true, realizedPnl: true, simulatedPositionSize: true, closedAt: true, resolvedAt: true },
+      select: { botId: true, realizedPnl: true, simulatedPositionSize: true, closedAt: true, resolvedAt: true, fillStatus: true },
     });
     const buckets = bucketByDayAndBot(settled);
     for (const [key, rows] of buckets) byDayLane.set(key, dayPayoff(rows));
@@ -72,7 +72,8 @@ export default async function Reports() {
       <h1 className="text-xl font-bold">Reports</h1>
       <p className="text-xs text-dim">
         Day figures are per lane, level=leg, isDemo=0, clock=<code>closedAt ?? resolvedAt</code> on the LOCAL
-        calendar day. A row is a snapshot written by the 22:00 run, which cannot contain the day&apos;s last two
+        calendar day. A leg the fill resolver proved was never a position (<code>fillStatus=unfilled</code>) is
+        excluded from the day&apos;s n, win rate and cost — it is not a settled outcome. A row is a snapshot written by the 22:00 run, which cannot contain the day&apos;s last two
         hours — legs that settle after it land in the next day&apos;s report. The stored lifetime rate beside each
         day rate is a running total of everything since go-live, so it is NOT a daily series.
       </p>

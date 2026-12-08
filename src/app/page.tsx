@@ -11,6 +11,7 @@ import { getActiveRules } from "@/lib/rules";
 import { effectiveExposureCap, exposureCapNote } from "@/lib/exposure-cap";
 import { c200HourPolicy, etHourNow } from "@/lib/hour-policy";
 import { summarizeDayPnl, combinedTodayPnl, dayWindow, rowsFinishedIn, finishedAt } from "@/lib/day-pnl";
+import { bookedPnl, isUnfilledLeg } from "@/lib/paper";
 import { researchCategoryFor } from "@/lib/research-categories";
 import { payoffSummary, payoffCompanionText } from "@/lib/payoff";
 import { readFileSync, readdirSync, statSync } from "fs";
@@ -119,7 +120,7 @@ export default async function Overview() {
       // win rate only WITH its payoff companions (payoffSummary), so the two can never disagree.
       prisma.paperTrade.findMany({
         where: { status: { in: ['closed', 'resolved'] }, isDemo: false, realizedPnl: { not: null } },
-        select: { botId: true, realizedPnl: true, simulatedPositionSize: true, closedAt: true, resolvedAt: true },
+        select: { botId: true, realizedPnl: true, simulatedPositionSize: true, closedAt: true, resolvedAt: true, fillStatus: true },
       })
     ]);
 
@@ -130,6 +131,13 @@ export default async function Overview() {
   const stdSettled = settledTrades.filter(t => t.botId === "STANDARD");
   const cmpSettled = settledTrades.filter(t => t.botId === "BANKROLL_200");
 
+  // NOTE (2026-12-08): these two sums stay RAW `realizedPnl` on purpose. Making them booked here
+  // would understate C-200 by $2,297.07 on this card while /capital, the chart below it and
+  // BotBankroll.realizedPnl still carry that money — three surfaces disagreeing is worse than one
+  // disclosed gap. The 922 never-bought legs' p(fill)=1 PnL is a LEDGER defect, not a display one:
+  // bankroll.realizedPnl feeds netWorth -> the exposure cap -> the drawdown gate, so correcting it
+  // is a risk-input change (approval inbox, 2026-12-08). The win-rate cards below are a different
+  // matter — a rate has no ledger, and 39.1% vs 48.0% on the same rows is simply the wrong population.
   const stdRealizedPnl = stdSettled.reduce((a, t) => a + (t.realizedPnl ?? 0), 0);
   const stdUnrealizedPnl = stdOpen.reduce((a, t) => a + t.unrealizedPnl, 0);
   const stdTotalPnl = stdRealizedPnl + stdUnrealizedPnl;
@@ -138,12 +146,15 @@ export default async function Overview() {
   const cmpUnrealizedPnl = cmpOpen.reduce((a, t) => a + t.unrealizedPnl, 0);
   const cmpTotalPnl = cmpRealizedPnl + cmpUnrealizedPnl;
   // Win rate and companions from ONE population (settled, isDemo=0, level=leg) — the same rows
-  // and the same arithmetic as the EOD report (src/lib/payoff.ts).
+  // and the same arithmetic as the EOD report (src/lib/payoff.ts). A leg the resolver proved was
+  // never a position is excluded here exactly as payoffStats excludes it (2026-12-08 self-audit):
+  // without the filter this card printed 39.1% for C-200 where the EOD printed 48.0% from the
+  // same table, because a 0-PnL non-position counts as a NON-win and its stake as cost.
   const lanePayoff = (botId: string) =>
     payoffSummary(
       settledLaneRows
-        .filter((t) => t.botId === botId)
-        .map((t) => ({ pnl: t.realizedPnl, stake: t.simulatedPositionSize, at: t.closedAt ?? t.resolvedAt }))
+        .filter((t) => t.botId === botId && !isUnfilledLeg(t))
+        .map((t) => ({ pnl: bookedPnl(t, t.realizedPnl ?? 0), stake: t.simulatedPositionSize, at: t.closedAt ?? t.resolvedAt }))
     );
   const stdPayoff = lanePayoff("STANDARD");
   const cmpPayoff = lanePayoff("BANKROLL_200");

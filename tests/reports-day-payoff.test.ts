@@ -6,7 +6,7 @@
  * bucket key must be the same local calendar day the EOD report stamps.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import { bucketByDayAndBot, dayPayoff, localDayKey } from "../src/lib/day-pnl";
 
 const at = (iso: string) => new Date(iso);
@@ -54,5 +54,56 @@ describe("day-scoped payoff", () => {
     // which is exactly how a day bucket drifts from the report's own date label.
     expect(localDayKey(at("2026-11-16T20:00:00"))).toBe("2026-11-16");
     expect(localDayKey(at("2026-01-02T00:30:00"))).toBe("2026-01-02");
+  });
+});
+
+/**
+ * 2026-12-08 (self-audit) — the day population was the raw settled rows, so a leg the resolver
+ * proved was never bought still entered n, the win-rate denominator and `cost`. The EOD report was
+ * moved onto the fill-aware basis on 2026-12-07 and this page was not: measured live on C-200 for
+ * 2026-12-07 the page read n=15 / 6.7% / ROI +2.1% where 14 of the 15 legs were never positions
+ * (on the legs held: n=1 / 100% / +40.6%).
+ */
+describe("day-scoped payoff is fill-aware", () => {
+  const ORIGINAL = process.env.FILL_AWARE_BOOKING;
+  afterEach(() => {
+    if (ORIGINAL === undefined) delete process.env.FILL_AWARE_BOOKING;
+    else process.env.FILL_AWARE_BOOKING = ORIGINAL;
+  });
+
+  const leg = (pnl: number, stake: number, fillStatus: string | null) => ({
+    botId: "BANKROLL_200",
+    realizedPnl: pnl,
+    simulatedPositionSize: stake,
+    closedAt: at("2026-12-07T10:00:00"),
+    resolvedAt: null,
+    fillStatus,
+  });
+
+  it("excludes a proven-unfilled leg from n, from the rate and from cost", () => {
+    process.env.FILL_AWARE_BOOKING = "1";
+    const day = dayPayoff([leg(4.06, 10, "filled"), leg(0, 10, "unfilled"), leg(0, 10, "unfilled")]);
+    expect(day.n).toBe(1);
+    expect(day.winRate).toBe(1);
+    expect(day.cost).toBe(10);
+    expect(day.roi).toBeCloseTo(40.6, 1);
+  });
+
+  it("a stamped-unfilled leg with a stale p(fill)=1 realizedPnl contributes no phantom money", () => {
+    process.env.FILL_AWARE_BOOKING = "1";
+    // 376 of the 922 live unfilled legs still carry a non-zero realizedPnl ($2,297.07 in total):
+    // the resolver stamped them after the row was booked at p(fill)=1.
+    const day = dayPayoff([leg(12.5, 20, "filled"), leg(11.11, 20, "unfilled")]);
+    expect(day.n).toBe(1);
+    expect(day.cost).toBe(20);
+    expect(day.roi).toBeCloseTo(62.5, 10);
+  });
+
+  it("an unstamped leg (fillStatus NULL) still books exactly as before", () => {
+    process.env.FILL_AWARE_BOOKING = "1";
+    const day = dayPayoff([leg(5, 10, null), leg(-5, 10, null)]);
+    expect(day.n).toBe(2);
+    expect(day.winRate).toBe(0.5);
+    expect(day.roi).toBeCloseTo(0, 10);
   });
 });
