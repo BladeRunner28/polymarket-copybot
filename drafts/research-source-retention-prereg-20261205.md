@@ -67,3 +67,24 @@ live-lane write). Reversibility: delete `data/source-retention-read.jsonl`; noth
 
 A snapshot day that fails its own promise of immutability for a wallet we join, or fewer than 60
 matched legs (then the read is a non-result, not a negative).
+
+## Addendum 2026-12-07 — measured page cost and a pre-read confound (bar unchanged)
+
+Two things were measured on the live endpoint before the gate, neither of which moves the 60% bar or
+the decision rule above.
+
+1. **A walk is ~43 pages, not one.** The response carries `pagination.limit=100, has_more, next_cursor`
+   and a `summary` block (`positions`, `cost_basis`, `value`, `value_by_source`), and the 100-row page
+   is *not* the whole book. Wallet `0x885ffdf360e5b0b6e6acb963fb3f8ba2344c8ed9` at the `2026-12-06` cut
+   (`cut=2026-12-07T00:00:00Z`, `closed_block=98597402`): **4,248 positions, cost basis $1,291,391.81,
+   value $38,536.84, 100% `mark`-priced.** Only first pages are throttled (1/client/30 s); cursor pages
+   are free. So the read is ~40 first pages + ~1,700 cursor pages (≈15 min wall clock), not 40 calls —
+   the wall-clock estimate stands, the request count and the "one walk = one row" assumption do not.
+2. **The ≥60% bar is near-pre-determined for the largest wallet.** A source holding 4,248 positions
+   (≈370× our entire open at-risk) is an inventory book, not a conviction book; it will very likely
+   still hold any single copied leg a day later. A pass therefore cannot be read as "our hold model
+   matches theirs". At the gate, report the **T+1/T+0 size ratio distribution and the share of legs the
+   source cut by ≥50%** as the payload; a pass on the binary is recorded as *"not the divergence"* only
+   in the weak sense, and is not evidence for keeping the exit model.
+
+No threshold, population or rule changed here; this is a measurement note written before the gate.
