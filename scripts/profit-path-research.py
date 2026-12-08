@@ -489,12 +489,16 @@ def main():
     ten_out = {}
     for k, v in ten.items():
         settled = [r for r in v if r["status"] != "open"]
-        filled = [r for r in settled if r["fillStatus"] == "filled"]
-        cost = sum(r["simulatedPositionSize"] or 0 for r in filled)
+        # Named tf, not `filled`: the module-level `filled` list is the FILL-CONFIRMED
+        # population, and rebinding it here left it holding the LAST bucket's legs for every
+        # block below (measured 2026-12-08: the maker-rebate block printed nothing because
+        # this line had left `filled` as the empty "unknown" bucket).
+        tf = [r for r in settled if r["fillStatus"] == "filled"]
+        cost = sum(r["simulatedPositionSize"] or 0 for r in tf)
         pnl = sum(r["realizedPnl"] or 0 for r in settled)
-        ten_out[k] = {"legs": len(v), "settled": len(settled), "filled": len(filled),
+        ten_out[k] = {"legs": len(v), "settled": len(settled), "filled": len(tf),
                       "filled_cost": round(cost, 2), "settled_pnl": round(pnl, 2)}
-        print(f"  {k:8s} legs={len(v):3d} settled={len(settled):3d} filled={len(filled):3d} "
+        print(f"  {k:8s} legs={len(v):3d} settled={len(settled):3d} filled={len(tf):3d} "
               f"filled_cost=${cost:7.0f} settled_pnl={pnl:+8.2f}")
     art["clip_100_tenor_postapproval"] = ten_out
 
@@ -579,6 +583,73 @@ def main():
         flow_out["question_weeks_to_300_legs"] = None
         print("  -> question-class forward flow is ZERO legs/7d: the gate can never accrue")
     art["forward_flow"] = flow_out
+
+    # --- 2026-12-08: VENUE CHANGE PROBE (Polymarket Protocol V2). docs.polymarket.com/changelog
+    # (2026-12-01): new crypto/finance/commodities/weather markets from 2026-12-01 14:00 EST use
+    # Polymarket Protocol V2, and "major sports leagues' future-game markets will begin being
+    # created on December 2". A protocol migration is the one class of venue change that can stop
+    # the BOOK rather than the strategy: if resolution or booking broke on V2 markets, every
+    # research read downstream freezes while each lane still looks healthy. So print, by era, how
+    # many legs were opened and how many have RESOLVED -- a V2 break shows up as a resolution
+    # rate that collapses on the newer cohort, not as an error.
+    V2_EPOCH_MS = 1796151600000  # 2026-12-01T19:00:00Z = 14:00 EST, the V2 cutover
+    print("\n=== VENUE CHANGE PROBE: Polymarket Protocol V2 cutover (2026-12-01T19:00Z) ===")
+    con5 = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro&immutable=1", uri=True)
+    con5.row_factory = sqlite3.Row
+    v2rows = [dict(r) for r in con5.execute("""
+        SELECT id, marketId, status, fillStatus, openedAt, resolvedAt
+        FROM PaperTrade WHERE isDemo=0 AND openedAt >= (strftime('%s','now','-16 days')*1000)""")]
+    con5.close()
+    print(f"{'era':7s} {'legs':>5s} {'resolved':>9s} {'open':>5s} {'adj%':>6s} {'filled':>7s}")
+    v2_out = []
+    for era, pred in (("pre-V2", lambda r: r["openedAt"] < V2_EPOCH_MS),
+                      ("V2+", lambda r: r["openedAt"] >= V2_EPOCH_MS)):
+        sub = [r for r in v2rows if pred(r)]
+        if not sub:
+            continue
+        res = sum(1 for r in sub if r["status"] == "resolved")
+        opn = sum(1 for r in sub if r["status"] == "open")
+        adj = sum(1 for r in sub if r["fillStatus"] is not None)
+        fil = sum(1 for r in sub if r["fillStatus"] == "filled")
+        closed = len(sub) - opn
+        rec = {"era": era, "legs": len(sub), "resolved": res, "open": opn,
+               "resolved_pct": round(100.0 * res / len(sub), 1),
+               "resolved_of_closed_pct": round(100.0 * res / closed, 1) if closed else None,
+               "adj_pct": round(100.0 * adj / len(sub), 1), "filled": fil,
+               "tokens": collections.Counter(category(r["marketId"]) for r in sub).most_common(6)}
+        v2_out.append(rec)
+        print(f"{era:7s} {rec['legs']:5d} {res:4d} ({rec['resolved_pct']:4.1f}%) {opn:5d} "
+              f"{rec['adj_pct']:6.1f} {fil:7d}   " + " ".join(f"{k}={v}" for k, v in rec["tokens"]))
+    art["venue_change_probe_v2"] = v2_out
+
+    # --- 2026-12-08: MAKER REBATE vs TAKER FEE at the PUBLISHED schedule. The 2026-11-20 change
+    # (docs.polymarket.com/changelog) replaced daily market-wide maker pools with VOLUME TIERS
+    # paying 3/7/10/15% of the taker fee the eligible maker fills generate -- the kind of change
+    # that reads as "a maker lane now pays for itself". Price it on this book before anyone acts:
+    # rebate = tier * fee_law, fee_law = cost * rate * (1 - p) for the entry (see
+    # scripts/profit-fee-category.py for the derivation and the category table read 2026-12-07:
+    # Sports/Finance/Tech/elections/Other 0.05, non-election Politics/Economics/Culture/Weather
+    # 0.01, Geopolitics 0). A maker also EARNS the half-spread instead of paying it, which is the
+    # real prize -- but it requires the fill, and item 1 already failed on fill scarcity.
+    RATE = {"sports": 0.05, "esports": 0.05, "other": 0.05, "question": 0.01}
+    print("\n=== MAKER REBATE (2026-11-20 volume tiers) vs TAKER FEE on the filled book ===")
+    reb = {}
+    for v in ("sports", "esports", "other", "question"):
+        sub = [r for r in filled if vertical(r) == v]
+        if not sub:
+            continue
+        cost = sum(r["simulatedPositionSize"] or 0 for r in sub)
+        pnl = sum(r["realizedPnl"] or 0 for r in sub)
+        fee = sum((r["simulatedPositionSize"] or 0) * RATE[v] * (1.0 - (r["entryPrice"] or 0))
+                  for r in sub if r["entryPrice"] and 0 < r["entryPrice"] < 1)
+        reb[v] = {"n": len(sub), "cost": round(cost, 2), "pnl": round(pnl, 2),
+                  "fee_usd": round(fee, 2), "rebate_3pct": round(0.03 * fee, 2),
+                  "rebate_15pct": round(0.15 * fee, 2),
+                  "rebate_15pct_pct_of_cost": round(100.0 * 0.15 * fee / cost, 2) if cost else None}
+        print(f"  {v:9s} n={len(sub):4d} cost=${cost:7.0f} fee(entry)=${fee:6.2f} "
+              f"rebate@3%=${0.03 * fee:5.2f}  rebate@15%=${0.15 * fee:5.2f} "
+              f"({100.0 * 0.15 * fee / cost if cost else 0:.2f}% of cost)")
+    art["maker_rebate_vs_fee"] = reb
 
     art["suppressed_cells"] = SUPPRESSED
 
