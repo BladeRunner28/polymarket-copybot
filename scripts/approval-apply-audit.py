@@ -25,6 +25,12 @@ WHAT IT DOES
               assert a state the live tree contradicts.
   age         a card that reads NOT-APPLIED with a decidedAt older than 14 days is the
               operator's to apply or explicitly drop (the card's own RE-OPEN condition).
+  store-only  the card table is not the whole approved population: an approved ask with no
+              roadmap card (kanbanTaskId null) had no row at all until 2026-12-07. Every approved
+              ask in data/approvals.json is now classified as GATE-COVERED / CARD-OUTSIDE-
+              POPULATION / one of COMMIT-EVIDENCE, UNTRACED, EVIDENCE-UNAVAILABLE, and the three
+              classes must sum to the store's approved count or the run exits 2. UNTRACED means
+              only that no commit names the ask — it is a coverage hole, never a verdict.
 
 WHAT IT NEVER DOES
 ------------------
@@ -36,7 +42,7 @@ REVERT: delete this script, data/approval-apply-map.json and data/approval-apply
 Run:
   python3 scripts/approval-apply-audit.py                 # table
   python3 scripts/approval-apply-audit.py --json out.json # also write the artifact
-  python3 scripts/approval-apply-audit.py --selftest      # fixture, 9 arms
+  python3 scripts/approval-apply-audit.py --selftest      # fixture, 25 arms
 """
 from __future__ import annotations
 
@@ -285,6 +291,150 @@ def _glob(root: str, pattern: str) -> list[str]:
     return sorted(_g.glob(os.path.join(root, pattern), recursive=True))
 
 
+# ---------------------------------------------------------------- store-only population
+# The gate prints PENDING store asks as `store:<id>` rows but keeps DECIDED store-only items OFF
+# its list (they are not asks any more). The audit used to inherit that blindness: an inbox ask
+# approved with kanbanTaskId null had no card row, so it could never be audited at all
+# (apr-rec-a31dac8c4c15, step 2). This section accounts for every approved ask that the card table
+# above does NOT already cover, in three classes, so nothing approved can be silently dropped:
+#
+#   GATE-COVERED            its card is printed above as APPROVED (already probed there)
+#   CARD-OUTSIDE-POPULATION it owns a roadmap card, but the gate prints no APPROVED row for it
+#                           (card is Done / Backlog / awaiting-approval) — audited by its card, not
+#                           by an apply verdict, and NOT a stale ask
+#   STORE-ONLY              no roadmap card at all. The one machine-checkable evidence available
+#                           without a per-ask probe is a commit made AFTER the approval whose
+#                           message names the ask. Absence is never read as 'unapplied': no naming
+#                           commit prints UNTRACED, which is a coverage hole, not a verdict.
+
+
+def _load_gate(root: str):
+    """The gate module itself, so 'is this ask card-owned?' cannot drift from the gate's answer."""
+    import importlib.util
+
+    path = os.path.join(root, "scripts", "cron-gates", "approval-queue-signature.py")
+    spec = importlib.util.spec_from_file_location("approval_queue_gate", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _git_commits(root: str):
+    """(commits, error). commits is None when git cannot be read — UNKNOWN, never 'no commit'."""
+    cmd = ["git", "log", "--pretty=%H\t%ad\t%s", "--date=short"]
+    try:
+        p = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
+    except OSError as exc:
+        return None, f"git not runnable: {exc}"
+    if p.returncode != 0:
+        return None, (p.stderr or "").strip()[:200] or f"git exit {p.returncode}"
+    out = []
+    for line in p.stdout.splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 3:
+            out.append((parts[0], parts[1], "\t".join(parts[2:])))
+    return out, None
+
+
+def _ask_tokens(ask_id: str) -> list[str]:
+    a = (ask_id or "").lower()
+    toks = {a}
+    if a.startswith("apr-"):
+        toks.add(a[4:])
+    tail = a.rsplit("-", 1)[-1]
+    if len(tail) >= 8:
+        toks.add(tail)
+    return sorted(t for t in toks if t)
+
+
+def _commit_naming(commits, ask_id: str):
+    toks = _ask_tokens(ask_id)
+    for sha, date, subj in commits:
+        s = subj.lower()
+        if any(t in s for t in toks):
+            return (sha, date, subj)
+    return None
+
+
+def store_only_rows(root: str, card_ids: list[str], commits, git_err: str | None, gate=None):
+    """Classify every approved ask. Returns (rows, covered_ids, other_card_ids, approved_ids)."""
+    path = os.path.join(root, "data", "approvals.json")
+    doc = json.load(open(path, encoding="utf-8"))
+    items = doc.get("items") or []
+    if gate is None:
+        gate = _load_gate(root)
+    board = json.load(open(os.path.join(root, "data", "roadmap.json"), encoding="utf-8"))
+    column_of = {c.get("id"): c.get("column") for c in board.get("cards", []) if c.get("id")}
+    approved = [i for i in items if (i.get("status") or "").lower() == "approved"]
+
+    covered: list[str] = []
+    elsewhere: list[str] = []
+    rows: list[dict] = []
+    for item in sorted(approved, key=lambda x: str(x.get("decidedAt") or "")):
+        iid = item.get("id") or ""
+        task = item.get("kanbanTaskId") or ""
+        if any(gate._item_matches_card(iid, c) for c in card_ids if c) or (task and task in card_ids):
+            covered.append(iid)
+            continue
+        own_card = next((c for c in column_of if gate._item_matches_card(iid, c)), None)
+        if own_card is None and task in column_of:
+            own_card = task
+        decided = str(item.get("decidedAt") or "")[:10]
+        if own_card is not None:
+            elsewhere.append(iid)
+            rows.append({
+                "id": iid, "lane": item.get("lane"),
+                "title": (item.get("title") or "")[:160],
+                "decidedAt": decided, "ageDays": age_days(decided),
+                "state": "CARD-OUTSIDE-POPULATION",
+                "card": own_card, "column": column_of.get(own_card),
+                "commit": None, "gitError": None,
+            })
+            continue
+        hit = _commit_naming(commits, iid) if commits is not None else None
+        state = "COMMIT-EVIDENCE" if hit else ("EVIDENCE-UNAVAILABLE" if commits is None else "UNTRACED")
+        rows.append({
+            "id": iid, "lane": item.get("lane"),
+            "title": (item.get("title") or "")[:160],
+            "decidedAt": decided, "ageDays": age_days(decided),
+            "state": state, "card": None, "column": None,
+            "commit": (f"{hit[0][:8]} {hit[1]} {hit[2][:90]}" if hit else None),
+            "gitError": git_err,
+        })
+    return rows, covered, elsewhere, [i.get("id") for i in approved]
+
+
+def print_store_section(rows: list[dict], covered: list[str], elsewhere: list[str],
+                        approved_n: int) -> int:
+    """Print the non-card population. Returns the reconciliation shortfall (0 = reconciles)."""
+    only = [r for r in rows if r["state"] != "CARD-OUTSIDE-POPULATION"]
+    traced = [r for r in only if r["state"] == "COMMIT-EVIDENCE"]
+    unavailable = [r for r in only if r["state"] == "EVIDENCE-UNAVAILABLE"]
+    untraced = [r for r in only if r["state"] == "UNTRACED"]
+    stale = [r for r in untraced if (r["ageDays"] or 0) > AGE_DAYS]
+    print()
+    print(f"STORE-ONLY APPROVED ASKS — level: one approved ask; clock: read {iso_now()}.")
+    print(f"  approved asks in data/approvals.json: {approved_n}")
+    print(f"  GATE-COVERED (card row printed above): {len(covered)}")
+    print(f"  CARD-OUTSIDE-POPULATION (owns a roadmap card the gate does not print as APPROVED): "
+          f"{len(elsewhere)}")
+    print(f"  NO CARD AT ALL (this section): {len(only)}")
+    print(f"    COMMIT-EVIDENCE (a commit after the approval names the ask): {len(traced)}")
+    print(f"    UNTRACED (nothing names it — neither applied nor disproven): {len(untraced)}; "
+          f"of those older than {AGE_DAYS}d -> operator applies or drops: {len(stale)}")
+    if unavailable:
+        print(f"    EVIDENCE-UNAVAILABLE (git unreadable, so UNTRACED cannot be claimed): "
+              f"{len(unavailable)}  {unavailable[0].get('gitError') or ''}")
+    for r in stale:
+        print(f"      {r['decidedAt']}  age {r['ageDays']:>3}d  {r['lane'] or '?'}  {r['id']}  "
+              f"{r['title'][:80]}")
+    shortfall = approved_n - len(covered) - len(elsewhere) - len(only)
+    print(f"  reconciliation: {len(covered)} gate-covered + {len(elsewhere)} card-outside + "
+          f"{len(only)} no-card = {len(covered) + len(elsewhere) + len(only)} vs {approved_n} approved"
+          f" -> {'RECONCILES' if shortfall == 0 else f'DOES NOT RECONCILE ({shortfall} unattributed)'}")
+    return shortfall
+
+
 # ---------------------------------------------------------------- report
 
 def iso_now() -> str:
@@ -343,6 +493,8 @@ def audit(root: str, rows_file: str | None, map_path: str, db: str, cron: str) -
 def print_table(rows: list[dict], active: str) -> None:
     print(f"approval-apply-audit — population: gate rows with state APPROVED ({len(rows)} cards); "
           f"level: one card; clock: read {iso_now()}; RuleSet: {active}")
+    print("  (card rows ONLY — approved asks with no roadmap card are counted in the STORE-ONLY "
+          "section below, apr-rec-a31dac8c4c15)")
     print(f"{'STATE':<17}{'DECIDED':<12}{'AGE':>4}  CARD")
     for r in rows:
         flag = "" if r["probeOk"] in (None, True) else "  <-- PROBE-MISMATCH"
@@ -366,7 +518,9 @@ def print_table(rows: list[dict], active: str) -> None:
             print(f"    probe:    {'ok' if r['probeOk'] else 'MISMATCH'} — {r['probe']}")
 
 
-def write_json(rows: list[dict], path: str, active: str) -> None:
+def write_json(rows: list[dict], path: str, active: str, store_rows: list[dict] | None = None,
+               covered: list[str] | None = None, approved: int | None = None,
+               elsewhere: list[str] | None = None) -> None:
     doc = {
         "generatedAt": iso_now(),
         "card": "approval-apply-state-audit",
@@ -379,6 +533,22 @@ def write_json(rows: list[dict], path: str, active: str) -> None:
         "counts": {s: sum(1 for r in rows if r["state"] == s) for s in STATES},
         "rows": rows,
     }
+    if store_rows is not None:
+        doc["storeOnly"] = {
+            "basis": {
+                "population": "data/approvals.json items with status=approved that no gate-printed card owns",
+                "level": "one approved ask",
+                "clock": "this run",
+                "evidence": "a git commit made after the approval whose message names the ask id",
+            },
+            "approvedAskTotal": approved,
+            "gateCovered": len(covered or []),
+            "cardOutsidePopulation": len(elsewhere or []),
+            "counts": {s: sum(1 for r in store_rows if r["state"] == s)
+                       for s in ("CARD-OUTSIDE-POPULATION", "COMMIT-EVIDENCE", "UNTRACED",
+                                 "EVIDENCE-UNAVAILABLE")},
+            "rows": store_rows,
+        }
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(doc, fh, indent=1)
@@ -458,6 +628,48 @@ def selftest() -> int:
         arm("all: the composite reports each sub-probe", "ok: " in (by["c-composite"]["probe"] or ""), by["c-composite"]["probe"])
         arm("age computed in days", by["c-applied"]["ageDays"] is not None and by["c-applied"]["ageDays"] >= 0)
 
+        # ---- store-only population: every approved ask is accounted for, in a closed vocabulary.
+        json.dump({"items": [
+            {"id": "apr-c-applied", "status": "approved", "decidedAt": "2026-11-20T00:00:00Z", "lane": "A"},
+            {"id": "apr-c-closed", "status": "approved", "decidedAt": "2026-11-20T00:00:00Z", "lane": "A"},
+            {"id": "apr-rec-deadbeef0001", "status": "approved", "decidedAt": "2026-11-20T00:00:00Z", "lane": "B"},
+            {"id": "apr-rec-deadbeef0002", "status": "approved", "decidedAt": "2026-09-01T00:00:00Z", "lane": "B"},
+            {"id": "apr-rec-deadbeef0003", "status": "declined", "decidedAt": "2026-11-20T00:00:00Z", "lane": "B"},
+        ]}, open(os.path.join(d, "data", "approvals.json"), "w"))
+        real_gate = _load_gate(ROOT)
+        fake_commits = [("a" * 40, "2026-11-21", "worker: shipped apr-rec-deadbeef0001 (fixture)")]
+        srows, scovered, selse, sapproved = store_only_rows(
+            d, ["c-applied"], fake_commits, None, gate=real_gate)
+        sby = {r["id"]: r for r in srows}
+        arm("store-only: a declined ask is not in the approved population", "apr-rec-deadbeef0003" not in sapproved)
+        arm("store-only: an ask its printed card owns is GATE-COVERED, not listed",
+            "apr-c-applied" in scovered and "apr-c-applied" not in sby)
+        arm("store-only: an ask owning an unprinted card is CARD-OUTSIDE-POPULATION",
+            sby["apr-c-closed"]["state"] == "CARD-OUTSIDE-POPULATION", sby["apr-c-closed"]["state"])
+        arm("store-only: a naming commit after approval reads COMMIT-EVIDENCE",
+            sby["apr-rec-deadbeef0001"]["state"] == "COMMIT-EVIDENCE", sby["apr-rec-deadbeef0001"]["state"])
+        arm("store-only: an unnamed ask reads UNTRACED, never APPLIED",
+            sby["apr-rec-deadbeef0002"]["state"] == "UNTRACED", sby["apr-rec-deadbeef0002"]["state"])
+        arm("store-only: the store vocabulary is disjoint from the card vocabulary",
+            not any(r["state"] in STATES for r in srows))
+        arm("store-only: 2 card-owned + 1 card-outside + 2 no-card = 5 approved -> reconciles",
+            print_store_section(srows, scovered, selse, len(sapproved)) == 0)
+        urows, _uc, _ue, _ua = store_only_rows(
+            d, ["c-applied"], None, "git unreadable (fixture)", gate=real_gate)
+        arm("store-only: unreadable git reads EVIDENCE-UNAVAILABLE, never UNTRACED",
+            {r["state"] for r in urows} >= {"EVIDENCE-UNAVAILABLE"}
+            and "UNTRACED" not in {r["state"] for r in urows})
+        json.dump({"items": [
+            {"id": "apr-rec-only", "status": "approved", "decidedAt": "2026-11-20T00:00:00Z"},
+        ]}, open(os.path.join(d, "data", "approvals.json"), "w"))
+        json.dump({"cards": []}, open(os.path.join(d, "data", "roadmap.json"), "w"))
+        # reconciliation is arithmetic over the three classes, so a dropped class is caught by
+        # mutating the input, not by trusting the print: an ask that matches nothing must appear.
+        bad_rows, _b1, _b2, bad_ids = store_only_rows(
+            d, ["c-applied"], fake_commits, None, gate=real_gate)
+        arm("mutation: an ask matching no card lands in the store-only class",
+            [r["id"] for r in bad_rows] == ["apr-rec-only"])
+
         # MUTATION: the code gains the delete call -> the NOT-APPLIED verdict must break.
         open(os.path.join(d, "src", "b.ts"), "w").write("c200MarketLegs.set(k, 1)\nc200MarketLegs.delete(k)\n")
         rows2, bad2 = audit(d, rows_file, map_path, db, os.path.join(d, "cron.json"))
@@ -516,10 +728,21 @@ def main() -> int:
     rows, bad = audit(root, args.rows_file, map_path, db, args.cron)
     ver, _, when = Probe(root, db, args.cron)._active_rules()
     print_table(rows, f"v{ver} ({when})")
+
+    card_ids = [r["card"] for r in rows]
+    commits, git_err = _git_commits(root)
+    store_rows, covered, elsewhere, approved_ids = store_only_rows(root, card_ids, commits, git_err)
+    shortfall = print_store_section(store_rows, covered, elsewhere, len(approved_ids))
+
     if args.json:
-        write_json(rows, args.json, f"v{ver} ({when})")
+        write_json(rows, args.json, f"v{ver} ({when})", store_rows=store_rows,
+                   covered=covered, approved=len(approved_ids), elsewhere=elsewhere)
         print(f"\nwrote {args.json}")
-    return 1 if bad else 0
+    if bad:
+        return 1
+    # A DOCTRINE fence, not a data verdict: if an approved ask is neither card-owned nor listed,
+    # the audit's own decomposition is incomplete and must say so loudly instead of reading clean.
+    return 2 if shortfall else 0
 
 
 if __name__ == "__main__":

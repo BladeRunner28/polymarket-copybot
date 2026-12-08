@@ -26,7 +26,12 @@ const STATES = ["APPLIED", "PARTIAL", "NOT-APPLIED", "WITHDRAWN", "MEASUREMENT-O
 describe("approval-apply-audit", () => {
   it("fixture arms pass, including both mutation arms", () => {
     const out = execFileSync("python3", [SCRIPT, "--selftest"], { encoding: "utf8" });
-    expect(out).toContain("16/16 arms");
+    // Arms grow as the population grows (store-only asks were added 2026-12-07); what must never
+    // hold is a FAIL, or an arm count that does not match itself.
+    const m = out.match(/selftest: (\d+)\/(\d+) arms/);
+    expect(m).not.toBeNull();
+    expect(Number(m![1])).toBe(Number(m![2]));
+    expect(Number(m![2])).toBeGreaterThanOrEqual(25);
     expect(out).not.toContain("FAIL ");
   }, 60_000);
 
@@ -60,6 +65,42 @@ describe("approval-apply-audit", () => {
     expect(m).not.toBeNull();
     expect(Number(m![1])).toBe(Number(m![2]));
     expect(Number(m![3])).toBe(0);
+  }, 120_000);
+
+  it("store-only: every approved ask is accounted for, and the section reconciles", () => {
+    // Card rows were the audit's ONLY population until 2026-12-07, so an approved inbox ask with
+    // no roadmap card (91 of 128 today) could never be audited at all. The section exists to make
+    // that population visible; the defect class this pins is a decomposition that silently drops
+    // a class, so the assertion is arithmetic against the store file, not a fixed count.
+    const r = spawnSync("python3", [SCRIPT], { encoding: "utf8", cwd: ROOT });
+    const out = `${r.stdout}\n${r.stderr}`;
+    expect(out).toContain("STORE-ONLY APPROVED ASKS");
+    expect(out).toMatch(/reconciliation: .* -> RECONCILES/);
+
+    const store = JSON.parse(execFileSync("cat", [path.join(ROOT, "data", "approvals.json")], { encoding: "utf8" }));
+    const approved = store.items.filter((i: { status?: string }) => i.status === "approved").length;
+    const line = out.split("\n").find((l) => l.includes("approved asks in data/approvals.json:"))!;
+    expect(Number(line.split(":")[1].trim())).toBe(approved);
+  }, 120_000);
+
+  it("store-only: the three classes partition the non-card population", () => {
+    const r = spawnSync("python3", [SCRIPT], { encoding: "utf8", cwd: ROOT });
+    const out = r.stdout;
+    const num = (label: string) => {
+      const l = out.split("\n").find((x) => x.includes(label));
+      return l ? Number(l.split(":").pop()!.replace(/[^0-9].*$/, "").trim()) : NaN;
+    };
+    const total = num("approved asks in data/approvals.json");
+    const gate = num("GATE-COVERED (card row printed above)");
+    const outside = num("CARD-OUTSIDE-POPULATION (owns a roadmap card the gate does not print as APPROVED)");
+    const none = num("NO CARD AT ALL (this section)");
+    expect(gate + outside + none).toBe(total);
+    // Every no-card ask is exactly one of the evidence states: a class that vanished from the
+    // print would break this sum, which is the defect the card row table had for 72 asks.
+    const traced = num("COMMIT-EVIDENCE (a commit after the approval names the ask)");
+    const untraced = num("UNTRACED (nothing names it");
+    const unavailable = out.includes("EVIDENCE-UNAVAILABLE (git unreadable") ? num("EVIDENCE-UNAVAILABLE (git unreadable") : 0;
+    expect(traced + untraced + unavailable).toBe(none);
   }, 120_000);
 
   it("a stale NOT-APPLIED row is old enough to be the operator's call", () => {
