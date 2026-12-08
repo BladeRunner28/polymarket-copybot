@@ -14,9 +14,15 @@ Basis (identical to scripts/profit-band-report.py conventions):
   lane   = 'short_ttr' iff DecisionJournal.reasonsJson contains 'Short-TTR lane'
   CI     = market-clustered bootstrap (resample markets, 2000 draws, 95%)
 
+2026-12-08 (Lane B, card label-integrity-stdout-basis): the `hit` rate is now printed on TWO
+bases on the same legs, because comparing a booked `realizedPnl > 0` share against the mean
+entry price reads as calibration while it is exit policy. EXIT = booked sign; OUTCOME = the
+held token is OutcomeReview.finalOutcome's winning label (last review wins), with its own
+n and coverage printed beside it and unlabeled legs EXCLUDED rather than scored as losses.
+
 Read-only. Writes nothing except stdout.
 """
-import json, random, sqlite3, sys
+import json, random, re, sqlite3, sys
 from collections import defaultdict
 
 DB = "/Users/xsnyde2/polymarket-copybot/prisma/dev.db"
@@ -52,6 +58,40 @@ for r in ROWS:
     legs.append(d)
 
 print(f"deduped settled legs: {len(legs)}   (raw {len(ROWS)})")
+
+# BASIS DECLARATION (2026-12-08, Lane B, card label-integrity-stdout-basis): every table below
+# prints a `hit` rate beside the mean entry price. That pairing READS as calibration ("did the
+# token win vs what we paid") while the numerator is booked realizedPnl > 0, i.e. EXIT policy.
+# Both bases are therefore printed on the SAME legs: EXIT and OUTCOME, the second restricted to
+# legs that carry a review label (its n and coverage are printed with it, never extrapolated).
+print("[basis EXIT: hit = share of deduped legs whose booked realizedPnl > 0, status closed|resolved; "
+      "OUTCOME = the held token is OutcomeReview.finalOutcome's winning label; cost = "
+      "simulatedPositionSize ($ at risk); clock = openedAt entry vintage; level = one leg per "
+      "(botId, wallet, marketId, outcome) -- the EXIT arm is an EXIT-POLICY read, NOT a settlement call]")
+
+def dnorm(v):
+    return re.sub(r"[^A-Za-z0-9]", "", v or "").upper()
+
+SETTLE = {}
+_ids = [x["id"] for x in legs]
+for _i in range(0, len(_ids), 400):
+    _ch = _ids[_i:_i + 400]
+    _q = ("SELECT paperTradeId, finalOutcome FROM OutcomeReview WHERE paperTradeId IN (%s) "
+          "ORDER BY createdAt" % ",".join("?" * len(_ch)))
+    for _ptid, _fin in con.execute(_q, _ch):
+        if _ptid and _fin:
+            SETTLE[_ptid] = _fin  # last review wins
+
+def outcome_arm(sub):
+    """(outcome_hits, labeled_n). A leg with no label is EXCLUDED, never counted as a loss."""
+    known = [x for x in sub if SETTLE.get(x["id"])]
+    return sum(1 for x in known if dnorm(SETTLE[x["id"]]) == dnorm(x["outcome"])), len(known)
+
+def pct(num, den):
+    return (100.0 * num / den) if den else None
+
+print(f"settlement labels available: {len(SETTLE)} of {len(legs)} legs "
+      f"({100*len(SETTLE)/len(legs) if legs else 0:.1f}% coverage)")
 
 def band(p):
     if p < 0.20: return "<0.20"
@@ -95,8 +135,11 @@ def line(label, sub, ci=False):
     if ci:
         lo, hi = cluster_ci(sub)
         tail = f"  CI[{lo:+.1f},{hi:+.1f}]" if lo is not None else "  CI(n/a)"
+    oh, on = outcome_arm(sub)
+    oc = (f"  OUTCOME hit {pct(oh, on):5.1f}% (n={on}, cov {100*on/a['n']:.0f}%)"
+          if on else f"  OUTCOME n/a (0 of {a['n']} legs labeled)")
     print(f"{label:34s} n={a['n']:4d} cost=${a['cost']:8.0f} pnl=${a['pnl']:+8.2f} "
-          f"roi={a['roi']:+7.2f}%  hit={a['hit']*100:5.1f}% vs BE {a['be']*100:5.1f}%{tail}")
+          f"roi={a['roi']:+7.2f}%  EXIT hit={a['hit']*100:5.1f}%{oc} vs BE {a['be']*100:5.1f}%{tail}")
 
 def window(days):
     if days is None:
@@ -188,9 +231,13 @@ for x in sub: byc[x["marketId"].split("-")[0]].append(x)
 for c, ss in sorted(byc.items(), key=lambda t:-sum(y["pnl"] for y in t[1])):
     a = agg(ss)
     if a["n"] >= 5:
-        print(f"  {c:10s} n={a['n']:4d} cost=${a['cost']:7.0f} pnl=${a['pnl']:+8.2f} roi={a['roi']:+7.1f}% hit={a['hit']*100:5.1f}% vs BE {a['be']*100:5.1f}%")
+        oh, on = outcome_arm(ss)
+        otail = (f"  OUTCOME hit={pct(oh, on):5.1f}% (n={on}, cov {100*on/a['n']:.0f}%)"
+                 if on else f"  OUTCOME n/a (0 of {a['n']} labeled)")
+        print(f"  {c:10s} n={a['n']:4d} cost=${a['cost']:7.0f} pnl=${a['pnl']:+8.2f} "
+              f"roi={a['roi']:+7.1f}% EXIT hit={a['hit']*100:5.1f}%{otail} vs BE {a['be']*100:5.1f}%")
 
-print("\n=== binomial z of hit rate vs entry-price break-even ===")
+print("\n=== binomial z of hit rate vs entry-price break-even (EXIT and OUTCOME) ===")
 import math
 for lane in ["short_ttr","main"]:
     for label, w in [("all-time", window(None)), ("30d", window(30))]:
@@ -199,7 +246,16 @@ for lane in ["short_ttr","main"]:
         a = agg(ss); be = a["be"]
         se = math.sqrt(be*(1-be)/len(ss)) if 0 < be < 1 else 0
         z = (a["hit"]-be)/se if se else 0
-        print(f"  {lane:9s} {label:8s} n={len(ss):3d} hit={a['hit']*100:.1f}% BE={be*100:.1f}% z={z:+.2f}")
+        oh, on = outcome_arm(ss)
+        if on:
+            ose = math.sqrt(be * (1 - be) / on) if 0 < be < 1 else 0
+            oz = (pct(oh, on) / 100 - be) / ose if ose else 0
+            otail = (f"OUTCOME hit={pct(oh, on):5.1f}% BE={be*100:.1f}% z={oz:+.2f} "
+                     f"(n={on}, cov {100*on/len(ss):.0f}%)")
+        else:
+            otail = f"OUTCOME not printed: 0 of {len(ss)} legs labeled"
+        print(f"  {lane:9s} {label:8s} n={len(ss):3d} EXIT hit={a['hit']*100:.1f}% BE={be*100:.1f}% "
+              f"z={z:+.2f}  |  {otail}")
 
 print("\n=== per-dollar-of-risk strength (the sizing question) ===")
 for lane in ["short_ttr","main"]:
@@ -234,4 +290,9 @@ for cb in [f"${lo}-{hi if hi<1e9 else 'inf'}" for lo,hi in CUTS]:
     ss = [x for x in window(None) if x["botId"]=="BANKROLL_200" and x["fill"]=="filled" and clipb(x["cost"])==cb]
     if ss:
         a = agg(ss); lo,hi = cluster_ci(ss)
-        print(f"  {cb:8s} n={a['n']:3d} cost=${a['cost']:7.0f} pnl=${a['pnl']:+8.2f} roi={a['roi']:+7.1f}% CI[{lo:+.1f},{hi:+.1f}] hit={a['hit']*100:.1f}% BE={a['be']*100:.1f}%")
+        oh, on = outcome_arm(ss)
+        otail = (f"OUTCOME hit={pct(oh, on):.1f}% (n={on}, cov {100*on/a['n']:.0f}%)"
+                 if on else f"OUTCOME n/a (0 of {a['n']} labeled)")
+        print(f"  {cb:8s} n={a['n']:3d} cost=${a['cost']:7.0f} pnl=${a['pnl']:+8.2f} "
+              f"roi={a['roi']:+7.1f}% CI[{lo:+.1f},{hi:+.1f}] EXIT hit={a['hit']*100:.1f}% "
+              f"BE={a['be']*100:.1f}% {otail}")
