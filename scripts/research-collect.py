@@ -229,11 +229,23 @@ def bot_facts(db: str, days: int) -> list[str]:
         cols = table_cols(cur, "PaperTrade")
         tcol = "openedAt" if "openedAt" in cols else ("createdAt" if "createdAt" in cols else None)
         status_ok = "status IN ('closed','resolved')"
+        demo_ok = " AND isDemo=0" if "isDemo" in cols else ""
+        # 2026-12-08 (self-audit, Lane B): every sum and rate in this block is on the FILL-AWARE
+        # basis. A leg the resolver proved was never a position keeps its p(fill)=1 realizedPnl
+        # (376 of the 922 live C-200 legs still carry one, +$2,297.07) and counts as a NON-win, so
+        # this sheet disagreed with the EOD report on the same rows: C-200 lifetime read 39.1% /
+        # +$5,204.78 here vs 48.0% / +$2,907.71 in the EOD. Excluded, not zeroed — the same
+        # predicate as isUnfilledLeg() / payoffStats() in src/lib. The per-lane header below has
+        # said "booked realizedPnl" since 2026-11-01; until today it wasn't.
+        fill_ok = (" AND (fillStatus IS NULL OR fillStatus <> 'unfilled')"
+                   if "fillStatus" in cols else "")
+        pop_ok = demo_ok + fill_ok
         try:
             tot = cur.execute(
                 f"SELECT COUNT(*), ROUND(SUM(realizedPnl),2) FROM PaperTrade "
-                f"WHERE {status_ok} AND realizedPnl IS NOT NULL").fetchone()
-            out.append(f"- settled trades (all time): {tot[0]}, realized **${tot[1] or 0:,.2f}**")
+                f"WHERE {status_ok} AND realizedPnl IS NOT NULL{pop_ok}").fetchone()
+            out.append(f"- settled trades (all time, proven-unfilled legs excluded): {tot[0]}, "
+                       f"realized **${tot[1] or 0:,.2f}**")
             # 2026-10-25 REC 1 (user-approved): these windows were anchored on the OPEN clock
             # with no isDemo filter, under a label that says "realized". A trade opened 6 days
             # ago and settled today is NOT in an opened-window read of the last 24h, and a trade
@@ -248,13 +260,13 @@ def bot_facts(db: str, days: int) -> list[str]:
                 scol = "closedAt"
             elif "resolvedAt" in cols:
                 scol = "resolvedAt"
-            demo_ok = " AND isDemo=0" if "isDemo" in cols else ""
             if scol:
-                out.append(f"  basis: SETTLED clock ({scol}), isDemo=0 -- realized in the window")
+                out.append(f"  basis: SETTLED clock ({scol}), isDemo=0, proven-unfilled legs "
+                           f"excluded -- realized in the window")
                 for d in (1, 7, 30):
                     r = cur.execute(
                         f"SELECT COUNT(*), ROUND(SUM(realizedPnl),2) FROM PaperTrade "
-                        f"WHERE {status_ok} AND realizedPnl IS NOT NULL{demo_ok} AND {scol} >= ?",
+                        f"WHERE {status_ok} AND realizedPnl IS NOT NULL{pop_ok} AND {scol} >= ?",
                         (ms(now - timedelta(days=d)),)).fetchone()
                     out.append(f"  - last {d}d: n={r[0]}, realized ${r[1] or 0:,.2f}")
                     # Companion line on the same clock/basis, stock-clear days excluded --
@@ -262,12 +274,12 @@ def bot_facts(db: str, days: int) -> list[str]:
                     # figure is what actually settled, the ex-clear figure is what trading did.
                     if d in (7, 30):
                         since = ms(now - timedelta(days=d))
-                        clears = bulk_close_days(cur, scol, status_ok, demo_ok, since)
+                        clears = bulk_close_days(cur, scol, status_ok, pop_ok, since)
                         if clears:
                             ph = ",".join("?" * len(clears))
                             ex = cur.execute(
                                 f"SELECT COUNT(*), ROUND(SUM(realizedPnl),2) FROM PaperTrade "
-                                f"WHERE {status_ok} AND realizedPnl IS NOT NULL{demo_ok} "
+                                f"WHERE {status_ok} AND realizedPnl IS NOT NULL{pop_ok} "
                                 f"AND {scol} >= ? "
                                 f"AND date({scol}/1000,'unixepoch','-5 hours') NOT IN ({ph})",
                                 (since, *[c[0] for c in clears])).fetchone()
@@ -289,7 +301,7 @@ def bot_facts(db: str, days: int) -> list[str]:
                     # answer cannot silently be a tail artifact. Reporting only, no decision path.
                     legs = cur.execute(
                         f"SELECT realizedPnl FROM PaperTrade WHERE {status_ok} "
-                        f"AND realizedPnl IS NOT NULL{demo_ok} AND {scol} >= ? "
+                        f"AND realizedPnl IS NOT NULL{pop_ok} AND {scol} >= ? "
                         f"ORDER BY ABS(realizedPnl) DESC", (ms(now - timedelta(days=d)),)).fetchall()
                     vals = [v[0] or 0 for v in legs]
                     if vals:
@@ -312,7 +324,7 @@ def bot_facts(db: str, days: int) -> list[str]:
                 # Same derived read the exclusion uses, so the list a reader sees and the days the
                 # arithmetic removes cannot drift apart.
                 for d_, n_, pnl_ in bulk_close_days(
-                        cur, scol, status_ok, demo_ok, ms(now - timedelta(days=30))):
+                        cur, scol, status_ok, pop_ok, ms(now - timedelta(days=30))):
                     out.append(
                         f"    [bulk-close day {d_}: n={n_}, ${pnl_ or 0:,.2f} -- stock clear, not "
                         f"flow; exclude it when reading a window as trading]")
@@ -361,7 +373,7 @@ def bot_facts(db: str, days: int) -> list[str]:
                     for d in (1, 7, 30):
                         rb = cur.execute(
                             f"SELECT COUNT(*), ROUND(SUM(realizedPnl),2) FROM PaperTrade "
-                            f"WHERE {status_ok} AND realizedPnl IS NOT NULL{demo_ok} "
+                            f"WHERE {status_ok} AND realizedPnl IS NOT NULL{pop_ok} "
                             f"AND botId=? AND {scol} >= ?",
                             (bot, ms(now - timedelta(days=d)))).fetchone()
                         nets[d] = rb[1] or 0
@@ -370,12 +382,12 @@ def bot_facts(db: str, days: int) -> list[str]:
                             since = ms(now - timedelta(days=d))
                             # Per-lane: a clear is THIS lane's rail emptying a backlog, so a day
                             # that is a clear for STANDARD is an ordinary C-200 day.
-                            lane_clears = bulk_close_days(cur, scol, status_ok, demo_ok, since, bot=bot)
+                            lane_clears = bulk_close_days(cur, scol, status_ok, pop_ok, since, bot=bot)
                             if lane_clears:
                                 ph = ",".join("?" * len(lane_clears))
                                 exb = cur.execute(
                                     f"SELECT COUNT(*), ROUND(SUM(realizedPnl),2) FROM PaperTrade "
-                                    f"WHERE {status_ok} AND realizedPnl IS NOT NULL{demo_ok} "
+                                    f"WHERE {status_ok} AND realizedPnl IS NOT NULL{pop_ok} "
                                     f"AND botId=? AND {scol} >= ? "
                                     f"AND date({scol}/1000,'unixepoch','-5 hours') NOT IN ({ph})",
                                     (bot, since, *[c[0] for c in lane_clears])).fetchone()
@@ -390,7 +402,7 @@ def bot_facts(db: str, days: int) -> list[str]:
                 for d in (7, 30):
                     bl = cur.execute(
                         f"SELECT ROUND(SUM(realizedPnl),2) FROM PaperTrade "
-                        f"WHERE {status_ok} AND realizedPnl IS NOT NULL{demo_ok} "
+                        f"WHERE {status_ok} AND realizedPnl IS NOT NULL{pop_ok} "
                         f"AND {scol} >= ?", (ms(now - timedelta(days=d)),)).fetchone()
                     bnet = bl[0] or 0
                     opposing = [b for b, n in lane_nets.items() if n[d] * bnet < 0 and n[d] != 0]
@@ -461,9 +473,17 @@ def bot_facts(db: str, days: int) -> list[str]:
                         f"ROUND(SUM(CASE WHEN realizedPnl>0 THEN realizedPnl ELSE 0 END),2), "
                         f"ROUND(SUM(CASE WHEN realizedPnl<=0 THEN realizedPnl ELSE 0 END),2), "
                         f"{stake_sel}, MIN({scol}) "
-                        f"FROM PaperTrade WHERE {status_ok} AND realizedPnl IS NOT NULL{demo_ok} AND botId=?",
+                        f"FROM PaperTrade WHERE {status_ok} AND realizedPnl IS NOT NULL{pop_ok} AND botId=?",
                         (bot,)).fetchone()
                     n, realized, wr, wins, win_sum, loss_sum, cost, first = r
+                    # How many legs are excluded from that denominator (2026-12-08) — the line is
+                    # unreadable without it, and a shrinking n must never be a silent edit.
+                    n_unfilled = (
+                        cur.execute(
+                            f"SELECT COUNT(*) FROM PaperTrade WHERE {status_ok} "
+                            f"AND realizedPnl IS NOT NULL{demo_ok} AND fillStatus='unfilled' "
+                            f"AND botId=?", (bot,)).fetchone()[0]
+                        if "fillStatus" in cols else 0)
                     wins = wins or 0
                     win_sum, loss_sum = win_sum or 0.0, loss_sum or 0.0
                     losses = (n or 0) - wins
@@ -481,7 +501,8 @@ def bot_facts(db: str, days: int) -> list[str]:
                         f"avg loss {'+' if avg_loss >= 0 else '-'}${abs(avg_loss):,.2f} / {roi_txt} "
                         f"-- win rate alone cannot separate payoff from decay")
                     out.append(
-                        f"  - {bot}: n={n} (LIFETIME settled, isDemo=0, level=leg, since {since}) "
+                        f"  - {bot}: n={n} (LIFETIME settled, isDemo=0, level=leg, "
+                        f"proven-unfilled legs excluded: {n_unfilled}, since {since}) "
                         f"realized ${realized or 0:,.2f} | win {100.0 * (wr or 0):.1f}% | {companion}")
             REC.mark("db.papertrade", "ok", n=int(tot[0] or 0))
         except Exception as e:  # noqa: BLE001
