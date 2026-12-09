@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { hourlyPnlSeries } from "@/lib/pnl-rollup";
 import { computeBenchmarks } from "@/lib/benchmarks";
+import { scoredRows, winRateTallies } from "@/lib/win-rate";
 import { Card, Stat, Empty, Pnl, Addr } from "@/components/ui";
 import { LineChart } from "@/components/chart";
 import Link from "next/link";
@@ -25,7 +26,9 @@ export default async function Performance() {
     // (SQLite sorts NULL first ascending), i.e. a false chronology.
     prisma.paperTrade.findMany({
       where: { status: { in: ["closed", "resolved"] }, isDemo: false },
-      select: { id: true, botId: true, walletAddress: true, realizedPnl: true, openedAt: true, closedAt: true, resolvedAt: true, status: true },
+      // fillStatus is selected ONLY so the win-rate population can exclude legs the resolver
+      // proved were never positions (2026-12-09). It does NOT change the PnL sums below.
+      select: { id: true, botId: true, walletAddress: true, realizedPnl: true, openedAt: true, closedAt: true, resolvedAt: true, status: true, fillStatus: true },
     }),
     computeBenchmarks(),
   ]);
@@ -48,24 +51,32 @@ export default async function Performance() {
     { name: "BANKROLL_200 ($0.10 - $10)", points: compoundingSeries.length ? compoundingSeries : [{ x: "Now", y: 0 }], strokeColor: "#3b82f6" }, // blue
   ];
 
+  // WIN-RATE POPULATION (2026-12-09 self-audit, Lane B): the dashboard home, /reports and the
+  // EOD report moved onto the fill-aware population on 2026-12-07/08; this page did not, so it
+  // still counted 927 C-200 legs the resolver proved were never positions (all of them carrying
+  // the phantom p(fill)=1 booking, $2,297.07) as settled losses. A RATE has no ledger: a leg
+  // that was never a position is not an outcome to score, so it is EXCLUDED here (never zeroed)
+  // on the pooled curve, the per-lane finals and the pooled figure. The PnL SUMS below stay on
+  // the raw ledger basis on purpose — those rows are in BotBankroll.realizedPnl, i.e. in the
+  // exposure cap and the drawdown gate, and moving a risk input is Lane A (approval inbox).
+  // Measured on prisma/dev.db at 2026-12-09T02:2xZ, level=leg, settled isDemo=0:
+  //   pooled 56.8% (n=13,571) -> 59.8% (n=12,644); C-200 39.0% -> 48.0% (n=3,366 -> 2,439).
+  const positionRows = scoredRows(resolved);
+  const unfilledCount = resolved.length - positionRows.length;
+  const tallies = winRateTallies(positionRows);
+
   // Rolling win rate chart
   const wrPoints: { x: string; y: number }[] = [];
   let wins = 0;
-  resolved.forEach((t, i) => {
+  positionRows.forEach((t, i) => {
     if ((t.realizedPnl ?? 0) > 0) wins++;
     wrPoints.push({ x: (t.closedAt ?? t.resolvedAt ?? t.openedAt).toISOString().slice(5, 10), y: Math.round((wins / (i + 1)) * 1000) / 10 });
   });
   // Per-lane finals for the basis line: the pooled curve above is a BLEND of two
   // lanes that are 78% STANDARD by leg count, so the pooled number is neither
   // lane's win rate. Printed so the chart cannot be read as "the bot's win rate".
-  const laneWr = new Map<string, { n: number; wins: number }>();
-  for (const t of resolved) {
-    const cur = laneWr.get(t.botId) ?? { n: 0, wins: 0 };
-    cur.n++;
-    if ((t.realizedPnl ?? 0) > 0) cur.wins++;
-    laneWr.set(t.botId, cur);
-  }
-  const pooledWr = resolved.length ? (wins / resolved.length) * 100 : null;
+  const laneWr = tallies.byLane;
+  const pooledWr = tallies.pooled.winRate;
 
   // Per-wallet and per-category performance
   const byWallet = new Map<string, { pnl: number; n: number }>();
@@ -139,11 +150,15 @@ export default async function Performance() {
         <Card title="Rolling Win Rate %">
           <LineChart points={wrPoints} formatY={(v) => `${v.toFixed(0)}%`} />
           <p className="text-xs text-dim mt-2">
-            Basis: BOTH lanes pooled, level=leg, population = settled legs (closed|resolved), isDemo=0,
+            Basis: BOTH lanes pooled, level=leg, population = settled legs (closed|resolved) that were a
+            POSITION — a leg the fill resolver proved unfilled is excluded, not counted as a loss
+            ({unfilledCount.toLocaleString()} such legs dropped on this read) — isDemo=0,
             clock = closedAt ?? resolvedAt, win = realizedPnl &gt; 0 (our exit sign, not the market outcome).
-            {pooledWr !== null && ` Pooled final ${pooledWr.toFixed(1)}% over ${resolved.length.toLocaleString()} legs — a blend, not either lane:`}
+            {pooledWr !== null && ` Pooled final ${pooledWr.toFixed(1)}% over ${positionRows.length.toLocaleString()} legs — a blend, not either lane:`}
             {[...laneWr.entries()].map(([bot, v]) => ` ${bot} ${((v.wins / Math.max(1, v.n)) * 100).toFixed(1)}% (n=${v.n.toLocaleString()})`).join(" ·")}
-            . Per-lane lifetime win rates on the EOD report are the same query, split.
+            . Per-lane lifetime win rates on the EOD report are the same FILL-AWARE query, split. The Total PnL
+            figures on this page are NOT that population: they sum raw realizedPnl, which still carries the
+            unfilled legs' phantom booking (a disclosed ledger gap, not a display choice).
           </p>
         </Card>
       </div>
@@ -265,7 +280,10 @@ export default async function Performance() {
               </table>
             </div>
             <p className="text-xs text-dim mt-2">
-              Excess return = win rate − mean entry price; ** = |z|≥2 significant. Refreshed nightly by the EOD job
+              Excess return = win rate − mean entry price; ** = |z|≥2 significant. Population: C-200 settled legs that
+              were a POSITION (a leg the fill resolver proved unfilled is excluded — counting a non-position as a loss
+              biased this table toward &quot;worse than the price&quot; until 2026-12-09). Level=leg, clock=openedAt entry
+              vintage. Refreshed daily by the 18:00 c200-daily-report job, NOT by the EOD report
               (scripts/analyze-calibration.py, port of jon-becker/prediction-market-analysis).
             </p>
           </Card>

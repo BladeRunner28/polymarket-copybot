@@ -33,6 +33,7 @@ import math
 import os
 import re
 import sqlite3
+import sys
 from collections import defaultdict
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
@@ -122,7 +123,8 @@ def main():
     sql = """SELECT id, entryPrice, realizedPnl, openedAt, marketId, outcome FROM PaperTrade
           WHERE botId=? AND status IN ('resolved','closed')
             AND realizedPnl IS NOT NULL AND isDemo=0
-            AND venue != 'Kalshi'"""
+            AND venue != 'Kalshi'
+            AND fillStatus IS NOT 'unfilled'"""
     params: list = [args.bot]
     if since_ms is not None:
         sql += " AND openedAt >= ?"
@@ -146,6 +148,36 @@ def main():
         kalshi_sql += " AND openedAt >= ?"
         kalshi_params.append(since_ms)
     kalshi_excluded = con.execute(kalshi_sql, kalshi_params).fetchone()[0]
+
+    # FILL-AWARE POPULATION (2026-12-09, Lane B reporting repair; no query, sample or
+    # statistic changed other than removing rows that were never positions).
+    # `fillStatus='unfilled'` means the resolver held positive evidence that the maker
+    # level never reached: the leg was never a position, and its realizedPnl is the
+    # phantom p(fill)=1 booking (src/lib/paper.ts bookedPnl/isUnfilledLeg). A 0-or-phantom
+    # PnL row is NOT a loss signal, so keeping it inside a win-rate denominator is the
+    # same defect the dashboard (/), /reports and the EOD moved off on 2026-12-07/08.
+    # Measured 2026-12-09: 927 of the 3,273 in-query C-200 legs are unfilled and carry
+    # $2,297.07 of phantom PnL (143 phantom wins / 233 phantom losses / 551 zeros), so the
+    # published ALL excess return read -0.0923 (z=-9.59, "significantly worse than its
+    # prices") where the legs we actually held read -0.0068 (z=-0.54, not significant).
+    unfilled_sql = """SELECT COUNT(*) FROM PaperTrade
+                       WHERE botId=? AND status IN ('resolved','closed')
+                         AND realizedPnl IS NOT NULL AND isDemo=0
+                         AND venue != 'Kalshi' AND fillStatus IS 'unfilled'"""
+    unfilled_params: list = [args.bot]
+    if since_ms is not None:
+        unfilled_sql += " AND openedAt >= ?"
+        unfilled_params.append(since_ms)
+    unfilled_excluded = con.execute(unfilled_sql, unfilled_params).fetchone()[0]
+
+    # Reconciliation denominator: every finished leg of this bot, no row filter at all.
+    total_sql = """SELECT COUNT(*) FROM PaperTrade
+                    WHERE botId=? AND status IN ('resolved','closed') AND isDemo=0"""
+    total_params: list = [args.bot]
+    if since_ms is not None:
+        total_sql += " AND openedAt >= ?"
+        total_params.append(since_ms)
+    finished_total = con.execute(total_sql, total_params).fetchone()[0]
 
 
     # SETTLEMENT BASIS (2026-10-29, label-integrity-probability-arms).
@@ -302,13 +334,16 @@ def main():
             "arm_totalOutcome_band_outcome": "OUTCOME = OutcomeReview.finalOutcome vs the trade outcome (settlement-knowable legs only)",
             "why": "the declared quantity (excess_return = win_rate - mean entry price) is a calibration read, so it belongs on the OUTCOME arm; until 2026-10-29 it was computed on the exit sign -- the exit policy under test",
             "rule": "an unknown outcome is excluded, never counted as a loss",
-            "population": "PaperTrade botId=" + args.bot + ", status in (resolved,closed), realizedPnl not null, isDemo=0",
+            "population": "PaperTrade botId=" + args.bot + ", status in (resolved,closed), realizedPnl not null, isDemo=0, venue<>'Kalshi', fillStatus<>'unfilled'",
+            "fill_aware": "a leg the fill resolver proved was never a position (fillStatus='unfilled') is EXCLUDED, never counted as a loss; its realizedPnl is the phantom p(fill)=1 booking. " + str(unfilled_excluded) + " such leg(s) excluded on this read",
             "venue": "Polymarket-only: venue='Kalshi' legs are excluded (v48 phantom-price stub); "
                      + str(kalshi_excluded) + " such leg(s) exist for the same filters and are NOT in N",
             "clock_hours": "entry hour = openedAt converted to America/New_York, NOT the settlement hour",
             "level": "one leg (raw). --dedupe switches to one decision per marketId|outcome",
         },
         "venueExcludedKalshiLegs": kalshi_excluded,
+        "fillExcludedUnfilledLegs": unfilled_excluded,
+        "finishedLegsTotal": finished_total,
 
         "bands": bands_out,
         "hours": hours_out,
@@ -333,14 +368,26 @@ def main():
     with open(write_path, "w") as f:
         json.dump(out, f, indent=2)
 
+    rows_before_dedupe = deduped_from if deduped_from is not None else len(rows)
     label = f"since {args.since}" if args.since else "all-time"
     if args.dedupe:
         label += f", decision-level (deduped from {deduped_from} rows)"
     print(f"Calibration analysis ({args.bot}, Polymarket-only, {label}, N={total['n']}) — ** = |z|>=2 significant")
     print(
-        f"  basis: EXIT arm = every finished leg; population = isDemo=0, status resolved|closed, realizedPnl not null; "
-        f"{kalshi_excluded} Kalshi-venue leg(s) excluded (NOT in N — the EOD 'LIFETIME settled' line includes them)"
+        f"  basis: EXIT arm = every finished leg that was a POSITION; population = isDemo=0, status resolved|closed, "
+        f"realizedPnl not null, venue<>'Kalshi', fillStatus<>'unfilled'; "
+        f"{kalshi_excluded} Kalshi-venue leg(s) excluded (NOT in N — the EOD 'LIFETIME settled' line includes them); "
+        f"{unfilled_excluded} unfilled leg(s) excluded (the resolver proved they were never positions — their p(fill)=1 "
+        f"PnL is phantom, and counting a non-position as a loss is what made this table read 'significantly worse than the "
+        f"price' on 2026-12-08)"
     )
+    print(
+        f"  reconciliation: {finished_total} finished legs = {kalshi_excluded} Kalshi + {unfilled_excluded} unfilled + "
+        f" {rows_before_dedupe} scored (before dedupe)"
+    )
+    if finished_total != kalshi_excluded + unfilled_excluded + rows_before_dedupe:
+        print("  RECONCILIATION FAILED: a finished leg is in no bucket (new venue/fillStatus value?) — read is NOT trustworthy")
+        sys.exit(2)
     print("Price bands:")
     print("\n".join(lines))
     print("Returns by ENTRY hour (openedAt -> ET; not the settlement hour):")

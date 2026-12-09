@@ -1,6 +1,7 @@
 import { readFileSync } from "fs";
 import { join } from "path";
 import { Card, Empty } from "@/components/ui";
+import { roadmapDateLabel, type RoadmapDates } from "@/lib/roadmap-dates";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,7 @@ interface RoadmapCard {
   title: string;
   column: string;
   effort?: string;
-  dates?: string;
+  dates?: RoadmapDates;
   gate?: string;
   note?: string;
   tags?: string[];
@@ -69,13 +70,17 @@ export default function RoadmapPage() {
                       empty
                     </div>
                   )}
-                  {cards.map((c) => (
+                  {cards.map((c) => {
+                    // `dates` is a string on 300 cards and an object {created, done} on one: rendering the
+                    // object straight into JSX threw and took the whole board to HTTP 500 (fixed 2026-12-09).
+                    const dateLabel = roadmapDateLabel(c.dates);
+                    return (
                     <div key={c.id} className="border border-edge rounded-lg p-3 bg-base">
                       <div className="text-sm font-semibold leading-snug">{c.title}</div>
-                      {(c.dates || c.effort) && (
+                      {(dateLabel || c.effort) && (
                         <div className="text-xs text-dim mt-1 font-mono">
-                          {c.dates}
-                          {c.dates && c.effort ? " · " : ""}
+                          {dateLabel}
+                          {dateLabel && c.effort ? " · " : ""}
                           {c.effort}
                         </div>
                       )}
@@ -100,7 +105,8 @@ export default function RoadmapPage() {
                         </div>
                       )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </Card>
             </div>
