@@ -62,9 +62,10 @@ Fill-confirmed book: **391 legs, $5,900 at risk, −$886, −15.0%**, CI **[−4
 
 - **Dec 9: Holding Rewards 3.25% → 5% annualized**, paid on position value at mid, hourly sample,
   daily payout (also docs.polymarket.com/concepts/positions-tokens). **Priced against our book:
-  $0.00/day.** The eligible set is a fixed list (help.polymarket.com/en/articles/13364459): 2028 US
+  $0.00/day.** The eligible set is a fixed list (help.polymarket.com/en/articles/13364459; that article's rate line
+  still reads 3.25% from its June revision — the 5% is the changelog's): 2028 US
   president/nominee/party, 2026 midterms, five "leader out before 2027" markets, RU–UA ceasefire
-  before 2027, 2026 crypto price ladders. Our open book is **$3,450.95 across 309 legs and 0 of it**
+  before 2027, 2026 crypto price ladders. Our open book is **$3,450.95 across 314 legs and 0 of it**
   sits in any eligible event — the "election" inventory is 2027 **French** presidential and 2027
   **Argentina**, which Polymarket does not pay on. New probe in the instrument prints this daily.
 - Dec 4: `GET /v2/positions/snapshot` (end-of-day positions with cost basis) and UMA state on
