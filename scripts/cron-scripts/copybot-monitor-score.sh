@@ -32,7 +32,15 @@ set -a; source .env; set +a
 # constraint. Cost: 10 data-api 429s across 7 of 109 runs, ending a 6-window clean
 # streak. Deleting the sweep halves the monitor's request volume; a fill that
 # lands mid-cycle is picked up by the next cycle's 24h window, so nothing is lost.
-npm run --silent monitor:trades 2>&1 | tail -6
+# 2026-12-09 self-audit (Lane B, rec-6e309831f53f): `tail -6` was cutting the failure-path
+# identity. A failed cycle prints, in order, "Trade monitor complete", "[FETCH-FAIL] N/M
+# wallets failed ...", then `Failures (N):` + 5 wallet lines = 8 physical lines, so tail -6
+# ALWAYS kept the wallet detail and dropped the marker and the complete line: measured on
+# this log, `grep -c '\[FETCH-FAIL\]'` = 0 against 93 `Failures (` blocks, and the
+# 2026-12-08T01:31:52 cycle is literally run-header followed by "Failures (62):" with no
+# identity line (62 of 65 wallet fetches aborted). tail -40 keeps the whole block; log
+# output only, no retry/timeout/concurrency or rule change.
+npm run --silent monitor:trades 2>&1 | tail -40
 # v53 (tuning review #22 rec 2, approved 2026-09-11): full score:trades output —
 # the old `tail -6` hid [RISK-GATE]/[KELLY]/[DRAWDOWN-SHADOW]/[SHADOW] lines,
 # making those counters unprovable lower bounds.

@@ -109,30 +109,41 @@ async function main() {
   const finished = await prisma.paperTrade.findMany({
     where: {
       botId: 'BANKROLL_200',
+      isDemo: false, // matches the printed `reproduce` SQL; latent today (0 demo rows for this bot), kept so the two cannot drift
       status: { in: ['closed', 'resolved'] },
       OR: [{ closedAt: { gte: since14 } }, { resolvedAt: { gte: since14 } }],
     },
-    select: { realizedPnl: true, closedAt: true, resolvedAt: true },
+    select: { realizedPnl: true, closedAt: true, resolvedAt: true, fillStatus: true },
   });
 
   // Per-day bucket, carrying both the money and the LEG COUNT: the leg count is
   // what makes a "the day moved" claim checkable (`38 legs` not just `+$714.75`),
   // and the closed/resolved split names which convention contributed what.
+  //
+  // 2026-12-09 self-audit (Lane B): `legs` was counting CLOSED/RESOLVED ROWS, and the fill
+  // resolver has stamped some of those `unfilled` — legs that were never positions. Before
+  // this change the daily line read "15 legs" on 2026-12-08 where only 3 were positions, a
+  // 5x over-count of the wrong entity (94 such legs / $2,297.07 of booked PnL in the book
+  // overall; 0 in the current 14d window). `positions` is the honest count (NULL = not yet
+  // resolved by the fill resolver, still a position); `legs` stays the booked-row count so
+  // data/phase-streak-log.jsonl rows (localLegs) remain comparable across the boundary.
   const byDay = new Map();
   for (const t of finished) {
     const ts = t.closedAt ?? t.resolvedAt;
     if (!ts) continue;
     const k = dayKey(new Date(ts));
-    const e = byDay.get(k) ?? { pnl: 0, legs: 0, closedLegs: 0, resolvedLegs: 0 };
+    const e = byDay.get(k) ?? { pnl: 0, legs: 0, positions: 0, unfilledPnl: 0, closedLegs: 0, resolvedLegs: 0 };
     e.pnl += t.realizedPnl ?? 0;
     e.legs += 1;
+    if (t.fillStatus === 'unfilled') e.unfilledPnl += t.realizedPnl ?? 0;
+    else e.positions += 1;
     if (t.closedAt) e.closedLegs += 1;
     else e.resolvedLegs += 1;
     byDay.set(k, e);
   }
 
   // Last 14 days, most recent first (days with no closes = $0 / 0 legs).
-  const EMPTY = { pnl: 0, legs: 0, closedLegs: 0, resolvedLegs: 0 };
+  const EMPTY = { pnl: 0, legs: 0, positions: 0, unfilledPnl: 0, closedLegs: 0, resolvedLegs: 0 };
   const series = [];
   for (let i = 0; i < 14; i++) {
     const d = new Date(startOfDay.getTime() - i * 86400000);
@@ -355,20 +366,31 @@ async function main() {
   // 2026-09-18 +$973.04 (10) vs +$993.70 (12) — the second is the very figure the log
   // comment cites as the correct local read. 2026-09-17: $53.73 vs $12.36.
   // 'localtime' applies the zone's DST rules per row, which is what the JS bucketing does.
-  const reproduce = `sqlite3 prisma/dev.db "SELECT date(COALESCE(closedAt,resolvedAt)/1000,'unixepoch','localtime') d, COUNT(*) legs, ROUND(SUM(realizedPnl),2) pnl FROM PaperTrade WHERE botId='BANKROLL_200' AND isDemo=0 AND status IN ('closed','resolved') GROUP BY d ORDER BY d DESC LIMIT 14;"`;
+  const reproduce = `sqlite3 prisma/dev.db "SELECT date(COALESCE(closedAt,resolvedAt)/1000,'unixepoch','localtime') d, COUNT(*) legs, SUM(fillStatus='unfilled') unfilled, ROUND(SUM(realizedPnl),2) pnl FROM PaperTrade WHERE botId='BANKROLL_200' AND isDemo=0 AND status IN ('closed','resolved') GROUP BY d ORDER BY d DESC LIMIT 14;"`;
+
+  // 2026-12-09 self-audit (Lane B): the basis line. Every printed count now names its
+  // population, clock and level, and says out loud how much of the money is booked on legs
+  // that were never positions. The SUM is deliberately unchanged (it feeds the phase gate,
+  // Lane A card rec-3970691777e7); only the label and the denominator became honest.
+  const win14 = series.reduce((a, s) => ({ legs: a.legs + s.legs, pos: a.pos + s.positions, unf: a.unf + (s.legs - s.positions), phantom: a.phantom + s.unfilledPnl }), { legs: 0, pos: 0, unf: 0, phantom: 0 });
+  const gateRows = series.slice(settledStart, settledStart + GATE_WINDOW_DAYS);
+  const gateUnf = gateRows.reduce((a, s) => a + (s.legs - s.positions), 0);
+  const gateLegs = gateRows.reduce((a, s) => a + s.legs, 0);
+  const gatePhantom = gateRows.reduce((a, s) => a + s.unfilledPnl, 0);
 
   console.log(`**C-200 Daily Progress Report**
 - **Goal:** $${goal.target}/day (${goal.name}${goalIdx > 0 ? " — CLEARED" : ""})${goalIdx !== goalIdxT0 ? ` — ⚠️ T+0 window would read ${PHASES[goalIdxT0].name}` : ""}
 - **Goal policy:** ${GOAL_POLICY} — advance basis = trailing ${GATE_WINDOW_DAYS} SETTLED days SUM >= $${gateNeed.toLocaleString()} (target × ${GATE_WINDOW_DAYS}). Changed 2026-10-12 from "7 consecutive days each >= target": that test was structurally unsatisfiable here (median settled day $0.15; best consecutive run ever 2 days at either $250 or $500; rolling 7d windows clearing $3,500 = 0 of 61).
 - **Phase gate (settled rolling ${GATE_WINDOW_DAYS}d SUM — THE ADVANCE BASIS):** $${gateSumSettled.toFixed(2)} vs $${gateNeed.toLocaleString()} needed for $${goal.target}/day (${gatePctSettled.toFixed(1)}%) — ${gateSumSettled >= gateNeed ? "[✅ MET]" : `[❌ SHORT by $${(gateNeed - gateSumSettled).toFixed(2)}]`} — window ${gateWindowLabel}
-- **Today's realized PnL:** $${realizedToday.pnl.toFixed(2)} (${realizedToday.legs} legs, PROVISIONAL — settles over ~${SETTLE_DAYS} days)
+- **Today's realized PnL:** $${realizedToday.pnl.toFixed(2)} (${realizedToday.positions} positions / ${realizedToday.legs} booked legs, PROVISIONAL — settles over ~${SETTLE_DAYS} days)
 - **Open unrealized (book mark-to-market):** $${openUnrealized.toFixed(2)}
 - **Status:** ${realizedToday.pnl >= goal.target ? '[✅ ON TRACK]' : '[❌ BEHIND]'}
 - **Phase stability (settled, T+3 — REPORTED ONLY, NOT the advance basis):** ${streakSettled}/${STABILITY_DAYS} consecutive days at $${goal.target}/day from ${series[settledStart].day} back — last ${SETTLE_DAYS} days excluded while they settle. Kept because the daily reviews quote it and it is the day-to-day consistency instrument; the gate above is what a phase advance is judged on.
 - **Phase stability (T+0):** ${streakT0}/${STABILITY_DAYS} consecutive days at $${goal.target}/day — convention: closedAt ?? resolvedAt, read NOW, today provisional
 - **Phase gate (T+0 rolling ${GATE_WINDOW_DAYS}d sum, provisional):** $${gateSumT0.toFixed(2)} vs $${gateNeed.toLocaleString()} (${gatePctT0.toFixed(1)}%) — today's bucket still settles
-- **Daily realized (T+0 read, most recent first):** ${series.map((s) => `${s.day.slice(5)} ${s.pnl >= 0 ? '+' : ''}${s.pnl.toFixed(2)} (${s.legs})`).join(" · ")}${drift.length ? `
-- **Settlement drift (recorded T+0 → settled now):** ${drift.join(" · ")}` : ''}${historyNote}
+- **Daily realized (T+0 read, most recent first):** ${series.map((s) => `${s.day.slice(5)} ${s.pnl >= 0 ? '+' : ''}${s.pnl.toFixed(2)} (${s.positions}p/${s.legs})`).join(" · ")}
+- **Fill basis:** population = PaperTrade botId=BANKROLL_200 · isDemo=0 · status closed/resolved · clock closedAt??resolvedAt, America/Chicago day. \`Np/M\` = N legs the fill resolver has NOT stamped unfilled / M booked rows (NULL fillStatus = unresolved, counted as a position). Last 14d: ${win14.pos}/${win14.legs} positions, ${win14.unf} unfilled carrying $${win14.phantom.toFixed(2)} booked PnL. Settled gate window: ${gateLegs - gateUnf}/${gateLegs} positions, ${gateUnf} unfilled ($${gatePhantom.toFixed(2)}) — **the gate SUM above is booked, not positions-only** (correcting the ledger is an open Lane A ask).
+${drift.length ? `- **Settlement drift (recorded T+0 → settled now):** ${drift.join(" · ")}` : ''}${historyNote}
 - **As-recorded vs now (baseline = that day's LAST read while it was still that day — not a post-settlement read; immutable \`data/phase-streak-log.jsonl\`):** ${asRecorded}${logNote}
 - **Cross-check, UTC basis (what an ad-hoc \`date(ts/1000,'unixepoch')\` returns — do NOT compare it to the line above):** ${utcCrossCheck}
 - **Current Bankroll (cash):** $${bankroll.cashBalance.toFixed(2)}
