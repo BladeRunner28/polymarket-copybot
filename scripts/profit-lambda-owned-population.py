@@ -396,7 +396,18 @@ def main():
     book = [l for l in legs if l["status"] != "open"]
     regime = [l for l in book if (l.get("rv") or 0) >= a.min_rule
               and (l.get("openedTs") or 0) >= ppi._ms(a.since)]
+    _c2 = _con()
+    _un = _c2.execute(
+        "SELECT COUNT(*), COALESCE(SUM(realizedPnl),0), "
+        "SUM(CASE WHEN realizedPnl > 0 THEN 1 ELSE 0 END) FROM PaperTrade "
+        "WHERE botId='BANKROLL_200' AND status IN ('resolved','closed') "
+        "AND realizedPnl IS NOT NULL AND isDemo=0 AND venue='Polymarket' "
+        "AND fillStatus='unfilled'").fetchone()
+    _c2.close()
     print(f"\n  A1 raw rows (live script's exact query)      : {len(raw):,}")
+    print(f"     of which fillStatus='unfilled' (booked at p(fill)=1, never a position) : "
+          f"{int(_un[0]):,} ({100.0 * int(_un[0]) / max(1, len(raw)):.1f}%) carrying "
+          f"${float(_un[1]):+,.2f} and {int(_un[2] or 0):,} booked 'wins'")
     print(f"  book population (B200, deduped, settled)     : {len(book):,}"
           f"   with a venue winning label: {sum(1 for l in book if l['win'] is not None):,}")
     print(f"  regime subset (rv>={a.min_rule}, opened>={a.since}) : {len(regime):,}")

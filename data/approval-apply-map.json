@@ -116,13 +116,11 @@
     "ladder-credit-positions-only": {
       "state": "NOT-APPLIED",
       "change": "advance the rung on positions-only credit (drop the 182 legs that never filled)",
-      "evidence": "query_bankroll.js - the advance gate - sums realizedPnl over every settled row and never filters fillStatus; ladder-credit-basis-audit.py is read-only",
+      "evidence": "query_bankroll.js - the advance gate - sums realizedPnl over every settled row: its Prisma WHERE clause carries no fillStatus filter (fillStatus is selected only to LABEL booked legs vs positions, 97815419); ladder-credit-basis-audit.py is read-only",
       "probe": {
-        "kind": "file_not_contains",
+        "kind": "js_where_not_contains",
         "path": "query_bankroll.js",
-        "not_contains": [
-          "fillStatus"
-        ]
+        "field": "fillStatus"
       }
     },
     "ml-feed-bookmaker-odds-recording": {

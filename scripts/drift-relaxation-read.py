@@ -34,6 +34,13 @@ SUMMARY = ROOT / "data" / "drift-shadow-summary.json"
 SERIES = ROOT / "data" / "drift-decay-series.jsonl"
 DB = ROOT / "prisma" / "dev.db"
 
+# Shared fill-aware population law (card fill-aware-population-sweep, 2026-12-09).
+import importlib.util as _ilu  # noqa: E402
+
+_ps = _ilu.spec_from_file_location("population", ROOT / "scripts" / "lib" / "population.py")
+POP = _ilu.module_from_spec(_ps)
+_ps.loader.exec_module(POP)  # type: ignore[union-attr]
+
 STAKE = 10.0
 DUST_MIN = 0.10
 BAR_USD = 0.50
@@ -351,8 +358,26 @@ def main() -> None:
         WHERE botId='BANKROLL_200' AND status IN ('resolved','closed')
           AND realizedPnl IS NOT NULL AND simulatedPositionSize > 0
           AND COALESCE(resolvedAt, closedAt) IS NOT NULL
+          AND (fillStatus IS NULL OR fillStatus <> 'unfilled')
         """
     ).fetchall()
+    _fb = con.execute(
+        """
+        SELECT COUNT(*), COALESCE(SUM(realizedPnl),0) FROM PaperTrade
+        WHERE botId='BANKROLL_200' AND status IN ('resolved','closed')
+          AND realizedPnl IS NOT NULL AND simulatedPositionSize > 0
+          AND COALESCE(resolvedAt, closedAt) IS NOT NULL
+          AND fillStatus = 'unfilled'
+        """
+    ).fetchone()
+    _booked = con.execute(
+        """
+        SELECT COUNT(*) FROM PaperTrade
+        WHERE botId='BANKROLL_200' AND status IN ('resolved','closed')
+          AND realizedPnl IS NOT NULL AND simulatedPositionSize > 0
+          AND COALESCE(resolvedAt, closedAt) IS NOT NULL
+        """
+    ).fetchone()[0]
     first_cand = min(str(c["ts"]) for c in cands)[:10]
 
     def book_read(since_iso: str | None) -> dict:
@@ -373,10 +398,23 @@ def main() -> None:
     inc = {"since_shadow_start": book_read(first_cand + "T00:00:00+00:00"), "all": book_read(None)}
     out["incumbent"] = inc
     print("\n== 5. incumbent C-200 book (BANKROLL_200, per-$10 staked, dust-excluded)")
+    print("   " + POP.basis_line(
+        population="settled BANKROLL_200 legs (Polymarket+Kalshi), size>0, settled clock present",
+        clock="COALESCE(resolvedAt, closedAt)",
+        level="one leg (not deduped, as before)",
+        booked=int(_booked), kept=len(rows), excluded=int(_fb[0]),
+        excluded_pnl=float(_fb[1])))
+    _ok, _msg = POP.reconcile(int(_booked), len(rows), int(_fb[0]))
+    print("   " + _msg)
     print(f"   settled since the shadow started ({first_cand}): {json.dumps(inc['since_shadow_start'])}")
     print(f"   all time: {json.dumps(inc['all'])}")
     con.close()
 
+    out["fillAwarePopulation"] = {"booked": int(_booked), "kept": len(rows),
+                                  "excluded": int(_fb[0]), "excludedPnl": round(float(_fb[1]), 2)}
+    if not _ok:
+        print("   POPULATION FAILURE: booked != positions + excluded -- section 5 is not trustworthy")
+        out["fillAwarePopulation"]["reconciles"] = False
     (ROOT / "data" / "drift-relaxation-read.json").write_text(json.dumps(out, indent=2))
     print("\nwrote data/drift-relaxation-read.json")
 

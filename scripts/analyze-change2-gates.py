@@ -59,6 +59,12 @@ assert _spec is not None and _spec.loader is not None, f"cannot load {_cal_path}
 cal = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(cal)  # type: ignore[union-attr]
 
+_pop_path = os.path.join(ROOT, "scripts", "lib", "population.py")
+_pspec = importlib.util.spec_from_file_location("population", _pop_path)
+_pop = importlib.util.module_from_spec(_pspec)  # type: ignore[arg-type]
+_pspec.loader.exec_module(_pop)  # type: ignore[union-attr]
+fill_aware_sql = _pop.fill_aware_sql
+
 ET = ZoneInfo("America/New_York")
 
 GATE_HOURS = [8]  # 20:00 ET is already blacked out in hour-policy.ts
@@ -83,20 +89,37 @@ def since_ms(since: str | None) -> int | None:
 
 
 def load_rows(bot: str, since: str | None):
+    """Settled Polymarket legs that are POSITIONS (fill-aware since 2026-12-09).
+
+    A leg the fill resolver stamped `unfilled` was never a position: it carried a price and a
+    realizedPnl sign into every hour/band cell below. It is EXCLUDED, not zeroed, and the count
+    is returned so the caller must print it (card fill-aware-population-sweep).
+    """
     con = sqlite3.connect(DB)
-    sql = """SELECT entryPrice, realizedPnl, openedAt, simulatedPositionSize, id, marketId, outcome
-             FROM PaperTrade
+    base = """FROM PaperTrade
              WHERE botId=? AND status IN ('resolved','closed')
                AND realizedPnl IS NOT NULL AND isDemo=0
                AND venue != 'Kalshi'"""
     params: list = [bot]
     ms = since_ms(since)
+    window = ""
     if ms is not None:
-        sql += " AND openedAt >= ?"
+        window = " AND openedAt >= ?"
         params.append(ms)
-    rows = con.execute(sql, params).fetchall()
+    rows = con.execute(
+        "SELECT entryPrice, realizedPnl, openedAt, simulatedPositionSize, id, marketId, outcome "
+        + base + window + " AND " + fill_aware_sql(),
+        params,
+    ).fetchall()
+    ex = con.execute(
+        "SELECT COUNT(*), COALESCE(SUM(realizedPnl),0) " + base + window
+        + " AND fillStatus = 'unfilled'",
+        params,
+    ).fetchone()
+    booked = con.execute("SELECT COUNT(*) " + base + window, params).fetchone()[0]
     con.close()
-    return rows
+    return rows, {"booked": int(booked), "kept": len(rows), "excluded": int(ex[0]),
+                  "excludedPnl": round(float(ex[1]), 2)}
 
 
 def dedupe_by_position(rows):
@@ -171,8 +194,10 @@ def main():
     by_band_dd = {w: [] for w in windows}
     totals = {}
     collapse = {}
+    fillb = {}
     for w, since in windows.items():
-        rows = load_rows(args.bot, since)
+        rows, fb = load_rows(args.bot, since)
+        fillb[w] = fb
         dd_rows, collapsed = dedupe_by_position(rows)
         collapse[w] = {"raw": len(rows), "deduped": len(dd_rows), "collapsed": collapsed}
         for group, source in ((None, rows), ("dd", dd_rows)):
@@ -194,6 +219,18 @@ def main():
     open_n, open_stake = open_book(args.bot)
 
     print(f"Change 2 gate read ({args.bot}) — ** = |z|>=2 (Polymarket-only, isDemo=0, Kalshi excluded)")
+    ok_all = True
+    for w in windows:
+        fb = fillb[w]
+        win_lbl = ("since " + windows[w]) if windows[w] else "all-time"
+        print(_pop.basis_line(population=f"{args.bot} settled Polymarket legs, {win_lbl}",
+                              clock="openedAt (entry vintage, the axis the gate buckets on)",
+                              level="one leg (deduped to the first entry per market+outcome)",
+                              booked=fb["booked"], kept=fb["kept"], excluded=fb["excluded"],
+                              excluded_pnl=fb["excludedPnl"]))
+        ok_fb, msg_fb = _pop.reconcile(fb["booked"], fb["kept"], fb["excluded"])
+        ok_all = ok_all and ok_fb
+        print("  " + msg_fb)
     print(f"Live hour policy: blackout ET hours {pol['blackout_hours_et']}, "
           f"haircut ET hour {pol['haircut_hour_et']} ({pol['source']})")
     print(f"Open book: {open_n} rows, ${open_stake:.2f} staked")
@@ -208,6 +245,7 @@ def main():
         "open_book": {"rows": open_n, "stakedUsd": open_stake},
         "decision_rule": DECISION_RULE,
         "sample_collapse": collapse,
+        "fillAwarePopulation": fillb,
         "gates": {},
     }
 
@@ -262,6 +300,9 @@ def main():
     with open(path, "w") as f:
         json.dump(out, f, indent=2)
     print(f"\nWrote {path}")
+    if not ok_all:
+        print("POPULATION FAILURE: booked != positions + excluded -- the read above is not trustworthy")
+        return 2
     return 0
 
 

@@ -27,6 +27,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.path.join(ROOT, "prisma", "dev.db")
 OUT = os.path.join(ROOT, "data", "pilot-score-separation-papers.json")
 
+_pspec2 = importlib.util.spec_from_file_location(
+    "population", os.path.join(ROOT, "scripts", "lib", "population.py"))
+_pop = importlib.util.module_from_spec(_pspec2)
+_pspec2.loader.exec_module(_pop)
+
 _spec = importlib.util.spec_from_file_location(
     "pilot", os.path.join(ROOT, "scripts", "pilot-score-separation.py"))
 pilot = importlib.util.module_from_spec(_spec)
@@ -49,7 +54,18 @@ LAMBDAS = [0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0]
 
 
 def load():
+    """(rows, population). FILL-AWARE since 2026-12-09 (card fill-aware-population-sweep).
+
+    The target of this pilot is `realizedPnl > 0` -- a SIGN, so a leg the fill resolver proved
+    was never bought (fillStatus='unfilled') contributes a fabricated label to every model and
+    inflates N. Excluded, never zeroed; fillStatus NULL is kept (unadjudicated, not unfilled).
+    """
     con = sqlite3.connect(DB)
+    base = """FROM PaperTrade pt
+        JOIN DecisionJournal d ON d.id = pt.decisionJournalId
+        WHERE pt.status IN ('resolved','closed') AND pt.isDemo = 0
+          AND pt.venue != 'Kalshi' AND pt.realizedPnl IS NOT NULL
+          AND pt.entryPrice > 0 AND pt.entryPrice < 1"""
     rows = con.execute(
         """
         SELECT pt.id, pt.botId, pt.walletAddress, pt.marketId, pt.entryPrice,
@@ -57,19 +73,27 @@ def load():
                d.copyScore, d.confidence, d.walletQualityScore, d.categoryFitScore,
                d.entryTimingScore, d.spreadScore, d.liquidityScore, d.thesisScore,
                d.ruleSetVersion
-        FROM PaperTrade pt
-        JOIN DecisionJournal d ON d.id = pt.decisionJournalId
-        WHERE pt.status IN ('resolved','closed') AND pt.isDemo = 0
-          AND pt.venue != 'Kalshi' AND pt.realizedPnl IS NOT NULL
-          AND pt.entryPrice > 0 AND pt.entryPrice < 1
-        """
+        """ + base + " AND " + _pop.fill_aware_sql("pt.fillStatus")
     ).fetchall()
+    ex = con.execute("SELECT COUNT(*), COALESCE(SUM(pt.realizedPnl),0) " + base
+                     + " AND pt.fillStatus = 'unfilled'").fetchone()
+    booked = con.execute("SELECT COUNT(*) " + base).fetchone()[0]
     con.close()
-    return rows
+    return rows, {"booked": int(booked), "kept": len(rows), "excluded": int(ex[0]),
+                  "excludedPnl": round(float(ex[1]), 2)}
 
 
 def main():
-    rows = load()
+    rows, pop = load()
+    print(_pop.basis_line(population="settled Polymarket copy legs joined to DecisionJournal",
+                          clock="openedAt (entry vintage)",
+                          level="one leg (accumulation rows NOT deduped here, as before)",
+                          booked=pop["booked"], kept=pop["kept"], excluded=pop["excluded"],
+                          excluded_pnl=pop["excludedPnl"]))
+    ok_pop, msg_pop = _pop.reconcile(pop["booked"], pop["kept"], pop["excluded"])
+    print("  " + msg_pop)
+    if not ok_pop:
+        raise SystemExit(2)
     recs = []
     for r in rows:
         (pid, bot, wallet, market, entry, pnl, size, opened, closed,
@@ -211,15 +235,25 @@ def main():
         print(f"EV gate fee={fee}: {gate[fee]}")
 
     # wallet-blocked evaluation of the EV gate
+    #
+    # 2026-12-09 (Lane B, found while verifying the fill-aware population): this loop used
+    # `m = np.array([i in tr_i and bidx[i] == j for i in range(n)])`, where tr_i is a LIST of
+    # ~12.5k indices -- so the membership test is O(n) inside an O(n) loop, five times per
+    # wallet, i.e. O(n^2) per wallet and ~10^11 comparisons over the 246 wallets. The script
+    # could not finish at today's population (its artifact was frozen at 2026-09-13, the last
+    # run that completed), which makes every number it "prints" unfalsifiable. The same
+    # arithmetic, done with a boolean mask: identical selection, O(n) per band.
     loo = []
     for w_, v_ in groups_w.items():
-        tr_i = [i for i in range(n) if i not in v_]
         if len(v_) < 5:
             continue
+        is_val = np.zeros(n, dtype=bool)
+        is_val[np.asarray(list(v_), dtype=int)] = True
+        tr_i = np.flatnonzero(~is_val)
         prior_tr = y[tr_i].mean()
         tbl = {}
         for j in range(len(BANDS)):
-            m = np.array([i in tr_i and bidx[i] == j for i in range(n)])
+            m = (~is_val) & (bidx == j)
             tbl[j] = ((y[m].sum() + 10 * prior_tr) / (m.sum() + 10)) if m.sum() else prior_tr
         sel = [i for i in v_ if tbl[bidx[i]] - recs[i]["entry"] > 0.02]
         if not sel:
@@ -246,7 +280,9 @@ def main():
         models=results, ev_gate=gate, wallet_blocked_gate=dict(per_wallet=loo,
                                                                wallets_positive=len(pos),
                                                                wallets_negative=len(neg)),
-        note=("Target = realizedPnl > 0 on resolved copies (no hypothetical rows). "
+        fillAwarePopulation=pop,
+        note=("Target = realizedPnl > 0 on POSITION copies (fillStatus='unfilled' excluded, "
+              "NULL kept -- see fillAwarePopulation; population change 2026-12-09). "
               "Grouped CV by marketId, lambda by inner 3-fold CV on the training part. "
               "Read-only."),
     )

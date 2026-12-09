@@ -307,10 +307,23 @@ def main() -> None:
         }
 
     epoch_ms = int(snap.get("coverage", {}).get("l2CorpusEpochMs") or 0)
+    # fill-verdict census for the lane: the fill-aware population law EXCLUDES legs the
+    # resolver stamped 'unfilled' (card fill-aware-population-sweep, 2026-12-09). STANDARD
+    # carries no such verdict at all -- nothing in standard-fill-chain.ts writes fillStatus --
+    # so these baselines are BOOKED ROWS and the filter would be inert, not absent. Saying that
+    # out loud is the difference between a population with a basis and a number with none.
+    _fs = cur.execute(
+        """SELECT COALESCE(fillStatus,'NULL') fs, COUNT(*) FROM PaperTrade
+           WHERE botId='STANDARD' AND isDemo=0 AND status IN ('resolved','closed')
+             AND openedAt >= ? AND realizedPnl IS NOT NULL GROUP BY 1""",
+        (since_90d,),
+    ).fetchall()
+    fill_census = {str(k): int(v) for k, v in _fs}
     report["laneBaseline"] = {
         "standard90d": lane(since_90d),
         "standardSinceL2Epoch": lane(epoch_ms),
         "l2EpochMs": epoch_ms,
+        "fillVerdictCensus90d": fill_census,
         "note": "the fill booth can only speak to legs opened at/after the L2 corpus epoch; "
         "that is the population every measured delta below is drawn from",
     }
@@ -529,6 +542,14 @@ def main() -> None:
         f"[rerebook] LANE STANDARD settled, last 90d: {lb['standard90d']['n']} legs / "
         f"${lb['standard90d']['notionalUsd']:,.0f} -> ${lb['standard90d']['pnlUsd']:,.0f} "
         f"({lb['standard90d']['roiPct']:+.1f}%)"
+    )
+    _c = lb.get("fillVerdictCensus90d") or {}
+    _nf = sum(v for k, v in _c.items() if k == "unfilled")
+    print(
+        f"[rerebook] basis: STANDARD last-90d settled rows {lb['standard90d']['n']:,} by fillStatus "
+        f"{_c or '{none}'} — this lane carries NO fill verdict (nothing writes fillStatus), so the "
+        f"baseline is BOOKED ROWS, not positions; {_nf} leg(s) would be excluded if a verdict existed. "
+        f"The re-booking below IS this lane's fill read."
     )
     if report.get("ssS8Reproduction"):
         r = report["ssS8Reproduction"]

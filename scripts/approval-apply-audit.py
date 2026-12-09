@@ -17,8 +17,9 @@ WHAT IT DOES
               WITHDRAWN / MEASUREMENT-ONLY
   probe       the observation that must hold for that verdict, executed READ-ONLY against the
               live tree: the active RuleSet row (sqlite, mode=ro), a JSON artifact, a source
-              file, the PaperTrade schema, the cron job list, a scoped grep, or a roadmap
-              card's own tags. `all` composes several probes and holds only if EVERY one holds,
+              file, the PaperTrade schema, the cron job list, a scoped grep, a roadmap
+              card's own tags, or the WHERE clauses of a source file (js_where_not_contains):
+              a field may be selected or labelled anywhere, but may not FILTER a query). `all` composes several probes and holds only if EVERY one holds,
               so a row that needs two observations (e.g. "the card is closed" AND "the live
               RuleSet does not carry the capped value") cannot be satisfied by half of them.
               A probe that DISAGREES prints PROBE-MISMATCH and exits 1 — the map may not
@@ -203,6 +204,36 @@ class Probe:
             hits = [n for n in spec["not_contains"] if n in text]
             return (not hits), f"{spec['path']}: FOUND {hits}" if hits else f"{spec['path']}: none of {spec['not_contains']}"
 
+        if kind == "js_where_not_contains":
+            # Does any `where: { ... }` clause in the source FILTER on this field?
+            #
+            # WHY THIS EXISTS (2026-12-09): the ladder-credit-positions-only row asserted
+            # `file_not_contains: ["fillStatus"]` on query_bankroll.js, i.e. it read "the token
+            # appears anywhere" as "the ADVANCE SUM filters on it". Commit 97815419 then added
+            # fillStatus for a LABEL (booked legs vs positions) and deliberately left the gate SUM
+            # over every settled row -- a reporting change that contradicts nothing -- and the
+            # probe false-fired PROBE-MISMATCH, taking the whole audit (and its vitest arm) red at
+            # HEAD. A probe that cannot tell a label from a population filter is not measuring the
+            # verdict it is attached to. This kind measures the population question directly: a
+            # field may be selected, compared, labelled or printed anywhere in the file, but it may
+            # not appear inside a WHERE clause, because that is what removes rows from the sum.
+            path = self._abs(spec["path"])
+            if not os.path.isfile(path):
+                return False, f"{spec['path']} MISSING"
+            text = open(path, encoding="utf-8", errors="replace").read()
+            blocks = _where_blocks(text)
+            if not blocks:
+                # No WHERE clause at all is not evidence of innocence -- it is a probe that
+                # measured nothing, and it must fail rather than pass silently.
+                return False, f"{spec['path']}: no `where: {{...}}` clause found (probe measured nothing)"
+            hits = [b for b in blocks if re.search(r"\b%s\b" % re.escape(spec["field"]), b)]
+            if hits:
+                snippet = re.sub(r"\s+", " ", hits[0])[:120]
+                return False, (f"{spec['path']}: {len(hits)}/{len(blocks)} WHERE clause(s) test "
+                               f"'{spec['field']}' -> {snippet}")
+            return True, (f"{spec['path']}: {len(blocks)} WHERE clause(s), none tests "
+                          f"'{spec['field']}' (may still be selected/labelled/printed)")
+
         if kind == "json":
             path = self._abs(spec["path"])
             if not os.path.isfile(path):
@@ -284,6 +315,30 @@ class Probe:
 
         return False, f"UNKNOWN probe kind {kind!r}"
 
+
+
+def _where_blocks(text: str) -> list[str]:
+    """Every balanced `where: { ... }` clause in a JS/TS source, braces matched.
+
+    The scan is deliberately textual (this module has no JS parser and must stay stdlib-only for
+    the cron gate), so it errs toward OVER-inclusion: a brace inside a string literal still counts
+    toward nesting. Over-inclusion can only make the probe stricter about what counts as inside a
+    WHERE clause, never laxer -- and a file whose clauses cannot be read at all returns [] so the
+    caller reports 'measured nothing' instead of passing.
+    """
+    out = []
+    for m in re.finditer(r"\bwhere\s*:\s*\{", text):
+        depth = 0
+        for j in range(text.index("{", m.start()), len(text)):
+            ch = text[j]
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    out.append(text[m.start():j + 1])
+                    break
+    return out
 
 def _glob(root: str, pattern: str) -> list[str]:
     import glob as _g
@@ -585,6 +640,23 @@ def selftest() -> int:
         con.close()
         open(os.path.join(d, "src", "a.ts"), "w").write("x = 1\n")
         open(os.path.join(d, "src", "b.ts"), "w").write("c200MarketLegs.set(k, 1)\n")
+        # js_where_not_contains fixture: a reporting LABEL and a select on the field, but no
+        # filter in the WHERE clause (the shape query_bankroll.js has after 97815419).
+        open(os.path.join(d, "src", "gate_ok.js"), "w").write(
+            "const rows = await prisma.paperTrade.findMany({\n"
+            "  where: { botId: 'B', status: { in: ['closed', 'resolved'] } },\n"
+            "  select: { realizedPnl: true, fillStatus: true },\n"
+            "});\n"
+            "if (r.fillStatus === 'unfilled') { x = 1; }\n"
+        )
+        # Same file with the population ACTUALLY filtered -- the probe must catch this.
+        open(os.path.join(d, "src", "gate_filtered.js"), "w").write(
+            "const rows = await prisma.paperTrade.findMany({\n"
+            "  where: { botId: 'B', fillStatus: { not: 'unfilled' } },\n"
+            "  select: { realizedPnl: true },\n"
+            "});\n"
+        )
+        open(os.path.join(d, "src", "gate_nowhere.js"), "w").write("x = 1\n")
         open(os.path.join(d, "data", "art.json"), "w").write(json.dumps({"pe": 7987.32}))
         open(os.path.join(d, "cron.json"), "w").write("[]")
         json.dump({"cards": [
@@ -626,6 +698,15 @@ def selftest() -> int:
         arm("roadmap_tags probe matches tags on the live board", by["c-tagged"]["probeOk"] is True, by["c-tagged"]["probe"])
         arm("all: a composite passes when every sub-probe holds", by["c-composite"]["probeOk"] is True, by["c-composite"]["probe"])
         arm("all: the composite reports each sub-probe", "ok: " in (by["c-composite"]["probe"] or ""), by["c-composite"]["probe"])
+        _probe = Probe(d, db, os.path.join(d, "cron.json"))
+        ok_lbl, det_lbl = _probe.run({"kind": "js_where_not_contains", "path": "src/gate_ok.js", "field": "fillStatus"})
+        arm("js_where_not_contains: a select/label on the field is NOT a population filter", ok_lbl, det_lbl)
+        ok_flt, det_flt = _probe.run({"kind": "js_where_not_contains", "path": "src/gate_filtered.js", "field": "fillStatus"})
+        arm("js_where_not_contains: the same field INSIDE the WHERE clause fails the probe",
+            (not ok_flt) and "1/1 WHERE clause" in det_flt, det_flt)
+        ok_none, det_none = _probe.run({"kind": "js_where_not_contains", "path": "src/gate_nowhere.js", "field": "fillStatus"})
+        arm("js_where_not_contains: a file with no WHERE clause reads 'measured nothing', never PASS",
+            (not ok_none) and "measured nothing" in det_none, det_none)
         arm("age computed in days", by["c-applied"]["ageDays"] is not None and by["c-applied"]["ageDays"] >= 0)
 
         # ---- store-only population: every approved ask is accounted for, in a closed vocabulary.

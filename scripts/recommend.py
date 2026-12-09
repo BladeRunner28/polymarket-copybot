@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import os
 import sys
 import tempfile
@@ -84,6 +85,14 @@ def main() -> int:
     ap.add_argument("--revert", default="", help="how to undo")
     ap.add_argument("--ref", default="", help="pointer to a card/draft/artifact")
     ap.add_argument(
+        "--rec-id",
+        default="",
+        help="override the derived id. Use the ROADMAP CARD id when the ask is that card's: the "
+             "approval gate matches a card to a store item only by id (apr-<card-id>) or by an "
+             "18-char shared prefix, so a hash id leaves the ask printed on the queue with NO "
+             "buttons to answer it (PENDING-NO-ITEM, 2026-12-09).",
+    )
+    ap.add_argument(
         "--option",
         action="append",
         default=[],
@@ -116,7 +125,14 @@ def main() -> int:
         return 2
 
     recs = load()
-    rid = stable_id(args.source, args.title, args.ref)
+    rid = args.rec_id.strip() or stable_id(args.source, args.title, args.ref)
+    if args.rec_id:
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{2,60}", rid):
+            print("recommend.py: --rec-id must be a lowercase slug (a-z, 0-9, -)", file=sys.stderr)
+            return 2
+        if any(r.get("id") == rid and r.get("title") != args.title for r in recs):
+            print(f"recommend.py: --rec-id {rid} is already used by another ask", file=sys.stderr)
+            return 2
     for r in recs:
         if r.get("id") == rid:
             # Never reopen a decided item; never duplicate a pending one.
