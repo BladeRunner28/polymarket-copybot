@@ -651,6 +651,53 @@ def main():
               f"({100.0 * 0.15 * fee / cost if cost else 0:.2f}% of cost)")
     art["maker_rebate_vs_fee"] = reb
 
+    # --- 2026-12-09: VENUE CARRY PROBE -- Polymarket Holding Rewards. The 2026-12-09 changelog
+    # raised the rate 3.25% -> 5% annualized on POSITION VALUE in a FIXED eligible-event list
+    # (help.polymarket.com/en/articles/13364459): 2028 US president/nominee/party, the 2026
+    # midterms, five "leader out before 2027" markets, Russia-Ukraine ceasefire before 2027, and
+    # the 2026 crypto price-ladder events. A rate raise reads like free carry; price it against
+    # the OPEN book before anything is sized for it. Position value is a mid mark, which this book
+    # stores only at entry, so cost is a PROXY (a floor for legs bought below mid, a ceiling above
+    # it) -- stated, not netted. Open legs are NOT deduped: duplicate accumulation rows are real
+    # positions here, and the endpoint pays on the shares actually held.
+    HR_ELIGIBLE = [
+        ("us2028", ("presidential-election-winner-2028", "2028-republican-presidential-nominee",
+                    "2028-democratic-presidential-nominee", "2028-us-presidential-election")),
+        ("midterms26", ("balance-of-power-2026-midterms", "win-the-senate-in-2026",
+                        "win-the-house-in-2026")),
+        ("leaderout27", ("erdogan-out-before-2027", "zelenskyy-out-as-ukraine-president-before-2027",
+                         "netanyahu-out-before-2027", "xi-jinping-out-before-2027",
+                         "putin-out-as-president-of-russia-before-2027")),
+        ("ceasefire27", ("russia-x-ukraine-ceasefire-before-2027",)),
+        ("crypto26", ("what-price-will-bitcoin-hit", "what-price-will-ethereum-hit",
+                      "what-price-will-hyperliquid-hit", "what-price-will-solana-hit",
+                      "what-price-will-xrp-hit")),
+    ]
+    HR_ANNUAL = 0.05
+    con6 = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro&immutable=1", uri=True)
+    open_rows = [dict(zip(("marketId", "size", "px", "botId"), r)) for r in con6.execute(
+        "SELECT marketId, simulatedPositionSize, entryPrice, botId FROM PaperTrade "
+        "WHERE isDemo=0 AND status='open'")]
+    con6.close()
+    open_cost = sum(r["size"] or 0 for r in open_rows)
+    print("\n=== VENUE CARRY PROBE: Polymarket Holding Rewards (5%/yr from 2026-12-09) vs OPEN book ===")
+    hr_out, hr_cost = [], 0.0
+    for lab, pats in HR_ELIGIBLE:
+        sub = [r for r in open_rows if any(p in (r["marketId"] or "") for p in pats)]
+        c = sum(r["size"] or 0 for r in sub)
+        hr_cost += c
+        hr_out.append({"family": lab, "legs": len(sub), "cost": round(c, 2),
+                       "carry_usd_per_day": round(c * HR_ANNUAL / 365.0, 4)})
+        print(f"  {lab:13s} legs={len(sub):3d} cost=${c:8.2f}  carry@5%={c * HR_ANNUAL / 365.0:+.4f}/day")
+    share = 100.0 * hr_cost / open_cost if open_cost else 0.0
+    print(f"  eligible total ${hr_cost:.2f} of ${open_cost:.2f} open = {share:.1f}%  "
+          f"carry ${hr_cost * HR_ANNUAL / 365.0:.4f}/day  (${hr_cost * HR_ANNUAL:.2f}/yr)")
+    art["holding_rewards"] = {"annual_rate": HR_ANNUAL, "open_legs": len(open_rows),
+                              "open_cost": round(open_cost, 2), "eligible_cost": round(hr_cost, 2),
+                              "eligible_share_pct": round(share, 2),
+                              "carry_usd_per_day": round(hr_cost * HR_ANNUAL / 365.0, 4),
+                              "families": hr_out}
+
     art["suppressed_cells"] = SUPPRESSED
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
