@@ -698,6 +698,59 @@ def main():
                               "carry_usd_per_day": round(hr_cost * HR_ANNUAL / 365.0, 4),
                               "families": hr_out}
 
+    # --- 2026-12-10: REBATE TIER PROBE -- do Polymarket's reward ladders reach US?
+    # Both programs (taker-rebates.md and maker-rebates.md, read 2026-12-10) pay 0% below
+    # $200,000 of 30-day WEIGHTED VOLUME, then 10/25/40/50/60% (taker: Gold..Onyx) or
+    # 3/7/10/15% (maker: Tier 1..4). wV = size * (1 - p) on FEE-PAYING trades only, so a
+    # taker-only book pays fees on every leg and the ladder reads like a rebate on the
+    # measured execution leak. Price it on OUR 30-day flow before anyone sizes for it.
+    # Two populations, both printed: FILLED legs (trades we can prove happened) and ALL
+    # legs (ceiling -- an unfilled/NULL leg may never have traded, so it cannot earn wV).
+    TAKER_TIERS = [(200_000, 0.10, "Gold"), (1_000_000, 0.25, "Platinum"),
+                   (4_000_000, 0.40, "Diamond"), (10_000_000, 0.50, "Obsidian"),
+                   (75_000_000, 0.60, "Onyx")]
+    MAKER_TIERS = [(200_000, 0.03, "T1"), (1_000_000, 0.07, "T2"),
+                   (4_000_000, 0.10, "T3"), (10_000_000, 0.15, "T4")]
+
+    def fee_rate(r):
+        return RATE[vertical(r)] if r.get("entryPrice") else 0.0
+
+    def wv(legs):
+        return sum((r["simulatedPositionSize"] or 0) * (1.0 - (r["entryPrice"] or 0))
+                   for r in legs if r["entryPrice"] and 0 < r["entryPrice"] < 1)
+
+    def taker_fee(legs):
+        return sum((r["simulatedPositionSize"] or 0) * fee_rate(r) * (1.0 - (r["entryPrice"] or 0))
+                   for r in legs if r["entryPrice"] and 0 < r["entryPrice"] < 1)
+
+    con7 = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro&immutable=1", uri=True)
+    con7.row_factory = sqlite3.Row
+    rows30 = [dict(r) for r in con7.execute("""
+        SELECT botId, marketId, simulatedPositionSize, entryPrice, COALESCE(fillStatus,'none') fs
+        FROM PaperTrade WHERE isDemo=0 AND openedAt > (strftime('%s','now','-30 days')*1000)""")]
+    con7.close()
+    arms = {"30d:filled": [r for r in rows30 if r["fs"] == "filled"],
+            "30d:all": rows30}
+    print("\n=== REBATE TIER PROBE (Polymarket; 0% below $200k 30-day weighted volume) ===")
+    tier_out = {}
+    for lab, legs in arms.items():
+        cost = sum(r["simulatedPositionSize"] or 0 for r in legs)
+        v = wv(legs)
+        fee = taker_fee(legs)
+        t = next((t for t in TAKER_TIERS if v >= t[0]), None)
+        m = next((t for t in MAKER_TIERS if v >= t[0]), None)
+        tier_out[lab] = {"legs": len(legs), "cost": round(cost, 2), "wv": round(v, 2),
+                         "fee": round(fee, 2), "taker_tier": t[2] if t else "None",
+                         "taker_rebate": round(t[1] * fee, 2) if t else 0.0,
+                         "maker_tier": m[2] if m else "None",
+                         "maker_rebate_on_same_fee": round(m[1] * fee, 2) if m else 0.0,
+                         "multiple_to_200k": round(200_000.0 / v, 1) if v else None}
+        print(f"  {lab:11s} legs={len(legs):4d} cost=${cost:8.0f} wV=${v:8.0f} "
+              f"fee@taker=${fee:7.2f}  taker tier={tier_out[lab]['taker_tier']} "
+              f"rebate=${tier_out[lab]['taker_rebate']:6.2f}  "
+              f"(Gold needs {tier_out[lab]['multiple_to_200k']}x this flow)")
+    art["rebate_tier_probe"] = tier_out
+
     art["suppressed_cells"] = SUPPRESSED
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
