@@ -47,7 +47,20 @@ RC=$?
 echo "$OUT" >>"$LOG"
 
 if [ $RC -eq 0 ]; then
-  echo "bankroll-limits ok: $(echo "$OUT" | grep -c '   ok$') value(s) match the enforced ceilings" >>"$LOG"
+  # 2026-12-10 SELF-AUDIT (Lane B): the ok line's DENOMINATOR was a bare `grep -c '   ok$'`, so a
+  # verifier that exited 0 with zero checked rows logged "bankroll-limits ok: 0 value(s) match the
+  # enforced ceilings" and exited 0 — a clean-looking month with an empty denominator. Today the
+  # verifier cannot print PASS with no rows (`rows.length === 0` exits 1), so this was latent; it is
+  # the same shape as every "probe that cannot fail" already fixed here, and one edit to the
+  # verifier's PASS path would make it live. Require BOTH the PASS sentence and at least one ok row.
+  okn=$(printf '%s\n' "$OUT" | grep -c '   ok$')
+  okn=${okn:-0}
+  if [ "$okn" -eq 0 ] || ! printf '%s\n' "$OUT" | grep -q '^PASS:'; then
+    echo "🔴 bankroll-limits WRAPPER: the verifier exited 0 but printed no PASS line and/or 0 'ok' rows — it checked nothing, which is not a clean month. Treating as FAILURE. Output tail:"
+    printf '%s\n' "$OUT" | tail -6
+    exit 1
+  fi
+  echo "bankroll-limits ok: $okn value(s) match the enforced ceilings" >>"$LOG"
   exit 0
 fi
 
