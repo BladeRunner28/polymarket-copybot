@@ -52,6 +52,7 @@ def cluster_ci(sub, key="market", iters=2000, seed=11):
     return [round(out[int(0.025 * len(out))], 1), round(out[int(0.975 * len(out))], 1)]
 
 
+print("[basis EXIT: win = booked PnL > 0 per leg; level = one leg; clock = the leg's own row.]")
 def summarise(sub, label):
     if not sub:
         print(f"  {label:24s} n=0")

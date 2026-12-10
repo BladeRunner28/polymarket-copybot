@@ -67,7 +67,11 @@ HITARM = re.compile(r"\bhit\b|\bwins?\b\s*[:=]\s*\{", re.I)
 # A table HEADER is an arm too: `{'hit%':>6}` names the column the rows below fill.
 HEADER_HIT = re.compile(r"'hit ?%'|\"hit ?%\"|'hit':|'wins':", re.I)
 # Precision: `hit` as a SQLite table name, as a timing word, as prose, is not an arm.
-NOT_ARM = re.compile(r"FROM\s+hit\b|hit\s+table|hit-px\s*==|100%-hit|\bhit\s+(?:the|in|by|rate of|table)", re.I)
+NOT_ARM = re.compile(r"FROM\s+hit\b|hit\s+table|hit-px\s*==|100%-hit|\bhit\s+(?:the|in|by|rate of|table)"
+                    # 2026-12-10 (Lane B): three prose shapes that read as arms only once discovery
+                    # starts joining .py statements -- "cap hit" / "hit its deadline" / a date list
+                    # assigned to a variable literally named win.
+                    r"|\bcap hit\b|\bhit\s+(?:its|a|an|on|that)\b|\bwin\s*=\s*\[?\s*[\"\']", re.I)
 # Precision: a printed BAR (threshold constant) is not a measured arm -- ml1-bar-restatement
 # prints "AUC >= ${BAR.margin}" as a definition and would otherwise read as three unnamed arms.
 NOT_ARM2 = re.compile(r"\bBAR\.|BAR_SLACK|\bin-force bar\b|absolute bar|slack check|beats_bar_", re.I)
@@ -119,10 +123,16 @@ def has_metric_word(s):
 DECL = re.compile(r"\[\s*basis\s+(EXIT|OUTCOME|MARK)\b", re.I)
 # The label derivation the code actually uses, so a declaration can be checked, not just read.
 DERIV = {
+    # 2026-12-10 (Lane B): a DICT KEY named `won` says nothing about how the flag was derived --
+    # `{"won": won, "cost": c, "pnl": ...}` is a row assembly, and it read as EXIT, which turned a
+    # correctly-declared OUTCOME banner into a MISMATCH. EXIT now requires the flag to be CONSTRUCTED
+    # from a PnL comparison; OUTCOME accepts a flag constructed from the resolve value.
     "EXIT": re.compile(r"realizedPnl[^\n]{0,24}>\s*0|\[\"pnl\"\][^\n]{0,12}>\s*0|roi_net\s*>\s*0|"
-                       r"implied_exit\(|\[\"won\"\]|r\[.pnl.\] > 0", re.I),
+                       r"implied_exit\(|[\"\']won[\"\']\s*[:=][^\n]{0,20}\bpnl\b\s*[<>]|"
+                       r"r\[.pnl.\] > 0", re.I),
     "OUTCOME": re.compile(r"y_side_win|finalOutcome|didOutcomeWin|tokens\[\]\.winner|"
-                          r"\[\"winner\"\]|winning_outcome_label|\.upper\(\)\s*==\s*win", re.I),
+                          r"\[\"winner\"\]|winning_outcome_label|\.upper\(\)\s*==\s*win|"
+                          r"resn\[[^\]]*\]\s*==|\by_win\b|_payout\b", re.I),
 }
 
 # Files whose basis text is documented here. This list is DESCRIPTIVE, not the population:
@@ -452,7 +462,10 @@ def discover(root, extra=None, dirs=None, exts=None):
                 lines = open(os.path.join(d, fn), errors="replace").read().split("\n")
             except OSError:
                 continue
-            metric, unnamed = classify(lines, string_lines(lines))
+            # 2026-12-10 (Lane B): audit() joins .py statements but discovery did not, so a file
+            # whose ONLY arm is the continuation line of a multi-line print could never enter the
+            # population: measured nothing read as clean. One join rule for both passes.
+            metric, unnamed = classify(lines, string_lines(lines), join=fn.endswith(".py"))
             # A file that PRINTS a metric word but yields no arm is still in scope -- otherwise
             # the one class the detector cannot join (word and value on different physical lines)
             # would also be the one class discovery never reports.
@@ -624,6 +637,34 @@ def self_test():
         _r7, fails7, _t7, blind7, _e7 = audit(td)
         arm("a .ts column header prints no figure, so it is not blind",
             not blind7 and not any(f[0] == "src/lib/zz-blind.ts" for f in fails7))
+    # ---- 2026-12-10 arms: discovery joins .py like the audit does, prose is not an arm, and a
+    # dict KEY named `won` is not evidence of how the win flag was derived.
+    with tempfile.TemporaryDirectory() as td:
+        os.makedirs(os.path.join(td, "scripts"))
+        with open(os.path.join(td, "scripts", "zz-cont.py"), "w") as fh:
+            fh.write('print(f"  band {b:8s} n={len(s):4d} "\n')
+            fh.write('      f"hit {100*h/len(s):5.1f}%")\n')
+        _r9, fails9, t9, _b9, _e9 = audit(td)
+        arm("a .py arm on the CONTINUATION line is discovered, not silent",
+            t9[0] == 1)
+        arm("...and FAILS while it names no basis", any(f[0].endswith("zz-cont.py") for f in fails9))
+        with open(os.path.join(td, "scripts", "zz-cont.py"), "w") as fh:
+            fh.write('print("[basis OUTCOME: venue winner]")\n')
+            fh.write('print(f"  band {b:8s} n={len(s):4d} "\n')
+            fh.write('      f"hit {100*h/len(s):5.1f}%")\n')
+        _r10, fails10, _t10, _b10, _e10 = audit(td)
+        arm("...and PASSES once a banner names it", not any(f[0].endswith("zz-cont.py") for f in fails10))
+    arm("a win flag built from a PnL sign still reads EXIT",
+        derive(['"won": 1 if pnl > 0 else 0']) == ["EXIT"])
+    arm("a dict KEY named won beside a pnl field is NOT an EXIT derivation",
+        derive(['"won": won, "cost": cost, "pnl": gross']) == [])
+    arm("a win flag built from the resolve value reads OUTCOME",
+        derive(["won = 1 if resn[rk] == 1 else 0"]) == ["OUTCOME"])
+    arm("prose 'cap hit' is not an arm", not classify(['print("  exhausted=%s%s" % (e, " (cap hit)" ))'])[0])
+    arm("prose 'hit its deadline' is not an arm",
+        not classify(['print("  %s hit its %ds deadline and was KILLED" % (n, d))'])[0])
+    arm("a date list assigned to a variable named win is not an arm",
+        not classify(['win = ["10-27","10-28","10-29"]'])[0])
     with tempfile.TemporaryDirectory() as td:
         os.makedirs(os.path.join(td, "scripts"))
         with open(os.path.join(td, "scripts", "zz-det.py"), "w") as fh:

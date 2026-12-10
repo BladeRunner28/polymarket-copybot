@@ -41,6 +41,7 @@ SELECT * FROM dedup WHERE rn=1
 
 
 def main():
+    print("[basis EXIT: win = realizedPnl > 0 on FILLED, settled $100-tier legs; level = one leg; clock = this run's read.]")
     ap = argparse.ArgumentParser()
     ap.add_argument("--cap", type=float, default=40.0)
     a = ap.parse_args()

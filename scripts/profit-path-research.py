@@ -164,6 +164,7 @@ def cluster_ci(rows, iters=2000, seed=7):
 SUPPRESSED = []
 
 
+print("[basis EXIT: win% and be% are both taken on realizedPnl > 0 per leg (be% = the entry-price breakeven that win% is compared against); level = one leg; clock = the leg's own row.]")
 def table(rows, keyfn, title, minn=8):
     """Print one grouped table. Cells with fewer than `minn` legs are NOT printed, which is
     fine as a display choice and a lie as a population claim: on 2026-11-22 the

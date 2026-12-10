@@ -334,6 +334,7 @@ def main():
         "settlement; no maker credit, no fee)"
     )
     for c in ("GENUINE", "PHANTOM"):
+        print("[basis OUTCOME: won = the refused leg's own outcome token against the CLOB archive winners of its conditionId (legs with no readable archive are EXCLUDED, never scored as losses); level = one refused decision; clock = this run's archive read.]")
         sub = [r for r in valued if r["cls"] == c]
         if not sub:
             continue

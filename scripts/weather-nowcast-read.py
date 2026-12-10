@@ -390,6 +390,7 @@ def main() -> int:
         if fs_["unverified_days"]:
             print(f"                unverified: {fs_['unverified_days']}")
 
+    print("[basis OUTCOME: logloss/Brier are scored against the OBSERVED daily extreme for the day being priced (no marks, no PnL sign); level = one city-day bracket distribution; clock = the observation day.]")
     for venue in ("kalshi", "polymarket"):
         s = scored[venue]
         days = len({d for d, *_ in s})

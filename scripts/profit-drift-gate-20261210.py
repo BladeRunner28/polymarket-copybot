@@ -103,6 +103,7 @@ for c in cands:
     })
 
 print(f"  joined + deduped: {len(rows)} signals ({100.0*len(rows)/max(1,len(cands)):.1f}% of rows settle)")
+print("[basis OUTCOME: settlement of the row's OWN outcome token, read from the drift-shadow resolve rows (value in {0,1}); level = one deduped (market,outcome,wallet) candidate; clock = the candidate's own ts; cost = stakeUsd dollars at risk; fee = 5%*(1-p)*cost. NOT an exit read: none of these candidates was ever placed, so there is no exit path to price.]")
 BUCKETS = [(0.004, 0.01), (0.01, 0.02), (0.02, 0.05), (0.05, 0.10), (0.10, 1.0)]
 
 for name, sel in (("ALL ERAS", rows),
@@ -120,5 +121,5 @@ for name, sel in (("ALL ERAS", rows),
             cost = sum(r["cost"] for r in ss)
             hit = sum(r["won"] for r in ss)
             mp = sum(r["p"] for r in ss) / len(ss)
-            print(f"     adv {lo:.3f}-{hi:.3f}: n={len(ss):5d} hit={100*hit/len(ss):5.1f}% "
+            print(f"     adv {lo:.3f}-{hi:.3f}: n={len(ss):5d} hit(outcome)={100*hit/len(ss):5.1f}% "
                   f"meanp={mp:.3f} net=${pnl:+9.0f} ROI={100*pnl/cost:+7.2f}%")

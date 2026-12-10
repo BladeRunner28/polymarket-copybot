@@ -169,6 +169,7 @@ def gap_cents(rows):
     return (sum(r["_gap_c"] * r["_shares"] for r in rows) / w, w) if w else (0.0, 0.0)
 
 
+print("[basis OUTCOME: payout per leg reconstructed as entryPrice + realizedPnl/shares on status='resolved' legs ONLY (natural settlement, so payout is the venue's own 0/1); win = payout > 0.5; level = one resolved leg; clock = the leg's own row. The roi/gap columns are priced off that same settlement payout.]")
 def block(rows, label, minn=20):
     if len(rows) < minn:
         return None

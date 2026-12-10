@@ -109,6 +109,7 @@ def summarise(sub):
     }
 
 
+print("[basis EXIT: win = booked PnL > 0 per leg; level = one leg; clock = the leg's own row.]")
 def line(label, s):
     if not s.get("n"):
         print(f"  {label:26s} n=0")

@@ -297,6 +297,7 @@ def main():
         print(f"     {r['wk']}  n={r['n']:4d}  filled={r['fil']:3d}  unknown={r['unk']:3d}  "
               f"unfilled={r['unf']:3d}  (unfilled {r['unf']/r['n']*100:.0f}%)")
 
+    print("[basis EXIT: hit is realizedPnl > 0 on status IN ('closed','resolved') legs -- the BOOKED exit/settlement sign, NOT the venue's settlement of the token; level = one deduped leg; clock = openedAt vintage.]")
     print("\nS4 CELL TABLE (positions, both exit classes). hurdle = p*(1+r*(1-p)); "
           "z = edge/SE(hit); CI = market-clustered 95%")
     print(f"{'lane':9} {'band':8} {'era':9} {'n':>4} {'mk':>3} {'clip$':>6} {'pnl$':>8} "

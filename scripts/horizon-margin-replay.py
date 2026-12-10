@@ -215,6 +215,7 @@ def main() -> int:
     print(f"TTR hours: min {out['ttr_hours']['min']} · p25 {out['ttr_hours']['p25']} · "
           f"median {out['ttr_hours']['median']} · p75 {out['ttr_hours']['p75']} · max {out['ttr_hours']['max']}")
     for label in ("flip_set", "kept_set"):
+        print("[basis OUTCOME: win = the CSV's own y_win column (the venue's settled outcome for the leg); population = legs with closed_at unless --include-unsettled; level = one leg; clock = the replay snapshot.]")
         s = primary[label]
         if s.get("n"):
             print(f"{label:9s}: n={s['n']:4d} wallets={s['wallets']:3d} mean {s['mean_pnl_per_leg']:+.4f}/leg "

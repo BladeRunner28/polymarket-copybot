@@ -203,6 +203,7 @@ def stats(rows, k=3):
     }
 
 
+print("[basis EXIT: win = booked PnL > 0 per leg; level = one leg; clock = the leg's own row.]")
 def show(label, rows, k=3, ci=True):
     s: dict = dict(stats(rows, k))
     if not s["n"]:

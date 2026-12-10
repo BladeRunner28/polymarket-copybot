@@ -111,6 +111,7 @@ def main() -> int:
           " positions arm = the same rows minus fillStatus='unfilled']")
     print("  band        live                        positions                    dLambda  verdict")
     for lo, hi in BANDS:
+        print("[basis EXIT: label = 1 if realizedPnl > 0 else 0 on BANKROLL_200 status IN ('resolved','closed') legs with realizedPnl and NO fillStatus filter -- exactly the live script's own label, not the venue's settlement; level = one leg; clock = this run.]")
         a = fit_band([(p, pnl) for p, pnl in all_rows if lo <= p < hi])
         b = fit_band([(p, pnl) for p, pnl in pos_rows if lo <= p < hi])
         if a is None or b is None:

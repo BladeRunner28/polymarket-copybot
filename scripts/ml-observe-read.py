@@ -204,6 +204,7 @@ def _venue_outcomes(ids, cache_path=DEFAULT_CACHE, db=DEFAULT_DB, sleep=0.25, fe
 
 
 def main():
+    print("[basis OUTCOME: win = the venue's tokens[].winner read from the CLOB archive (cached in data/ml/settlement-cache.json); level = one observe-lane observation; clock = this run's settlement read.]")
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", default=DEFAULT_DB)
     ap.add_argument("--log", default=DEFAULT_LOG)
