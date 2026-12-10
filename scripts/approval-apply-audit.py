@@ -18,7 +18,8 @@ WHAT IT DOES
   probe       the observation that must hold for that verdict, executed READ-ONLY against the
               live tree: the active RuleSet row (sqlite, mode=ro), a JSON artifact, a source
               file, the PaperTrade schema, the cron job list, a scoped grep, a roadmap
-              card's own tags, or the WHERE clauses of a source file (js_where_not_contains):
+              card's own tags, or the WHERE clauses of a source file (js_where_not_contains for a
+              Prisma/JS `where: {}`, sql_where_not_contains for a raw SQL string in a .py/.ts):
               a field may be selected or labelled anywhere, but may not FILTER a query). `all` composes several probes and holds only if EVERY one holds,
               so a row that needs two observations (e.g. "the card is closed" AND "the live
               RuleSet does not carry the capped value") cannot be satisfied by half of them.
@@ -43,7 +44,7 @@ REVERT: delete this script, data/approval-apply-map.json and data/approval-apply
 Run:
   python3 scripts/approval-apply-audit.py                 # table
   python3 scripts/approval-apply-audit.py --json out.json # also write the artifact
-  python3 scripts/approval-apply-audit.py --selftest      # fixture, 25 arms
+  python3 scripts/approval-apply-audit.py --selftest      # fixture, 32 arms
 """
 from __future__ import annotations
 
@@ -234,6 +235,33 @@ class Probe:
             return True, (f"{spec['path']}: {len(blocks)} WHERE clause(s), none tests "
                           f"'{spec['field']}' (may still be selected/labelled/printed)")
 
+        if kind == "sql_where_not_contains":
+            # The raw-SQL sibling of js_where_not_contains.
+            #
+            # WHY THIS EXISTS (2026-12-09, card fill-aware-model-inputs): the two ML exporters are a
+            # .py and a .ts whose population is decided by a SQL string, so neither the Prisma shape
+            # nor a token grep can measure the verdict "these exports still admit never-filled legs".
+            # A token grep would also read a SELECT of fillStatus as a filter on it -- the exact
+            # defect the js kind was added to stop. This kind extracts every quoted literal that
+            # looks like SQL (SELECT ... WHERE), takes the text from each WHERE to the next clause
+            # keyword (GROUP BY / ORDER BY / LIMIT / HAVING / UNION / RETURNING), and fails if the
+            # field appears inside one. A file with no SQL WHERE at all FAILS, because a probe that
+            # found nothing has measured nothing.
+            path = self._abs(spec["path"])
+            if not os.path.isfile(path):
+                return False, f"{spec['path']} MISSING"
+            text = open(path, encoding="utf-8", errors="replace").read()
+            windows = _sql_where_windows(text)
+            if not windows:
+                return False, f"{spec['path']}: no SQL WHERE clause found (probe measured nothing)"
+            hits = [w for w in windows if re.search(r"\b%s\b" % re.escape(spec["field"]), w, re.I)]
+            if hits:
+                snippet = re.sub(r"\s+", " ", hits[0])[:120]
+                return False, (f"{spec['path']}: {len(hits)}/{len(windows)} SQL WHERE clause(s) test "
+                               f"'{spec['field']}' -> {snippet}")
+            return True, (f"{spec['path']}: {len(windows)} SQL WHERE clause(s), none tests "
+                          f"'{spec['field']}' (may still be selected/labelled/printed)")
+
         if kind == "json":
             path = self._abs(spec["path"])
             if not os.path.isfile(path):
@@ -339,6 +367,70 @@ def _where_blocks(text: str) -> list[str]:
                     out.append(text[m.start():j + 1])
                     break
     return out
+
+_SQL_CLAUSE_END = re.compile(
+    r"(?i)\b(?:GROUP\s+BY|ORDER\s+BY|LIMIT|HAVING|UNION(?:\s+ALL)?|RETURNING|ON\s+CONFLICT)\b")
+
+
+def _string_literals(text: str) -> list[str]:
+    """Contents of every quoted literal in a source file (triple, backtick, single-line).
+
+    Stdlib-only and deliberately simple: a literal it cannot close is dropped rather than guessed
+    at. Used only by sql_where_not_contains, which further requires SELECT + WHERE before treating
+    a literal as SQL, so prose and one-word strings cannot enter the window set.
+    """
+    out = []
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch not in "\"'`":
+            i += 1
+            continue
+        if text[i:i + 3] in ('"""', "'''"):
+            delim = text[i:i + 3]
+            end = text.find(delim, i + 3)
+            if end < 0:
+                break
+            out.append(text[i + 3:end])
+            i = end + 3
+            continue
+        j, buf = i + 1, []
+        while j < n:
+            c = text[j]
+            if c == "\\" and j + 1 < n:
+                buf.append(text[j:j + 2])
+                j += 2
+                continue
+            if c == ch:
+                break
+            if c == "\n" and ch != "`":
+                # an unterminated single-line literal: end it at the newline instead of eating the
+                # rest of the file
+                break
+            buf.append(c)
+            j += 1
+        out.append("".join(buf))
+        i = j + 1
+    return out
+
+
+def _sql_where_windows(text: str) -> list[str]:
+    """Every SQL WHERE region in a source file: WHERE .. next clause keyword (or end of literal).
+
+    The window starts AT the WHERE, so a SELECT list that names the field is not evidence of a
+    filter -- the same label-vs-population distinction js_where_not_contains draws.
+    """
+    windows = []
+    for lit in _string_literals(text):
+        up = lit.upper()
+        if "SELECT" not in up or "WHERE" not in up:
+            continue
+        for m in re.finditer(r"\bWHERE\b", lit, re.I):
+            rest = lit[m.end():]
+            end = _SQL_CLAUSE_END.search(rest)
+            windows.append(rest[:end.start()] if end else rest)
+    return windows
+
 
 def _glob(root: str, pattern: str) -> list[str]:
     import glob as _g
@@ -657,6 +749,33 @@ def selftest() -> int:
             "});\n"
         )
         open(os.path.join(d, "src", "gate_nowhere.js"), "w").write("x = 1\n")
+        # sql_where_not_contains fixtures: raw SQL inside a string literal. sql_ok.py SELECTs the
+        # field (a label) but does not filter on it -- the shape both ML exporters have today.
+        open(os.path.join(d, "scripts", "sql_ok.py"), "w").write(
+            'q = """\n'
+            " SELECT pt.id, pt.fillStatus FROM PaperTrade pt\n"
+            " WHERE pt.status IN ('resolved','closed') AND pt.isDemo = 0\n"
+            " ORDER BY pt.openedAt ASC\n"
+            '"""\n'
+        )
+        # the same query with the population ACTUALLY filtered -- this must fail the probe
+        open(os.path.join(d, "scripts", "sql_filtered.py"), "w").write(
+            'q = """\n'
+            " SELECT pt.id FROM PaperTrade pt\n"
+            " WHERE pt.status IN ('resolved','closed') AND pt.fillStatus <> 'unfilled'\n"
+            " ORDER BY pt.openedAt ASC\n"
+            '"""\n'
+        )
+        # a .ts template literal carrying the same shape, and a file with no SQL at all
+        open(os.path.join(d, "scripts", "sql_ok.ts"), "w").write(
+            "const raw = db.$queryRaw(`\n"
+            "  SELECT pt.id, pt.fillStatus FROM PaperTrade pt\n"
+            "  WHERE pt.status IN ('closed','resolved')\n"
+            "  ORDER BY pt.openedAt ASC\n"
+            "`);\n"
+        )
+        open(os.path.join(d, "scripts", "sql_nowhere.py"), "w").write('q = "SELECT 1"\n')
+
         open(os.path.join(d, "data", "art.json"), "w").write(json.dumps({"pe": 7987.32}))
         open(os.path.join(d, "cron.json"), "w").write("[]")
         json.dump({"cards": [
@@ -707,6 +826,16 @@ def selftest() -> int:
         ok_none, det_none = _probe.run({"kind": "js_where_not_contains", "path": "src/gate_nowhere.js", "field": "fillStatus"})
         arm("js_where_not_contains: a file with no WHERE clause reads 'measured nothing', never PASS",
             (not ok_none) and "measured nothing" in det_none, det_none)
+        ok_sql_lbl, det_sql_lbl = _probe.run({"kind": "sql_where_not_contains", "path": "scripts/sql_ok.py", "field": "fillStatus"})
+        arm("sql_where_not_contains: a SELECT of the field is NOT a population filter", ok_sql_lbl, det_sql_lbl)
+        ok_sql_ts, det_sql_ts = _probe.run({"kind": "sql_where_not_contains", "path": "scripts/sql_ok.ts", "field": "fillStatus"})
+        arm("sql_where_not_contains: reads a .ts template-literal query too", ok_sql_ts, det_sql_ts)
+        ok_sql_flt, det_sql_flt = _probe.run({"kind": "sql_where_not_contains", "path": "scripts/sql_filtered.py", "field": "fillStatus"})
+        arm("sql_where_not_contains: the field INSIDE the SQL WHERE clause fails the probe",
+            (not ok_sql_flt) and "1/1 SQL WHERE clause" in det_sql_flt, det_sql_flt)
+        ok_sql_none, det_sql_none = _probe.run({"kind": "sql_where_not_contains", "path": "scripts/sql_nowhere.py", "field": "fillStatus"})
+        arm("sql_where_not_contains: a file with no SQL WHERE reads 'measured nothing', never PASS",
+            (not ok_sql_none) and "measured nothing" in det_sql_none, det_sql_none)
         arm("age computed in days", by["c-applied"]["ageDays"] is not None and by["c-applied"]["ageDays"] >= 0)
 
         # ---- store-only population: every approved ask is accounted for, in a closed vocabulary.

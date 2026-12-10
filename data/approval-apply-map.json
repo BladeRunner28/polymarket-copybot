@@ -1,5 +1,5 @@
 {
-  "_doc": "Machine-checkable apply-state map for card approval-apply-state-audit. One row per APPROVED card the approval gate prints. state = the verdict; probe = the observation that must hold for the verdict to stand (a disagreement prints PROBE-MISMATCH and exits 1). measurement-only and WITHDRAWN rows now carry a basis probe too (2026-12-03): the instrument or artifact that produced their number, PLUS the live anchor that would move if the decision were ever applied (a RuleSet value, a board tag). A probe is a falsifier for the verdict, never a substitute for it. 2026-12-03 (Lane B): three anchors re-pointed after RuleSet v75 landed as the operator's C-200 exposure cut — see each row's evidence. States unchanged.",
+  "_doc": "Machine-checkable apply-state map for card approval-apply-state-audit. One row per APPROVED card the approval gate prints. state = the verdict; probe = the observation that must hold for the verdict to stand (a disagreement prints PROBE-MISMATCH and exits 1). measurement-only and WITHDRAWN rows now carry a basis probe too (2026-12-03): the instrument or artifact that produced their number, PLUS the live anchor that would move if the decision were ever applied (a RuleSet value, a board tag). A probe is a falsifier for the verdict, never a substitute for it. 2026-12-03 (Lane B): three anchors re-pointed after RuleSet v75 landed as the operator's C-200 exposure cut — see each row's evidence. States unchanged. 2026-12-09 (Lane B): new probe kind sql_where_not_contains + row fill-aware-model-inputs (raw-SQL WHERE clauses in the .py/.ts exporters; the card is approved in the store by a bulk click and stays NOT-APPLIED).",
   "rows": {
     "c200-intent-link-repair": {
       "state": "APPLIED",
@@ -44,6 +44,26 @@
         "kind": "sqlite",
         "sql": "SELECT CASE WHEN (SELECT COUNT(*) FROM PaperTrade WHERE isDemo=0 AND status IN ('closed','resolved')) > 0 AND (SELECT COUNT(*) FROM PaperTrade WHERE isDemo=0 AND status IN ('closed','resolved') AND feeUsd IS NULL) = 0 THEN 1 ELSE 0 END",
         "expect": 1
+      }
+    },
+    "fill-aware-model-inputs": {
+      "state": "NOT-APPLIED",
+      "change": "add `AND (fillStatus IS NULL OR fillStatus <> 'unfilled')` to build-decision-dataset.py::load_rows() and export-training-data.ts's main query, then regenerate data/decision-dataset.csv and data/training_data.csv",
+      "evidence": "THE APPROVAL IS A BULK CLICK, NOT AN ITEM-LEVEL YES, SO NOTHING WAS APPLIED: 14 asks were decided inside 17 ms at 2026-12-09T15:24:06.7Z and this one landed at 15:24:07.349Z -- the fourth instance of a pattern already flagged on 12-01, 12-03 and 12-07 (the confirmation asks for all three were themselves swept). A per-item apply/decline is now in the inbox; that is the operator's call, not a worker default. MEASURED BY THIS RUN, read-only prisma/dev.db, level = one exported row, clock = status settled, read 2026-12-10T02:1xZ, the exporters' own PaperTrade->DecisionJournal->ObservedTrade join with entryPrice in (0,1): 13,599 rows = 12,260 fillStatus NULL + 942 unfilled + 397 filled. The 942 unfilled rows are a distinct population, not a random tail: own base rate 15.2% (price AUC 0.6091) against 59.8% (0.7478) on the 12,657 position rows, all-rows read 0.7500 / 56.7%. The card's 15:2xZ read (13,587 = 12,253 + 940 + 394, AUC 0.7499/0.7478/0.6087) reproduces within 12 rows and 0.0004 AUC, so the premise stands on two independent reads. PROBE NOTE: neither exporter contains the token fillStatus anywhere, so this row is probed on the SQL WHERE clauses rather than a token grep -- a label or a SELECT of the field must not be readable as a population filter.",
+      "probe": {
+        "kind": "all",
+        "probes": [
+          {
+            "kind": "sql_where_not_contains",
+            "path": "scripts/build-decision-dataset.py",
+            "field": "fillStatus"
+          },
+          {
+            "kind": "sql_where_not_contains",
+            "path": "scripts/export-training-data.ts",
+            "field": "fillStatus"
+          }
+        ]
       }
     },
     "fill-verdict-from-tape": {
