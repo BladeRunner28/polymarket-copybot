@@ -8,6 +8,18 @@
  ],
  "cards": [
   {
+   "id": "recommend-list-inbox-store-divergence",
+   "title": "recommend.py list prints a DECIDED ask as PENDING: the inbox line keeps the bare card id while the store row carries the apr- prefix",
+   "column": "Backlog",
+   "tags": [
+    "lane-b",
+    "instrument",
+    "approvals",
+    "opened-2026-12-09"
+   ],
+   "note": "FOUND 2026-12-09 20:2xZ while verifying a raised ask; Lane B, not patched because the surface is shared and the id derivation has to be read first. MEASURED (level = one ask; clock = 2026-12-10T02:2xZ): the recommendation inbox carries this card-derived ask as id fill-aware-model-inputs with no status, while the approvals store carries the same ask as apr-fill-aware-model-inputs, status approved, decidedAt 2026-12-09T15:24:07.349Z. So recommend.py --list --state pending printed 2 items while the store counts pending=1. The approvals PAGE is correct (it renders the store), so this is a listing-surface defect: an operator reading the list sees an ask that is already decided and could re-decide it. HYPOTHESIS: intake adds the apr- prefix to card-derived asks, so a decide write on the store row never reaches the inbox line it came from; the route docstring claims it rewrites inbox lines in place, which can only hold when the two ids match. CHECK THE REVERSE SHAPE TOO (inbox approved, store pending) -- that direction is the dangerous one. FIX PROBE: list must reconcile to the store counts, and a decided ask must never print as pending in either direction."
+  },
+  {
    "id": "fill-aware-model-inputs",
    "title": "LANE A PROPOSAL \u2014 both ML exports still carry the 940 never-filled legs (6.9% of rows: 15.2% base rate against 59.8% on positions)",
    "column": "Backlog",
