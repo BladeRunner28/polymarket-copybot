@@ -116,7 +116,15 @@ STRONG = ("referenceerror", "typeerror", "syntaxerror", "rangeerror", "error:", 
           "cannot find", "enoent", "econnrefused", "traceback", "exception", "timed out", "timeout",
           "assertion", "not found")
 WEAK = ("failed", "refused", "denied", "elided")
-BOILER = ("script exited with code", "stdout:", "stderr:", "=== run")
+BOILER = ("script exited with code", "stdout:", "stderr:", "=== run",
+          # 2026-12-11 self-audit (Lane B): "traceback" is in STRONG, so the traceback HEADER
+          # matched it first and became the paged diagnosis. Measured on the live
+          # copybot-calibrate-premium alert: the detail line read, verbatim,
+          # "↳ Traceback (most recent call last):" while the informative line (the ImportError
+          # that actually failed the run) sat four lines below it. The header names no error;
+          # it is the same boilerplate class as "Script exited with code". Skip it so STRONG
+          # lands on the line that says what broke.
+          "traceback (most recent call last)")
 NOISE = ("node.js v", "at ", "at object.", "^", "code:", "elided")
 SKIP_HDR = ("#", "##", "**job id", "**run time", "**mode", "**status", "---")
 
@@ -153,6 +161,18 @@ def first_error_line(err: str | None, job: dict | None = None) -> str:
                 if any(k in ln.lower() for k in wanted):
                     return ln[:ERR_SNIPPET]
     lines = error_lines(err)
+    # A traceback's DIAGNOSIS is its last non-empty line — Python guarantees the
+    # "ExceptionType: message" line there — while the lines above it are frames and source. The
+    # "Traceback (most recent call last):" header is now boilerplate (2026-12-11), so a traceback
+    # carrying no STRONG/WEAK line would otherwise fall through to a frame or to `main()`, i.e. a
+    # stack line printed as if it were the diagnosis, which this function's docstring forbids.
+    # Measured on a header+frames-only traceback: OLD returned the header, the frame filter alone
+    # returned `main()`; the last line is the one that names the exception.
+    if err and any(ln.strip().lower().startswith("traceback (most recent call last)")
+                   for ln in str(err).splitlines()):
+        cand = [ln.strip() for ln in str(err).splitlines() if ln.strip()]
+        if cand and not cand[-1].lower().startswith('file "'):
+            return cand[-1][:ERR_SNIPPET]
     if lines:
         return lines[0][:ERR_SNIPPET]
     return "(error text not captured — the run capture is tail-truncated; read the job's own log)"
@@ -415,7 +435,18 @@ def main() -> int:
     if out:
         print("\n".join(out))
     elif "--verbose" in sys.argv:
-        ok = sum(1 for j in jobs if str(j.get("last_status")) == "ok")
+        # 2026-12-11 self-audit (Lane B): the denominator was len(jobs), which counts DISABLED
+        # jobs. Measured on a fixture built from the live jobs.json (68 rows, 67 enabled, all 67
+        # ok): this line printed "67/68 jobs ok" — one job apparently unaccounted for when the
+        # fleet was in fact fully green. A paused job is not part of the fleet being judged, and
+        # because the alert path SKIPS disabled jobs its last_status is never cleared, so a job
+        # paused while failing would print "66/68" forever with nothing able to turn it green —
+        # a count that misstates what it counts, and the same shape as the empty-denominator pass
+        # fixed in copybot-verify-bankroll-limits. Count the enabled fleet and name the exclusions
+        # so the difference is visible rather than inferred.
+        enabled = [j for j in jobs if j.get("enabled", True)]
+        ok = sum(1 for j in enabled if str(j.get("last_status")) == "ok")
+        skipped = len(jobs) - len(enabled)
         # This line used to end "... no streak >= 3, no quiet jobs" as a FIXED string, so it said
         # that while a job sat at 5 consecutive failures inside the reminder window. Measured:
         # a fixture with failure_streak=5 printed "0/1 jobs ok, no streak >= 3". Count it instead.
@@ -451,7 +482,9 @@ def main() -> int:
         if n_pastdue:
             held.append(f"{n_pastdue} PAST-DUE job(s) inside the {REMIND_HOURS}h reminder window")
         print(
-            f"cron-health-watch: nothing to send — {ok}/{len(jobs)} jobs ok, {tail}, "
+            f"cron-health-watch: nothing to send — {ok}/{len(enabled)} jobs ok"
+            + (f" ({skipped} disabled row(s) not counted)" if skipped else "")
+            + f", {tail}, "
             + ("; ".join(held) if held else "no quiet or past-due jobs")
             + "."
         )
