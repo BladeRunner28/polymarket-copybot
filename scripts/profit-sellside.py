@@ -38,14 +38,23 @@ import statistics
 import subprocess
 import sys
 import time
+import urllib.parse
 
 DATA_MODE = os.environ.get("DATA_MODE", "paper")
 DB = os.environ.get("COPYBOT_DB", "prisma/dev.db")
 FLOW_CACHE = "data/sellside-flow.json"
 M2C_CACHE = "data/sellside-m2c.json"
-DATA_API = "https://data-api.polymarket.com/trades"
-PAGES = 6          # 6 x 500 = 3,000 prints per wallet, ~6 weeks of a busy wallet
+# Data API v1 retired (measured 2026-12-11T02:0xZ: /trades, /activity, /positions and
+# /v1/leaderboard all answer {"error":"Data API v1 has been retired"}). This script was the last
+# fetcher still pointed at it, so its wire half had been returning 0 rows and the census below had
+# been quoting the committed cache as if it were current. v2 is cursor-paged and snake_case.
+DATA_API = "https://data-api.polymarket.com/v2/trades"
+PAGES = 6          # up to 6 pages x 500 prints per wallet, ~6 weeks of a busy wallet
 PAGE = 500
+_V2_TO_V1 = {"token_id": "asset", "condition_id": "conditionId", "outcome_index": "outcomeIndex",
+             "transaction_hash": "transactionHash", "proxy_wallet": "proxyWallet"}
+KEEP_FIELDS = ("side", "asset", "conditionId", "size", "price", "timestamp", "title", "slug",
+               "outcome", "outcomeIndex")
 OFFLINE = "--offline" in sys.argv
 ONLY_CENSUS = "--only-census" in sys.argv
 ONLY_EXIT = "--only-exit" in sys.argv
@@ -62,6 +71,38 @@ def _load_velocity():
 
 _pv = _load_velocity()
 truth_of = _pv.truth_of
+
+POP_FAILURES = []   # populated by positions(); main() exits 2 if any section failed to reconcile
+
+
+def _load_population():
+    """scripts/lib/population.py -- the ONE place that decides which settled legs are positions."""
+    import importlib.util
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    spec = importlib.util.spec_from_file_location("population", os.path.join(root, "scripts", "lib", "population.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+POP = _load_population()
+
+
+def positions(rows, population, clock, level, pnl_of=lambda r: r["pnl"] or 0.0):
+    """EXCLUDE fillStatus='unfilled' from a settled population, never zero it.
+
+    Prints the basis (population / clock / level / counts / excluded money) and reconciles
+    booked = kept + excluded. Returns (kept_rows, ok); ok False means the caller must not
+    publish the section's number as a measurement (card fill-aware-population-sweep).
+    """
+    kept, gone = POP.split(rows, status_of=lambda r: r["fillStatus"])
+    ex_pnl = sum(pnl_of(r) for r in gone)
+    print("  " + POP.basis_line(population=population, clock=clock, level=level,
+                                booked=len(rows), kept=len(kept), excluded=len(gone),
+                                excluded_pnl=ex_pnl))
+    ok, msg = POP.reconcile(len(rows), len(kept), len(gone))
+    print("  " + msg)
+    return kept, ok
 
 
 def con():
@@ -85,21 +126,67 @@ def usd(x):
 
 
 # ---------------------------------------------------------------- §SS.1 flow
-def _curl_wallet(addr, pages=PAGES):
-    out = []
-    for i in range(pages):
-        url = f"{DATA_API}?user={addr}&limit={PAGE}&offset={i * PAGE}"
-        p = subprocess.run(["curl", "-s", "--max-time", "25", url],
-                           capture_output=True, text=True)
+def parse_trades_payload(payload):
+    """v2 envelope -> (rows, next_cursor, error). Never raises; the caller must act on `error`.
+
+    A v1-shaped list is tolerated (v2 does not produce one). An error envelope is RETURNED as an
+    error, never read as 'this wallet has no trades' -- that confusion is how a retired route looked
+    like a quiet wallet for six weeks.
+    """
+    if isinstance(payload, list):
+        return [alias_row(r) for r in payload], None, None
+    if not isinstance(payload, dict):
+        return [], None, f"unparseable payload ({type(payload).__name__})"
+    if payload.get("error"):
+        return [], None, str(payload["error"])
+    rows = payload.get("data")
+    if rows is None:
+        return [], None, None
+    if not isinstance(rows, list):
+        return [], None, "payload['data'] is not a list"
+    pag = payload.get("pagination") or {}
+    return [alias_row(r) for r in rows], pag.get("next_cursor"), None
+
+
+def alias_row(row):
+    out = dict(row)
+    for k2, k1 in _V2_TO_V1.items():
+        if out.get(k1) is None and out.get(k2) is not None:
+            out[k1] = out[k2]
+    return {k: out.get(k) for k in KEEP_FIELDS}
+
+
+def _http_json(url):
+    """One GET -> parsed JSON. RAISES on a non-JSON body so the caller cannot read it as 'no rows'."""
+    p = subprocess.run(["curl", "-s", "--max-time", "25", url], capture_output=True, text=True)
+    return json.loads(p.stdout)
+
+
+def _curl_wallet(addr, pages=PAGES, errors=None, fetch=None):
+    get = fetch or _http_json
+    out, cursor, seen = [], None, set()
+    for _ in range(pages):
+        url = f"{DATA_API}?user={addr}&limit={PAGE}" + (f"&cursor={urllib.parse.quote(cursor)}" if cursor else "")
         try:
-            rows = json.loads(p.stdout)
-        except Exception:
+            payload = get(url)
+        except Exception as e:
+            if errors is not None:
+                errors.append(f"{addr[:10]}: unparseable response ({e})")
             break
-        if not isinstance(rows, list) or not rows:
+        rows, nxt, err = parse_trades_payload(payload)
+        if err:
+            if errors is not None:
+                errors.append(f"{addr[:10]}: {err}")
+            break
+        if not rows:
             break
         out.extend(rows)
-        if len(rows) < PAGE:
+        # The CURSOR is authoritative: a short page with a next_cursor still has prints behind it
+        # (v2 honours limit=500, but a route that caps lower must not be read as the end of tape).
+        if not nxt or nxt in seen:
             break
+        seen.add(nxt)
+        cursor = nxt
         time.sleep(0.25)
     return out
 
@@ -114,18 +201,39 @@ def flow_census(c, refresh=False):
             cache = json.load(open(FLOW_CACHE))
         except Exception:
             cache = {}
+    # A cached wallet that is no longer TRACKED is not part of this population: SS.2's round trips
+    # and SS.4's reach iterate the cache itself, so a stale entry would enter those numbers with a
+    # different clock. Drop them from the in-memory population and say so.
+    stale = sorted(set(cache) - set(tracked))
+    if stale:
+        print(f"  cache held {len(stale)} wallet(s) no longer tracked -- dropped from every figure "
+              f"below (they are re-fetched if re-tracked)")
+        cache = {a: r for a, r in cache.items() if a in tracked}
     fetched = 0
+    errors = []
     if not OFFLINE and (refresh or not cache):
         for a in tracked:
-            rows = _curl_wallet(a)
+            rows = _curl_wallet(a, errors=errors)
             if rows:
-                cache[a] = [{k: r.get(k) for k in
-                             ("side", "asset", "conditionId", "size", "price", "timestamp",
-                              "title", "slug", "outcome", "outcomeIndex")} for r in rows]
+                cache[a] = rows
                 fetched += 1
-        json.dump(cache, open(FLOW_CACHE, "w"))
+        if fetched:
+            # Only overwrite the committed cache when the wire actually answered: a failed fetch
+            # must not be laundered into a fresh-looking artifact.
+            json.dump(cache, open(FLOW_CACHE, "w"))
+    clock = "cache missing"
+    if os.path.exists(FLOW_CACHE):
+        clock = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(os.path.getmtime(FLOW_CACHE)))
     print(f"\n=== SS.1  FLOW CENSUS -- {len(tracked)} tracked wallets, "
-          f"{fetched} fetched this run, {len(cache)} cached ===")
+          f"{fetched} fetched this run, {len(cache)} wallets in cache ===")
+    print(f"  [basis FLOW: source = data-api /v2/trades per tracked wallet (<= {PAGES} x {PAGE} "
+          f"prints), clock = cache written {clock}, level = one print by one tracked wallet]")
+    if errors:
+        print(f"  WIRE ERRORS on {len(errors)} wallet(s) -- first 3: {errors[:3]}")
+    if not OFFLINE and (refresh or not cache) and fetched == 0 and tracked:
+        print("  FETCH RETURNED ZERO WALLETS: the wire half of this report is DEAD (a retired route, "
+              "a block, or an unreachable host) and every figure below is the committed cache at "
+              "the clock above, NOT a current read. Do not quote SS.1-SS.4/SS.6 as today's flow.")
     tb = ts_ = 0
     tb_n = ts_n = 0
     per = []
@@ -222,10 +330,14 @@ def book_overlap(c, cache, rt):
     for r in rt:
         sells_by[r["wallet"]].append((r["sell_ts"], r["cid"], r["outcome"], r["sell_px"]))
 
-    legs = c.execute("""SELECT id, walletAddress w, marketId m, outcome o, entryPrice px,
-                               simulatedPositionSize n, realizedPnl pnl, status st,
-                               openedAt, closedAt, resolvedAt
-                        FROM PaperTrade WHERE isDemo=0 AND status IN ('resolved','closed')""").fetchall()
+    booked = c.execute("""SELECT id, walletAddress w, marketId m, outcome o, entryPrice px,
+                                 simulatedPositionSize n, realizedPnl pnl, status st, fillStatus,
+                                 openedAt, closedAt, resolvedAt
+                          FROM PaperTrade WHERE isDemo=0 AND status IN ('resolved','closed')""").fetchall()
+    legs, ok = positions(booked, population="settled PaperTrade legs (isDemo=0, status resolved+closed)",
+                         clock="openedAt (entry vintage)", level="one leg")
+    if not ok:
+        POP_FAILURES.append("SS.3")
     rows = []
     n_no_cid = 0
     for L in legs:
@@ -329,12 +441,16 @@ def mark_path(c):
     """
     print("\n=== SS.5  THE MARK PATH OF OUR OWN FILLS (is the repricing ours to take?) ===")
     HORIZONS = [(2.5, 3.0), (24.0, 12.0), (168.0, 48.0)]
-    legs = c.execute("""SELECT id, botId, marketId m, outcome o, entryPrice px,
-                               simulatedPositionSize n, realizedPnl pnl, status st,
-                               openedAt, COALESCE(resolvedAt, closedAt) doneAt
-                        FROM PaperTrade
-                        WHERE isDemo=0 AND status IN ('resolved','closed')""").fetchall()
-    print(f"  population: {len(legs):,} finished legs (resolved + early-closed)")
+    booked = c.execute("""SELECT id, botId, marketId m, outcome o, entryPrice px,
+                                 simulatedPositionSize n, realizedPnl pnl, status st, fillStatus,
+                                 openedAt, COALESCE(resolvedAt, closedAt) doneAt
+                          FROM PaperTrade
+                          WHERE isDemo=0 AND status IN ('resolved','closed')""").fetchall()
+    legs, ok = positions(booked, population="finished PaperTrade legs (isDemo=0, resolved + early-closed)",
+                         clock="openedAt for the mark target; doneAt not used here", level="one leg")
+    if not ok:
+        POP_FAILURES.append("SS.5")
+    print(f"  population: {len(legs):,} finished positions (resolved + early-closed, unfilled excluded)")
     res = {h[0]: [] for h in HORIZONS}
     covered = {h[0]: 0 for h in HORIZONS}
     for L in legs:
@@ -523,26 +639,42 @@ def entry_lag(c):
     If edge decays with lag, the fast lane is the first change aimed at the source.
     """
     print("\n=== SS.7  ENTRY LAG: are we copying an informative print at all? ===")
-    rows = c.execute("""SELECT p.id, p.marketId m, p.outcome o, p.entryPrice px,
-                               p.simulatedPositionSize n, p.realizedPnl pnl, p.status st,
-                               p.openedAt, (j.createdAt - o.timestamp) lag_ms
-                        FROM PaperTrade p
-                        JOIN DecisionJournal j ON j.id = p.decisionJournalId
-                        JOIN ObservedTrade o ON o.id = j.observedTradeId
-                        WHERE p.isDemo=0""").fetchall()
-    lags = [r["lag_ms"] / 60000.0 for r in rows if r["lag_ms"] is not None]
-    lags = [x for x in lags if x >= 0]
-    if not lags:
+    booked = c.execute("""SELECT p.id, p.marketId m, p.outcome o, p.entryPrice px,
+                                 p.simulatedPositionSize n, p.realizedPnl pnl, p.status st,
+                                 p.fillStatus, p.openedAt, (j.createdAt - o.timestamp) lag_ms
+                          FROM PaperTrade p
+                          JOIN DecisionJournal j ON j.id = p.decisionJournalId
+                          JOIN ObservedTrade o ON o.id = j.observedTradeId
+                          WHERE p.isDemo=0""").fetchall()
+    # The LAG distribution is an entry-time statistic (every leg that got a decision, open or not).
+    # The settled-edge and mark arms below are PnL reads and run on POSITIONS only.
+    lags_all = [r["lag_ms"] / 60000.0 for r in booked if r["lag_ms"] is not None]
+    lags_all = [x for x in lags_all if x >= 0]
+    # The GATED population is the settled one (that is the population every PnL/mark arm below
+    # reads); the open legs still count in the entry-time lag distribution and nothing else.
+    settled_rows = [r for r in booked if r["st"] in ("resolved", "closed")]
+    pos_settled, ok = positions(
+        settled_rows,
+        population="settled PaperTrade legs with a decision lag (status resolved+closed, isDemo=0)",
+        clock="DecisionJournal.createdAt - ObservedTrade.timestamp (entry lag); PnL arms on status='resolved'",
+        level="one leg")
+    if not ok:
+        POP_FAILURES.append("SS.7")
+    pos_ids = {r["id"] for r in pos_settled}
+    if not lags_all:
         print("  no joinable legs")
         return
-    print(f"  legs with a decision lag: {len(lags):,}")
-    print(f"  lag minutes: median {statistics.median(lags):.1f}  p10 {pct(lags, .1):.1f}  "
-          f"p90 {pct(lags, .9):.1f}  p99 {pct(lags, .99):.1f}  max {max(lags):.1f}")
+    print(f"  legs with a decision lag: {len(lags_all):,} (all statuses, entry-time read; "
+          f"{len(pos_settled):,} of the settled legs survive the fill-aware exclusion and carry the "
+          f"PnL arms below)")
+    print(f"  lag minutes: median {statistics.median(lags_all):.1f}  p10 {pct(lags_all, .1):.1f}  "
+          f"p90 {pct(lags_all, .9):.1f}  p99 {pct(lags_all, .99):.1f}  max {max(lags_all):.1f}")
     buckets = [(0, 5), (5, 15), (15, 30), (30, 60), (60, 240), (240, 1e9)]
-    print("  settled-edge and +2.5h mark change by lag bucket:")
+    print("  settled-edge and +2.5h mark change by lag bucket "
+          "(legs = every status in the bucket; settled = POSITIONS with status='resolved'):")
     for lo, hi in buckets:
-        sub = [r for r in rows if r["lag_ms"] is not None and lo <= r["lag_ms"] / 60000.0 < hi]
-        settled = [r for r in sub if r["st"] == "resolved"]
+        sub = [r for r in booked if r["lag_ms"] is not None and lo <= r["lag_ms"] / 60000.0 < hi]
+        settled = [r for r in sub if r["st"] == "resolved" and r["id"] in pos_ids]
         if not sub:
             continue
         ntl = sum(r["n"] for r in settled)
@@ -566,7 +698,7 @@ def entry_lag(c):
     # how much flow the drift gate kills, as context for the lag
     print("  context: the +/-0.4c drift gate is the book's #1 skip reason (28.9% of skips, "
           "2026-09-20 read) -- with a median lag of "
-          f"{statistics.median(lags):.0f} min, a 0.4c tolerance is a very tight filter on a "
+          f"{statistics.median(lags_all):.0f} min, a 0.4c tolerance is a very tight filter on a "
           "market the source has just traded.")
 
 
@@ -576,10 +708,15 @@ def entry_is_the_game(c):
     print("\n=== SS.8  THE ENTRY IS THE WHOLE GAME -- priced on the book itself ===")
     now = int(time.time() * 1000)
     for label, since in (("all-time", 0), ("last 90d", now - 90 * 86400000)):
-        legs = c.execute("""SELECT entryPrice px, simulatedPositionSize n, realizedPnl pnl,
-                                   status st, openedAt, COALESCE(resolvedAt, closedAt) doneAt
-                            FROM PaperTrade WHERE isDemo=0 AND status IN ('resolved','closed')
-                              AND openedAt >= ?""", (since,)).fetchall()
+        booked = c.execute("""SELECT entryPrice px, simulatedPositionSize n, realizedPnl pnl,
+                                     status st, fillStatus, openedAt,
+                                     COALESCE(resolvedAt, closedAt) doneAt
+                              FROM PaperTrade WHERE isDemo=0 AND status IN ('resolved','closed')
+                                AND openedAt >= ?""", (since,)).fetchall()
+        legs, ok = positions(booked, population=f"settled PaperTrade legs, {label} (isDemo=0)",
+                             clock="openedAt (window) / doneAt for capital-days", level="one leg")
+        if not ok:
+            POP_FAILURES.append(f"SS.8/{label}")
         res = [L for L in legs if L["st"] == "resolved"]
         clo = [L for L in legs if L["st"] == "closed"]
         def agg(xs):
@@ -605,10 +742,14 @@ def entry_is_the_game(c):
               f"{usd(gain)} of extra settlement value on {usd(ntr)} of notional "
               f"({100 * gain / ntr if ntr else 0:.1f}% of notional)")
     # capital-days, and profit per capital-day, on the finished book
-    legs = c.execute("""SELECT entryPrice px, simulatedPositionSize n, realizedPnl pnl,
-                               openedAt, COALESCE(resolvedAt, closedAt) doneAt
-                        FROM PaperTrade WHERE isDemo=0 AND status IN ('resolved','closed')
-                          AND doneAt IS NOT NULL""").fetchall()
+    booked = c.execute("""SELECT entryPrice px, simulatedPositionSize n, realizedPnl pnl, fillStatus,
+                                 openedAt, COALESCE(resolvedAt, closedAt) doneAt
+                          FROM PaperTrade WHERE isDemo=0 AND status IN ('resolved','closed')
+                            AND doneAt IS NOT NULL""").fetchall()
+    legs, ok = positions(booked, population="finished PaperTrade legs with a doneAt (isDemo=0)",
+                         clock="openedAt -> doneAt for capital-days", level="one leg")
+    if not ok:
+        POP_FAILURES.append("SS.8/finished-book")
     cd = sum(L["n"] * max((L["doneAt"] - L["openedAt"]) / 86400000.0, 0) for L in legs
              if isinstance(L["doneAt"], int) and isinstance(L["openedAt"], int))
     pnl = sum(L["pnl"] or 0 for L in legs)
@@ -621,7 +762,71 @@ def entry_is_the_game(c):
               f"(current open book: $5,155)")
 
 
+def self_test() -> int:
+    """Arms for the wire half. The retired-v1 arm reproduces the exact payload that made this
+    report quote a six-week-old cache as current."""
+    fails = 0
+    arms = 0
+
+    def arm(name, cond, detail=""):
+        nonlocal fails, arms
+        arms += 1
+        if not cond:
+            fails += 1
+        print("  " + ("PASS" if cond else "FAIL") + "  " + name + ((" -- " + detail) if detail and not cond else ""))
+
+    v2 = {"data": [{"proxy_wallet": "0xabc", "side": "BUY", "token_id": "123", "condition_id": "0xcd",
+                    "size": 10.0, "price": 0.4, "timestamp": 100, "title": "T", "slug": "s",
+                    "outcome": "Yes", "outcome_index": 0, "icon": "junk"}],
+          "pagination": {"limit": 500, "offset": 0, "has_more": True, "next_cursor": "CUR1"}}
+    rows, nxt, err = parse_trades_payload(v2)
+    arm("v2 snake_case is aliased to the v1 field names the report reads",
+        (rows[0]["asset"], rows[0]["conditionId"], rows[0]["outcomeIndex"]) == ("123", "0xcd", 0),
+        str(rows[0]))
+    arm("the v2 cursor is lifted out of pagination.next_cursor", nxt == "CUR1", str(nxt))
+    arm("KEEP_FIELDS projects: a field the report never reads (icon) is dropped",
+        "icon" not in rows[0], str(sorted(rows[0])))
+
+    retired = {"error": "Data API v1 has been retired",
+               "migration": "https://data-api.polymarket.com/v2/"}
+    rows, nxt, err = parse_trades_payload(retired)
+    arm("the RETIRED-v1 envelope is an ERROR, never 'this wallet has no trades'",
+        err is not None and rows == [], str(err))
+
+    rows, nxt, err = parse_trades_payload("not json")
+    arm("a non-dict, non-list payload is an error", err is not None, str(err))
+    rows, nxt, err = parse_trades_payload({"data": {"oops": 1}})
+    arm("data that is not a list is an error", err is not None, str(err))
+    rows, nxt, err = parse_trades_payload({"data": None, "pagination": {"has_more": False}})
+    arm("data: null is an EMPTY page, not an error (v2 reports a miss this way)",
+        rows == [] and err is None, str(err))
+
+    # paging: three pages followed, then a repeated cursor must stop (no infinite loop)
+    pages = {0: v2, 1: dict(v2, pagination={"next_cursor": "CUR2", "has_more": True}),
+             2: dict(v2, pagination={"next_cursor": "CUR2", "has_more": True})}
+    calls = []
+
+    def fake_fetch(url):
+        calls.append(url)
+        return pages[min(len(calls) - 1, 2)]
+
+    out = _curl_wallet("0xabc", pages=6, fetch=fake_fetch)
+    arm("cursor paging follows next_cursor", len(calls) == 3 and "/v2/trades" in calls[0], str(calls))
+    arm("a REPEATED cursor stops the loop instead of re-reading it",
+        len(calls) == 3 and "cursor=CUR2" in calls[2], str(calls[-1] if calls else ""))
+    arm("every page is kept (3 pages x 1 row)", len(out) == 3, str(len(out)))
+
+    errs = []
+    out = _curl_wallet("0xabc", pages=6, errors=errs, fetch=lambda u: retired)
+    arm("a dead route yields 0 rows AND records the error", out == [] and len(errs) == 1, str(errs))
+
+    print("selftest: " + str(arms - fails) + "/" + str(arms) + " arms")
+    return 1 if fails else 0
+
+
 def main():
+    if "--self-test" in sys.argv:
+        return self_test()
     c = con()
     refresh = "--refresh" in sys.argv
     cache, tracked = flow_census(c, refresh=refresh)
@@ -637,7 +842,12 @@ def main():
             entry_is_the_game(c)
     print("\n(§SS cost basis: simulatedPositionSize = dollars at risk; "
           "exit/settlement PnL = n*(c/p - 1).)")
+    if POP_FAILURES:
+        print(f"POPULATION FAILURE in {', '.join(POP_FAILURES)}: booked != positions + excluded -- "
+              f"those sections' numbers are NOT measurements. Exit 2.")
+        return 2
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main() or 0)
