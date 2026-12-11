@@ -68,6 +68,19 @@ $BOUNDED --timeout 300 --label "export:training" -- npm run --silent export:trai
   | grep -E "Exported [0-9]+ rows|: n=[0-9]+ y_net_entry=|^(  (label arms|market features|columns|target distribution|sums):)|pnl_(gross|net_entry|net_full):|reconciliation:|reproduce:" || true
 $BOUNDED --timeout 300 --label "update:rules" -- npm run --silent update:rules 2>&1 | tail -2 \
   || echo "[EOD] update:rules BOUNDED OUT or failed — the rules pass is deferred, the report is NOT"
+# 2026-12-11 self-audit (Lane B, executing approved card rec-3b23582bf28f).
+# update:rules is the only SCHEDULED writer of RuleSet rows, and BotBankroll's min/max columns
+# are DISPLAY-ONLY with no writer at all — so every kellyMaxSizeUsd move left the row advertising
+# the OLD ceiling and nothing said so. Measured: v75 cut it 100->25 on 12-03, the row still said
+# 100 on 12-10, and profit-velocity published it as `clip $0.10-$100.00` against a book whose
+# largest C-200 clip since the cut was $25.00 (136 legs). The monthly verifier could not speak
+# until 2027-01-01. Mirror the enforced ceilings onto the display rows immediately after the
+# rules pass, then verify: the rail is now consistent every night and drift cannot outlive a day.
+# Non-fatal by design (the columns move nothing), but it is LOUD in this log and in the failure.
+$BOUNDED --timeout 120 --label "mirror:bankroll-limits" -- npm run --silent mirror:bankroll-limits -- --apply 2>&1 | tail -5 \
+  || echo "[EOD] mirror:bankroll-limits BOUNDED OUT or failed — the display rail may be stale (verify line below is the check)"
+$BOUNDED --timeout 120 --label "verify:bankroll-limits" -- npm run --silent verify:bankroll-limits 2>&1 \
+  | grep -E "^PASS:|DRIFT|^FAIL" || echo "[EOD] verify:bankroll-limits printed no PASS/DRIFT line — treat the display rail as UNVERIFIED"
 # polycopy-edge-cost-pair (2026-09-23): the report body grew 23 → 28 lines when
 # the edge/copy-cost block landed, so `tail -20` would have dropped the report
 # HEADER and the whole STANDARD block from the log (the report itself is
