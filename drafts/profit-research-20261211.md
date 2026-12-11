@@ -51,7 +51,7 @@ waiting, no hindsight*:
 | 0.00–0.10 | 35 | **+15.2%** |
 | 0.10–0.20 | 57 | **+5.9%** |
 | 0.20–0.40 | 138 | +2.2% |
-| 0.40+ | 258 | +1.2% |
+| 0.40+ | 258 | +1.3% |
 | **all** | **488** | **+3.02%** (median +0.5c; not tail-driven) |
 
 What that does to the lane that "carries the profit", applying the measured rate to the
