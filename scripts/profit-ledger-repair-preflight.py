@@ -240,9 +240,12 @@ def fetch_price(token_id, ts_ms, offline, window_s=900):
     start = int(ts_ms / 1000) - window_s
     end = int(ts_ms / 1000) + window_s
     try:
-        h = http_json(f"https://clob.polymarket.com/prices-history?market={token_id}"
-                      f"&startTs={start}&endTs={end}&fidelity=1")
-        pts = h.get("history", []) if isinstance(h, dict) else (h if isinstance(h, list) else [])
+        # migrated 2026-12-11 (CLOB /prices-history retired, 410) -> Data API v2
+        h = http_json(f"https://data-api.polymarket.com/v2/prices-history?token_id={token_id}"
+                      f"&start={start}&end={end}")
+        rows = h.get("data", []) if isinstance(h, dict) else (h if isinstance(h, list) else [])
+        pts = [{"t": r["timestamp"], "p": r["price"]} for r in rows
+               if isinstance(r, dict) and "timestamp" in r and "price" in r]
     except Exception:
         pts = []
     best = None

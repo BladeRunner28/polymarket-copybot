@@ -144,14 +144,16 @@ def market(cid):
 
 def series(token, t0_s, win, fidelity=5):
     key = f"{token[:16]}-{t0_s}-f{fidelity}"
-    j = ft._get(f"https://clob.polymarket.com/prices-history?market={token}"
-                f"&startTs={t0_s}&endTs={t0_s + win}&fidelity={fidelity}", "ph", key)
+    t0_s = int(t0_s)  # float epochs render as "…123.0" and the API answers 400
+    # migrated 2026-12-11: CLOB /prices-history -> 410 Gone; Data API v2 serves the tape.
+    j = ft._get(f"https://data-api.polymarket.com/v2/prices-history?token_id={token}"
+                f"&start={t0_s}&end={t0_s + win}", "ph2", key)
     if not isinstance(j, dict) or j.get("__error__"):
         return None
-    h = j.get("history")
+    h = j.get("data")
     if not isinstance(h, list):
         return None
-    return [(int(p["t"]), float(p["p"])) for p in h if "t" in p and "p" in p]
+    return [(int(p["timestamp"]), float(p["price"])) for p in h if "timestamp" in p and "price" in p]
 
 
 def price_at(s, t_s):

@@ -97,13 +97,18 @@ export function isAlreadyDecided(price: number | null | undefined): boolean {
  */
 export function parsePricesHistory(payload: unknown): PricePoint[] {
   if (!payload || typeof payload !== "object") return [];
-  const history = (payload as { history?: unknown }).history;
-  if (!Array.isArray(history)) return [];
+  // Two shapes on purpose: the retired CLOB read served { history: [{t,p}] }, the Data
+  // API v2 replacement (migration 2026-12-11) serves { data: [{timestamp,price}] }.
+  const legacy = (payload as { history?: unknown }).history;
+  const v2 = (payload as { data?: unknown }).data;
+  const rows = Array.isArray(legacy) ? legacy : Array.isArray(v2) ? v2 : null;
+  if (!rows) return [];
   const out: PricePoint[] = [];
-  for (const row of history) {
+  for (const row of rows) {
     if (!row || typeof row !== "object") continue;
-    const t = (row as { t?: unknown }).t;
-    const p = (row as { p?: unknown }).p;
+    const raw = row as { t?: unknown; p?: unknown; timestamp?: unknown; price?: unknown };
+    const t = typeof raw.t === "number" ? raw.t : raw.timestamp;
+    const p = typeof raw.p === "number" ? raw.p : raw.price;
     if (typeof t !== "number" || !Number.isFinite(t)) continue;
     if (typeof p !== "number" || !Number.isFinite(p)) continue;
     if (p < 0 || p > 1) continue;

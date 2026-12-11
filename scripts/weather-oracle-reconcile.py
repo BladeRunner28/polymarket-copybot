@@ -41,6 +41,7 @@ UA = {"User-Agent": "medusa-weather-recon/1.0 (read-only research)"}
 KALSHI = "https://api.elections.kalshi.com/trade-api/v2"
 GAMMA = "https://gamma-api.polymarket.com"
 CLOB = "https://clob.polymarket.com"
+DATA_API = "https://data-api.polymarket.com"
 IEM = "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py"
 GHCN = "https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access"
 CP_STATION = "USW00094728"   # Central Park  (Kalshi CLINYC oracle)
@@ -380,7 +381,11 @@ def main() -> int:
         e = json.loads(get(f"{GAMMA}/events?slug={slug}"))[0]
         m = e["markets"][0]
         tok = json.loads(m["clobTokenIds"])[0]
-        h = json.loads(get(f"{CLOB}/prices-history?market={tok}&interval=max&fidelity=60")).get("history", [])
+        # migrated 2026-12-11: CLOB /prices-history is 410 Gone; Data API v2 serves the tape
+        now_s = int(time.time())
+        h = json.loads(get(f"{DATA_API}/v2/prices-history?token_id={tok}"
+                           f"&start={now_s - 30 * 86400}&end={now_s}&bucketSeconds=3600")).get("data", [])
+        h = [{"t": r["timestamp"], "p": r["price"]} for r in h if "timestamp" in r and "price" in r]
         if h:
             f0 = dt.datetime.fromtimestamp(h[0]["t"], dt.timezone.utc)
             f1 = dt.datetime.fromtimestamp(h[-1]["t"], dt.timezone.utc)

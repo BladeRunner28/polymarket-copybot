@@ -164,14 +164,18 @@ def market_tokens(cid):
 
 def series(token, t0_s, win, fidelity, kind):
     key = f"{token[:16]}-{t0_s}-w{win}-f{fidelity}"
-    j = _get(f"https://clob.polymarket.com/prices-history?market={token}"
-             f"&startTs={t0_s}&endTs={t0_s + win}&fidelity={fidelity}", kind, key)
+    t0_s = int(t0_s)  # float epochs render as "…123.0" and the API answers 400
+    # CLOB /prices-history retired 2026-12-11 (410) -> Data API v2. No bucketSeconds on
+    # purpose: the venue serves its own best resolution, and a forced 60s bucket returns
+    # an EMPTY series for older markets (measured: 0 rows at b=60 vs 136 at default).
+    j = _get(f"https://data-api.polymarket.com/v2/prices-history?token_id={token}"
+             f"&start={t0_s}&end={t0_s + win}", kind + "-v2", key)
     if not isinstance(j, dict) or j.get("__error__"):
         return None
-    h = j.get("history")
+    h = j.get("data")
     if not isinstance(h, list):
         return None
-    return [(int(p["t"]), float(p["p"])) for p in h if "t" in p and "p" in p]
+    return [(int(p["timestamp"]), float(p["price"])) for p in h if "timestamp" in p and "price" in p]
 
 
 # ------------------------------------------------------------------ population

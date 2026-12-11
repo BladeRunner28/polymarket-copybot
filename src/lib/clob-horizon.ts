@@ -26,6 +26,10 @@ import { normalizeOutcomeLabel } from "./resolution";
 import { horizonReads, parsePricesHistory, type HorizonRead, type PricePoint } from "./decision-provenance";
 
 const CLOB_API = "https://clob.polymarket.com";
+// CLOB /prices-history was RETIRED 2026-12-11 (410 Gone, "CLOB price history has been
+// retired"); the venue's own migration points at the Data API v2 read. Same minute tape,
+// different path, param names (token_id/start/end) and payload (data[] not history[]).
+const DATA_API = "https://data-api.polymarket.com";
 const UA = "copybot-research/0.1 (paper-trading-only)";
 
 export type ClobMarket = {
@@ -72,7 +76,7 @@ export async function tokenTape(tokenId: string, decisionMs: number): Promise<Pr
   let points: PricePoint[] = [];
   try {
     const res = await fetch(
-      `${CLOB_API}/prices-history?market=${encodeURIComponent(tokenId)}&startTs=${startTs}&endTs=${startTs + 24 * 3600}&fidelity=1`,
+      `${DATA_API}/v2/prices-history?token_id=${encodeURIComponent(tokenId)}&start=${startTs}&end=${startTs + 24 * 3600}`,
       { headers: { accept: "application/json", "user-agent": UA }, signal: AbortSignal.timeout(20000) }
     );
     points = res.ok ? parsePricesHistory(await res.json()) : [];

@@ -58,6 +58,7 @@ DB = "prisma/dev.db"
 TRUTH = os.path.join("data", "longshot-token-truth.json")
 ARTIFACT = os.path.join("data", "longshot-token-basis.json")
 CLOB = "https://clob.polymarket.com"
+DATA_API = "https://data-api.polymarket.com"
 UA = "medusa-copybot/1.0 (paper-trading-only)"
 STAKE = 20.0
 PRICE_SIDE_FIX_ISO = "2026-11-09"       # the fbf9073 write fix; the frame-defect era boundary
@@ -295,12 +296,13 @@ def refresh_truth(legs, cache):
         t0 = int(iso_to_epoch(leg["decided_at"]))
         best = {}
         for t in toks:
-            js = _get("%s/prices-history?market=%s&startTs=%d&endTs=%d&fidelity=1"
-                      % (CLOB, t[2], t0 - 900, t0 + 900))
+            # migrated 2026-12-11 (CLOB /prices-history -> 410) to the Data API v2 tape
+            js = _get("%s/v2/prices-history?token_id=%s&start=%d&end=%d"
+                      % (DATA_API, t[2], t0 - 900, t0 + 900))
             time.sleep(0.15)
-            pts = [p for p in ((js or {}).get("history") or []) if "p" in p]
+            pts = [p for p in ((js or {}).get("data") or []) if "price" in p]
             if pts:
-                best[t[2]] = min(abs(float(p["p"]) - leg["entry"]) for p in pts)
+                best[t[2]] = min(abs(float(p["price"]) - leg["entry"]) for p in pts)
         vote, lab_best, sib_best = identity_vote(toks, mine[0], best)
         tape[key] = {
             "identity": vote,

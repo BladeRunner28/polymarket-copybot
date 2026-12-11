@@ -139,16 +139,22 @@ def market_tokens(cid):
 
 
 def series(token, t0_s, win=WINDOW_S):
-    """Minute-level price series for [t0, t0+win]. Returns [(t, p)] or None."""
+    """Minute-level price series for [t0, t0+win]. Returns [(t, p)] or None.
+
+    Endpoint migrated 2026-12-11: CLOB /prices-history -> 410 Gone, Data API v2
+    (token_id/start/end/bucketSeconds, payload data[]). Cache kind bumped to "ph2"
+    so a cached 410-era body can never be read as an empty tape.
+    """
     key = f"{token[:16]}-{t0_s}"
-    j = _get(f"https://clob.polymarket.com/prices-history?market={token}"
-             f"&startTs={t0_s}&endTs={t0_s + win}&fidelity=1", "ph", key)
+    t0_s = int(t0_s)  # legs carry openedTs as a float; the API rejects a ".0" epoch ("HTTP 400")
+    j = _get(f"https://data-api.polymarket.com/v2/prices-history?token_id={token}"
+             f"&start={t0_s}&end={t0_s + win}", "ph2", key)
     if not isinstance(j, dict) or j.get("__error__"):
         return None, (j or {}).get("__error__", "bad body")
-    h = j.get("history")
+    h = j.get("data")
     if not isinstance(h, list):
         return None, str(j)[:60]
-    return [(int(p["t"]), float(p["p"])) for p in h if "t" in p and "p" in p], None
+    return [(int(p["timestamp"]), float(p["price"])) for p in h if "timestamp" in p and "price" in p], None
 
 
 # ------------------------------------------------------------------ legs + token map
