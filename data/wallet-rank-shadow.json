@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T11:55:58Z",
+ "generated_at": "2026-12-10T11:56:04Z",
  "mode": "shadow",
  "lane": "A / shadow-only -- no selection, status, size or rule changes",
  "shadow_start_ms": 1794248012000,
@@ -17,21 +17,21 @@
   "rule_fix": "2026-11-11: verdict() was keyed on the arm's own excess CI. It printed PASS for hard_q with the arm-minus-baseline CI at [-2.91, +5.99]. Now binds on the difference; that case reads TIE."
  },
  "truth": {
-  "markets": 60080,
-  "settled": 53254,
-  "coverage_pct": 8.353
+  "markets": 61191,
+  "settled": 54161,
+  "coverage_pct": 8.385
  },
- "bets_joined": 841115,
- "bets_fit": 450955,
- "bets_forward": 390160,
+ "bets_joined": 853863,
+ "bets_fit": 452427,
+ "bets_forward": 401436,
  "wallets_fit": 1543,
- "bh_family_m": 1361,
- "eligible_neff8": 1143,
+ "bh_family_m": 1368,
+ "eligible_neff8": 1144,
  "eb": {
-  "tau2": 24.338118324948006,
-  "tau": 4.933367848128498,
-  "var_x": 79.99333376745284,
-  "mean_se2": 55.65521544250483,
+  "tau2": 23.809426986197067,
+  "tau": 4.879490443293958,
+  "var_x": 79.43781676539233,
+  "mean_se2": 55.62838977919526,
   "note": null
  },
  "arms": {
@@ -94,7 +94,7 @@
     "0xfd0b70ec885499eb7e1bee28f51a112c46675df6"
    ],
    "of_track": 2,
-   "refit_admitted": 63
+   "refit_admitted": 62
   },
   "shrunk": {
    "admitted": 589,
@@ -690,7 +690,7 @@
     "0x66c1a6fe836ff555ca32848646acedbbe93bfa3f"
    ],
    "of_track": 13,
-   "refit_admitted": 599
+   "refit_admitted": 601
   }
  },
  "baseline": {
@@ -747,88 +747,88 @@
    "0x7f3fdcee40e8711b9480b87dbbbc62cb8bdb8517",
    "0xba389f76b0119aed07c53c9029852664bd97e406"
   ],
-  "screened_thin": 400
+  "screened_thin": 399
  },
  "forward": {
   "baseline": {
-   "bets": 9294,
-   "markets": 8835,
-   "mean": -0.10782369079313045,
-   "t": -0.29861877441011564,
-   "df": 8834,
-   "p_pos": 0.6173810187362019,
-   "ci_lo": -0.790174429532554,
-   "ci_hi": 0.5866143064925453
+   "bets": 9526,
+   "markets": 9059,
+   "mean": -0.09866031558865021,
+   "t": -0.27672215823016516,
+   "df": 9058,
+   "p_pos": 0.609000114907442,
+   "ci_lo": -0.7934477266207598,
+   "ci_hi": 0.605647004932384
   },
   "baseline_measurable_only": {
-   "bets": 9294,
-   "markets": 8835,
-   "mean": -0.10782369079313045,
-   "t": -0.29861877441011564,
-   "df": 8834,
-   "p_pos": 0.6173810187362019,
-   "ci_lo": -0.790174429532554,
-   "ci_hi": 0.5866143064925453
+   "bets": 9526,
+   "markets": 9059,
+   "mean": -0.09866031558865021,
+   "t": -0.27672215823016516,
+   "df": 9058,
+   "p_pos": 0.609000114907442,
+   "ci_lo": -0.7934477266207598,
+   "ci_hi": 0.605647004932384
   },
   "arms": {
    "hard_q": {
     "admitted": 54,
     "read": {
-     "bets": 29522,
-     "markets": 14790,
-     "mean": 1.0376085012932459,
-     "t": 4.880266962622103,
-     "df": 14789,
-     "p_pos": 5.352337538053836e-07,
-     "ci_lo": 0.6159959441705597,
-     "ci_hi": 1.4578398848144452
+     "bets": 30317,
+     "markets": 15221,
+     "mean": 1.0577563070225824,
+     "t": 5.034519969290736,
+     "df": 15220,
+     "p_pos": 2.4226047024375666e-07,
+     "ci_lo": 0.6433351131812304,
+     "ci_hi": 1.485350425623546
     },
     "vs_baseline": {
-     "mean": 1.1454321920863764,
-     "ci_lo": 0.32565259738912855,
-     "ci_hi": 1.9448692051075716,
+     "mean": 1.1564166226112327,
+     "ci_lo": 0.35977185927811617,
+     "ci_hi": 1.9822872350726062,
      "unpaired": true,
      "paired_shared": {
-      "markets": 8420,
-      "mean": 1.0991283278540247,
-      "ci_lo": 0.54186595585021,
-      "ci_hi": 1.6545914793553187
+      "markets": 8636,
+      "mean": 1.109575925148308,
+      "ci_lo": 0.5603310868587283,
+      "ci_hi": 1.6377018782892454
      }
     },
     "verdict": "PASS",
-    "why": "forward excess +1.04pp vs baseline -0.11pp, arm CI [+0.62, +1.46], n=29522; BEATS keep-the-set on the binding test: difference +1.15pp, CI [+0.54, +1.65] excludes zero (paired on 8420 shared markets)",
+    "why": "forward excess +1.06pp vs baseline -0.10pp, arm CI [+0.64, +1.49], n=30317; BEATS keep-the-set on the binding test: difference +1.16pp, CI [+0.56, +1.64] excludes zero (paired on 8636 shared markets)",
     "scored_frozen": true,
-    "refit_admitted": 63,
+    "refit_admitted": 62,
     "refit_of_track": 3
    },
    "shrunk": {
     "admitted": 589,
     "read": {
-     "bets": 154129,
-     "markets": 22178,
-     "mean": 0.46689266170879073,
-     "t": 3.429548835652949,
-     "df": 22177,
-     "p_pos": 0.0003028427308255877,
-     "ci_lo": 0.20222052426866058,
-     "ci_hi": 0.7312087947844069
+     "bets": 157412,
+     "markets": 22979,
+     "mean": 0.4153545170104146,
+     "t": 3.0795309607214993,
+     "df": 22978,
+     "p_pos": 0.0010378568909298076,
+     "ci_lo": 0.14645745608083666,
+     "ci_hi": 0.6867706300198395
     },
     "vs_baseline": {
-     "mean": 0.5747163525019212,
-     "ci_lo": -0.20126632709281028,
-     "ci_hi": 1.3286032765079292,
+     "mean": 0.5140148325990648,
+     "ci_lo": -0.24569861754706512,
+     "ci_hi": 1.2587387265132932,
      "unpaired": true,
      "paired_shared": {
-      "markets": 8816,
-      "mean": 0.40345789407572263,
-      "ci_lo": -0.20805455013346832,
-      "ci_hi": 1.0067362050281905
+      "markets": 9039,
+      "mean": 0.4235468042164092,
+      "ci_lo": -0.15381768970874846,
+      "ci_hi": 1.0240833487767553
      }
     },
     "verdict": "TIE",
-    "why": "forward excess +0.47pp vs baseline -0.11pp, arm CI [+0.20, +0.73], n=154129; TIE: beats the baseline point estimate by +0.57pp but the arm-minus-baseline CI [-0.21, +1.01] includes zero (paired on 8816 shared markets)",
+    "why": "forward excess +0.42pp vs baseline -0.10pp, arm CI [+0.15, +0.69], n=157412; TIE: beats the baseline point estimate by +0.51pp but the arm-minus-baseline CI [-0.15, +1.02] includes zero (paired on 9039 shared markets)",
     "scored_frozen": true,
-    "refit_admitted": 599,
+    "refit_admitted": 601,
     "refit_of_track": 13
    }
   }
@@ -840,7 +840,6 @@
     "0x0787a58e205a70320db638113fe8da18c8800ca3",
     "0x2d4bf8f846bf68f43b9157bf30810d334ac6ca7a",
     "0x44c1dfe43260c94ed4f1d00de2e1f80fb113ebc1",
-    "0x47ae6d13566c3418c4795c98ced1f197575eee94",
     "0x7c3db723f1d4d8cb9c550095203b686cb11e5c6b",
     "0x88b59d79b6e1659c95a0043028e5bb7a26e6205c",
     "0x9c56304c8840621ef4c1e707b4c7d708d09878d1",
@@ -849,12 +848,10 @@
     "0xa19cbababc312f9df185e49d7004c249ed1ade6b",
     "0xab155a20ff29debee4128e9dd1ea6ab8541c46e5",
     "0xe3f2ecfd3e648bdabcd3fb701ccf294f13afe1c1",
-    "0xe917ff331e805261dbc903d39965a6b64ccd9612",
-    "0xf5a3504ad3a8b079974620b3aa4fcca3f7579e12"
+    "0xe917ff331e805261dbc903d39965a6b64ccd9612"
    ],
    "removed": [
     "0x3dca854f147d9b9ecc56d37800f36b347ce23c13",
-    "0x84ad9c5c547a82ec9a08547b94bd922446e5bfb7",
     "0x8633c1c6844c5928b284a71e211584739474a08d",
     "0xc4086b708cd3a50880b7069add1a1a80000f4675",
     "0xe392d6cc6a012f306cef646f79114eb6f351c023"
@@ -864,9 +861,9 @@
    "added": [
     "0x12e321c11e950ce18a226f453750bb8964b67982",
     "0x169beef4b91e03b42c9f710b1caff7af727d44bc",
+    "0x2c335066fe58fe9237c3d3dc7b275c2a034a0563",
     "0x2e4d05beafd81a6e85bc0c6a94820d61ef34f703",
     "0x376441d19f56d43629d3872324dc2e648e13c5eb",
-    "0x3eae57986be5e0ca435102ffe1f14206ffa2e2ed",
     "0x47ae6d13566c3418c4795c98ced1f197575eee94",
     "0x49b60d2cda22653ddc8b6ef21bad6d012a7f170c",
     "0x49e0265d1a3636870df298e2ef5e681e246e9af1",
@@ -885,10 +882,12 @@
     "0xc7d02944a76b9f83b199e9090ecc92c82d241f8a",
     "0xd1049158a102840ce595efc6ab683a0cb6fbacef",
     "0xe0dbdb7f005f233f4510e4ef7e53a2f76a8df44e",
+    "0xe542afd3881c4c330ba0ebbb603bb470b2ba0a37",
     "0xe74d4976e5e034182d708a3b9df602e72d4722fd",
     "0xe95d3683ce7aa2535203359506dbeeec7ee321d9",
     "0xefb70577dc01cee93601053a2d18d419827a0870",
-    "0xf0ca28d5b0141f0a8e7b251dea80fd881cb166ed"
+    "0xf0ca28d5b0141f0a8e7b251dea80fd881cb166ed",
+    "0xf44076b9299b390a1f4bd5979d926ce989aeb009"
    ],
    "removed": [
     "0x27653cd5aab78f00563f50a03c12504a9b877ee4",
@@ -897,7 +896,6 @@
     "0x66c1a6fe836ff555ca32848646acedbbe93bfa3f",
     "0x6e32312760e4604d45a8ae69cede9ef9a0b8ab65",
     "0x764b305694b026c1acce7bf862c3b5456a146bad",
-    "0x84ad9c5c547a82ec9a08547b94bd922446e5bfb7",
     "0x8bac34bb7b51b4d63b128eb711d76706efdc35ca",
     "0x944e0472b99926f4f712fc97dc0a846a8c5d8c94",
     "0xb4f2592e67c333e73c923547cfe05e768180e5fa",
@@ -906,6 +904,7 @@
     "0xc3db6a07351313cc684759dee1722d2bb1e90f98",
     "0xcc500cbcc8b7cf5bd21975ebbea34f21b5644c82",
     "0xe392d6cc6a012f306cef646f79114eb6f351c023",
+    "0xe8c4d68aff65b38cac46987b9b65e01eb47d395d",
     "0xeb68675c06e0bb9f08ba510550912d77289ce362",
     "0xf2b0ffe9bc0452d9697f182343c54da5f9c38d32"
    ]
@@ -918,24 +917,24 @@
  "decision": {
   "hard_q": {
    "verdict": "PASS",
-   "why": "forward excess +1.04pp vs baseline -0.11pp, arm CI [+0.62, +1.46], n=29522; BEATS keep-the-set on the binding test: difference +1.15pp, CI [+0.54, +1.65] excludes zero (paired on 8420 shared markets)",
+   "why": "forward excess +1.06pp vs baseline -0.10pp, arm CI [+0.64, +1.49], n=30317; BEATS keep-the-set on the binding test: difference +1.16pp, CI [+0.56, +1.64] excludes zero (paired on 8636 shared markets)",
    "diff_ci_excludes_zero": true,
    "diff_ci": [
-    0.54186595585021,
-    1.6545914793553187
+    0.5603310868587283,
+    1.6377018782892454
    ],
-   "diff_ci_basis": "paired on 8420 shared markets",
+   "diff_ci_basis": "paired on 8636 shared markets",
    "binding": true
   },
   "shrunk": {
    "verdict": "TIE",
-   "why": "forward excess +0.47pp vs baseline -0.11pp, arm CI [+0.20, +0.73], n=154129; TIE: beats the baseline point estimate by +0.57pp but the arm-minus-baseline CI [-0.21, +1.01] includes zero (paired on 8816 shared markets)",
+   "why": "forward excess +0.42pp vs baseline -0.10pp, arm CI [+0.15, +0.69], n=157412; TIE: beats the baseline point estimate by +0.51pp but the arm-minus-baseline CI [-0.15, +1.02] includes zero (paired on 9039 shared markets)",
    "diff_ci_excludes_zero": true,
    "diff_ci": [
-    -0.20805455013346832,
-    1.0067362050281905
+    -0.15381768970874846,
+    1.0240833487767553
    ],
-   "diff_ci_basis": "paired on 8816 shared markets",
+   "diff_ci_basis": "paired on 9039 shared markets",
    "binding": true
   }
  }

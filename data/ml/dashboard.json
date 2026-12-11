@@ -1,21 +1,21 @@
 {
- "generatedAt": "2026-12-09T11:43:12.851279Z",
+ "generatedAt": "2026-12-10T11:43:15.456645Z",
  "sources": {
   "marketCandidates": {
    "path": "data/ml/market-candidates.parquet",
    "role": "rolling",
    "exists": true,
-   "mtimeZ": "2026-12-09T11:42:52.732982Z",
+   "mtimeZ": "2026-12-10T11:42:55.520949Z",
    "ageHours": 0.0,
    "evidenceClock": "resolved_at",
-   "evidenceZ": "2026-12-09T11:36:54Z",
-   "evidenceAgeHours": 0.1
+   "evidenceZ": "2026-12-10T11:15:55Z",
+   "evidenceAgeHours": 0.5
   },
   "paperTrades": {
    "path": "prisma/dev.db",
    "role": "rolling",
    "exists": true,
-   "mtimeZ": "2026-12-09T11:36:55.574884Z",
+   "mtimeZ": "2026-12-10T11:38:01.010606Z",
    "ageHours": 0.1
   },
   "predictionsTest": {
@@ -23,7 +23,7 @@
    "role": "study",
    "exists": true,
    "mtimeZ": "2026-10-19T08:54:09.889491Z",
-   "ageHours": 1226.8
+   "ageHours": 1250.8
   }
  },
  "lane": {
@@ -38,18 +38,18 @@
   "note": "same <0.20 band, same accounting -- the difference is WHICH WALLETS were copied"
  },
  "marketOnly": {
-  "candidates": 130632,
-  "gated": 107256,
+  "candidates": 130700,
+  "gated": 107320,
   "bands": [
    {
     "band": "0.0-0.2",
-    "rows": 22996,
-    "markets": 11890,
+    "rows": 23026,
+    "markets": 11905,
     "premiumPct": 15.4,
-    "roiMidPct": -44.13,
-    "roiNetPct": -53.34,
-    "ciLoPct": -60.86,
-    "ciHiPct": -44.55
+    "roiMidPct": -44.2,
+    "roiNetPct": -53.4,
+    "ciLoPct": -61.09,
+    "ciHiPct": -43.77
    },
    {
     "band": "0.2-0.4",
@@ -83,13 +83,13 @@
    },
    {
     "band": "0.8-1.0",
-    "rows": 43219,
-    "markets": 22034,
+    "rows": 43253,
+    "markets": 22051,
     "premiumPct": 0.8,
     "roiMidPct": 2.59,
     "roiNetPct": 0.94,
-    "ciLoPct": 0.67,
-    "ciHiPct": 1.21
+    "ciLoPct": 0.68,
+    "ciHiPct": 1.22
    }
   ]
  },
@@ -115,20 +115,20 @@
    },
    {
     "band": "0.90-0.95",
-    "rows": 8831,
-    "markets": 4470,
-    "roiNetPct": 1.98,
-    "ciLoPct": 1.38,
-    "ciHiPct": 2.54,
+    "rows": 8857,
+    "markets": 4483,
+    "roiNetPct": 1.99,
+    "ciLoPct": 1.42,
+    "ciHiPct": 2.56,
     "clearsZero": true
    },
    {
     "band": "0.95-1.00",
-    "rows": 27582,
-    "markets": 13845,
+    "rows": 27590,
+    "markets": 13849,
     "roiNetPct": 0.65,
-    "ciLoPct": 0.43,
-    "ciHiPct": 0.97,
+    "ciLoPct": 0.42,
+    "ciHiPct": 1.01,
     "clearsZero": true
    }
   ],
@@ -147,61 +147,61 @@
    }
   ],
   "geometry": {
-   "loserSharePct": 2.7,
+   "loserSharePct": 2.6,
    "meanWinPct": 3.7,
    "meanLossPct": -100.0,
    "breakevenWrPct": 96.4,
-   "realisedWrPct": 97.3,
+   "realisedWrPct": 97.4,
    "marginPp": 0.9,
-   "geoMeanPct": -19.0,
+   "geoMeanPct": -18.99,
    "arithMeanPct": 0.94
   },
   "capitalDay": {
    "perDayPct": 0.034,
-   "per20LegUsd": 0.0068,
+   "per20LegUsd": 0.0069,
    "c200Usd": 0.3818,
    "standardUsd": 0.0114
   },
-  "rows": 43219
+  "rows": 43253
  },
  "veto": {
   "available": true,
   "baseline": {
-   "legs": 832,
-   "notionalUsd": 8382.75,
-   "pnlUsd": 28.52,
-   "roiPct": 0.34
+   "legs": 834,
+   "notionalUsd": 8416.55,
+   "pnlUsd": 53.45,
+   "roiPct": 0.64
   },
   "sweep": [
    {
     "threshold": -0.05,
-    "legs": 816,
-    "pnlUsd": 11.54,
-    "roiPct": 0.14
+    "legs": 818,
+    "pnlUsd": 36.47,
+    "roiPct": 0.44
    },
    {
     "threshold": -0.02,
-    "legs": 751,
-    "pnlUsd": -35.78,
-    "roiPct": -0.48
+    "legs": 753,
+    "pnlUsd": -10.85,
+    "roiPct": -0.14
    },
    {
     "threshold": 0.0,
-    "legs": 667,
-    "pnlUsd": 141.62,
-    "roiPct": 2.12
+    "legs": 669,
+    "pnlUsd": 166.55,
+    "roiPct": 2.48
    },
    {
     "threshold": 0.02,
-    "legs": 485,
-    "pnlUsd": 313.81,
-    "roiPct": 6.47
+    "legs": 487,
+    "pnlUsd": 338.74,
+    "roiPct": 6.94
    },
    {
     "threshold": 0.05,
-    "legs": 211,
-    "pnlUsd": -165.38,
-    "roiPct": -8.45
+    "legs": 213,
+    "pnlUsd": -140.45,
+    "roiPct": -7.05
    }
   ],
   "flips": 2,
@@ -211,37 +211,37 @@
     "quartile": 1,
     "evLo": -0.077,
     "evHi": 0.005,
-    "legs": 208,
-    "roiPct": 3.37,
-    "ciLoPct": -12.23,
-    "ciHiPct": 20.09
+    "legs": 209,
+    "roiPct": 3.8,
+    "ciLoPct": -11.55,
+    "ciHiPct": 20.67
    },
    {
     "quartile": 2,
     "evLo": 0.005,
-    "evHi": 0.028,
+    "evHi": 0.029,
     "legs": 208,
-    "roiPct": -5.39,
-    "ciLoPct": -18.28,
-    "ciHiPct": 8.93
+    "roiPct": -5.27,
+    "ciLoPct": -18.5,
+    "ciHiPct": 8.52
    },
    {
     "quartile": 3,
-    "evLo": 0.028,
+    "evLo": 0.029,
     "evHi": 0.051,
     "legs": 208,
-    "roiPct": -3.85,
-    "ciLoPct": -18.55,
-    "ciHiPct": 11.44
+    "roiPct": -4.5,
+    "ciLoPct": -18.63,
+    "ciHiPct": 10.27
    },
    {
     "quartile": 4,
     "evLo": 0.051,
     "evHi": 0.227,
-    "legs": 208,
-    "roiPct": 11.48,
-    "ciLoPct": -4.92,
-    "ciHiPct": 28.99
+    "legs": 209,
+    "roiPct": 12.2,
+    "ciLoPct": -5.05,
+    "ciHiPct": 32.01
    }
   ],
   "byBand": [
@@ -257,8 +257,8 @@
    },
    {
     "band": "0.4-0.6",
-    "legs": 385,
-    "roiPct": -8.97
+    "legs": 387,
+    "roiPct": -8.03
    },
    {
     "band": "0.6-0.8",
@@ -376,8 +376,8 @@
  },
  "v63Corroboration": {
   "band": "0.4-0.6",
-  "heldOutRoiPct": -8.97,
-  "heldOutLegs": 385,
+  "heldOutRoiPct": -8.03,
+  "heldOutLegs": 387,
   "note": "v63 skips exactly this band; independent held-out legs agree it loses"
  }
 }

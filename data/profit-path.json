@@ -1,7 +1,7 @@
 {
  "basis": "(stated because every figure depends on it):\n  cost   = PaperTrade.simulatedPositionSize  (DOLLARS AT RISK, not notional)\n  pnl    = realizedPnl, status IN ('closed','resolved')  (TR-15 OR)\n  dedupe = first leg per (botId, walletAddress, marketId, outcome)\n  label  = realizedPnl > 0  (a PnL label, NOT the market outcome)\n  clock  = entry vintage (openedAt), never settlement date\n  CI     = market-clustered bootstrap, because legs on one market are one bet",
- "n_all": 6537,
- "n_filled": 391,
+ "n_all": 6554,
+ "n_filled": 396,
  "filled_by_category": [
   {
    "cell": "cfb",
@@ -109,6 +109,21 @@
    "ex_top3_roi_pct": -49.3
   },
   {
+   "cell": "cbb",
+   "n": 11,
+   "markets": 11,
+   "wallets": 1,
+   "cost": 134.53,
+   "pnl": -42.37,
+   "roi_pct": -31.5,
+   "win_pct": 45.5,
+   "avg_win": 9.47,
+   "avg_loss": -14.95,
+   "breakeven_win_pct": 61.2,
+   "ex_top3_pnl": -83.48,
+   "ex_top3_roi_pct": -62.1
+  },
+  {
    "cell": "elon",
    "n": 8,
    "markets": 8,
@@ -122,21 +137,6 @@
    "breakeven_win_pct": 55.1,
    "ex_top3_pnl": -146.99,
    "ex_top3_roi_pct": -77.0
-  },
-  {
-   "cell": "cbb",
-   "n": 9,
-   "markets": 9,
-   "wallets": 1,
-   "cost": 114.58,
-   "pnl": -79.35,
-   "roi_pct": -69.3,
-   "win_pct": 33.3,
-   "avg_win": 3.45,
-   "avg_loss": -14.95,
-   "breakeven_win_pct": 81.2,
-   "ex_top3_pnl": -89.7,
-   "ex_top3_roi_pct": -78.3
   },
   {
    "cell": "ufc",
@@ -185,35 +185,35 @@
   },
   {
    "cell": "dota2",
-   "n": 77,
-   "markets": 73,
-   "wallets": 13,
-   "cost": 1456.34,
-   "pnl": -786.6,
-   "roi_pct": -54.0,
-   "win_pct": 33.8,
-   "avg_win": 17.25,
-   "avg_loss": -24.22,
-   "breakeven_win_pct": 58.4,
-   "ex_top3_pnl": -906.31,
-   "ex_top3_roi_pct": -62.2
+   "n": 79,
+   "markets": 75,
+   "wallets": 14,
+   "cost": 1484.25,
+   "pnl": -800.36,
+   "roi_pct": -53.9,
+   "win_pct": 34.2,
+   "avg_win": 16.77,
+   "avg_loss": -24.1,
+   "breakeven_win_pct": 59.0,
+   "ex_top3_pnl": -920.07,
+   "ex_top3_roi_pct": -62.0
   }
  ],
  "filled_by_band": [
   {
    "cell": "0.60-0.80",
-   "n": 91,
-   "markets": 91,
-   "wallets": 17,
-   "cost": 722.12,
-   "pnl": 31.45,
-   "roi_pct": 4.4,
-   "win_pct": 70.3,
-   "avg_win": 3.48,
+   "n": 93,
+   "markets": 93,
+   "wallets": 18,
+   "cost": 741.97,
+   "pnl": 42.26,
+   "roi_pct": 5.7,
+   "win_pct": 71.0,
+   "avg_win": 3.54,
    "avg_loss": -7.08,
-   "breakeven_win_pct": 67.1,
-   "ex_top3_pnl": 12.39,
-   "ex_top3_roi_pct": 1.7
+   "breakeven_win_pct": 66.7,
+   "ex_top3_pnl": 22.93,
+   "ex_top3_roi_pct": 3.1
   },
   {
    "cell": "0.40-0.60",
@@ -247,18 +247,18 @@
   },
   {
    "cell": "0.20-0.40",
-   "n": 158,
-   "markets": 154,
+   "n": 161,
+   "markets": 157,
    "wallets": 30,
-   "cost": 1844.65,
-   "pnl": -134.11,
-   "roi_pct": -7.3,
-   "win_pct": 27.8,
-   "avg_win": 26.01,
-   "avg_loss": -11.21,
-   "breakeven_win_pct": 30.1,
-   "ex_top3_pnl": -280.33,
-   "ex_top3_roi_pct": -15.2
+   "cost": 1882.59,
+   "pnl": -115.12,
+   "roi_pct": -6.1,
+   "win_pct": 28.6,
+   "avg_win": 25.68,
+   "avg_loss": -11.27,
+   "breakeven_win_pct": 30.5,
+   "ex_top3_pnl": -261.34,
+   "ex_top3_roi_pct": -13.9
   },
   {
    "cell": "0.00-0.10",
@@ -294,18 +294,18 @@
   },
   {
    "cell": "<$18",
-   "n": 330,
-   "markets": 322,
-   "wallets": 42,
-   "cost": 2719.84,
-   "pnl": -141.5,
-   "roi_pct": -5.2,
-   "win_pct": 45.5,
-   "avg_win": 9.45,
-   "avg_loss": -8.66,
+   "n": 335,
+   "markets": 327,
+   "wallets": 43,
+   "cost": 2777.63,
+   "pnl": -111.7,
+   "roi_pct": -4.0,
+   "win_pct": 46.0,
+   "avg_win": 9.52,
+   "avg_loss": -8.72,
    "breakeven_win_pct": 47.8,
-   "ex_top3_pnl": -287.72,
-   "ex_top3_roi_pct": -10.6
+   "ex_top3_pnl": -257.92,
+   "ex_top3_roi_pct": -9.3
   },
   {
    "cell": "$100",
@@ -326,17 +326,17 @@
  "all_by_category": [
   {
    "cell": "will",
-   "n": 1597,
-   "markets": 997,
+   "n": 1600,
+   "markets": 998,
    "wallets": 81,
-   "cost": 20775.52,
-   "pnl": 5282.36,
+   "cost": 20827.32,
+   "pnl": 5289.29,
    "roi_pct": 25.4,
    "win_pct": 60.9,
-   "avg_win": 11.93,
-   "avg_loss": -10.11,
+   "avg_win": 11.94,
+   "avg_loss": -10.12,
    "breakeven_win_pct": 45.9,
-   "ex_top3_pnl": 2455.79,
+   "ex_top3_pnl": 2462.72,
    "ex_top3_roi_pct": 11.8
   },
   {
@@ -430,6 +430,21 @@
    "ex_top3_roi_pct": -39.9
   },
   {
+   "cell": "cbb",
+   "n": 89,
+   "markets": 80,
+   "wallets": 1,
+   "cost": 1473.37,
+   "pnl": 217.34,
+   "roi_pct": 14.8,
+   "win_pct": 9.0,
+   "avg_win": 42.17,
+   "avg_loss": -1.48,
+   "breakeven_win_pct": 3.4,
+   "ex_top3_pnl": -90.68,
+   "ex_top3_roi_pct": -6.2
+  },
+  {
    "cell": "mlb",
    "n": 378,
    "markets": 277,
@@ -443,21 +458,6 @@
    "breakeven_win_pct": 45.5,
    "ex_top3_pnl": 115.08,
    "ex_top3_roi_pct": 3.5
-  },
-  {
-   "cell": "cbb",
-   "n": 85,
-   "markets": 76,
-   "wallets": 1,
-   "cost": 1423.49,
-   "pnl": 180.36,
-   "roi_pct": 12.7,
-   "win_pct": 7.1,
-   "avg_win": 50.07,
-   "avg_loss": -1.52,
-   "breakeven_win_pct": 2.9,
-   "ex_top3_pnl": -113.3,
-   "ex_top3_roi_pct": -8.0
   },
   {
    "cell": "col",
@@ -520,21 +520,6 @@
    "ex_top3_roi_pct": -1.7
   },
   {
-   "cell": "ucl",
-   "n": 102,
-   "markets": 72,
-   "wallets": 17,
-   "cost": 1780.94,
-   "pnl": 81.47,
-   "roi_pct": 4.6,
-   "win_pct": 32.4,
-   "avg_win": 19.03,
-   "avg_loss": -7.92,
-   "breakeven_win_pct": 29.4,
-   "ex_top3_pnl": -219.1,
-   "ex_top3_roi_pct": -12.3
-  },
-  {
    "cell": "bel1",
    "n": 13,
    "markets": 11,
@@ -578,6 +563,21 @@
    "breakeven_win_pct": 18.0,
    "ex_top3_pnl": -14.48,
    "ex_top3_roi_pct": -13.9
+  },
+  {
+   "cell": "ucl",
+   "n": 109,
+   "markets": 79,
+   "wallets": 18,
+   "cost": 1841.8,
+   "pnl": 66.45,
+   "roi_pct": 3.6,
+   "win_pct": 32.1,
+   "avg_win": 18.28,
+   "avg_loss": -7.75,
+   "breakeven_win_pct": 29.8,
+   "ex_top3_pnl": -234.12,
+   "ex_top3_roi_pct": -12.7
   },
   {
    "cell": "clf",
@@ -776,18 +776,18 @@
   },
   {
    "cell": "nhl",
-   "n": 104,
-   "markets": 91,
+   "n": 105,
+   "markets": 92,
    "wallets": 14,
-   "cost": 1118.63,
+   "cost": 1138.63,
    "pnl": -26.56,
-   "roi_pct": -2.4,
-   "win_pct": 30.8,
+   "roi_pct": -2.3,
+   "win_pct": 30.5,
    "avg_win": 10.83,
-   "avg_loss": -5.18,
-   "breakeven_win_pct": 32.4,
+   "avg_loss": -5.11,
+   "breakeven_win_pct": 32.1,
    "ex_top3_pnl": -145.74,
-   "ex_top3_roi_pct": -13.0
+   "ex_top3_roi_pct": -12.8
   },
   {
    "cell": "mls",
@@ -1091,18 +1091,18 @@
   },
   {
    "cell": "dota2",
-   "n": 235,
-   "markets": 176,
-   "wallets": 35,
-   "cost": 3249.65,
-   "pnl": -345.75,
-   "roi_pct": -10.6,
+   "n": 237,
+   "markets": 178,
+   "wallets": 36,
+   "cost": 3277.57,
+   "pnl": -359.51,
+   "roi_pct": -11.0,
    "win_pct": 48.9,
-   "avg_win": 13.59,
-   "avg_loss": -15.9,
-   "breakeven_win_pct": 53.9,
-   "ex_top3_pnl": -474.62,
-   "ex_top3_roi_pct": -14.6
+   "avg_win": 13.51,
+   "avg_loss": -15.92,
+   "breakeven_win_pct": 54.1,
+   "ex_top3_pnl": -488.38,
+   "ex_top3_roi_pct": -14.9
   },
   {
    "cell": "nba",
@@ -1138,33 +1138,33 @@
  "all_by_vertical": [
   {
    "cell": "question",
-   "n": 2965,
-   "markets": 2144,
+   "n": 2968,
+   "markets": 2145,
    "wallets": 82,
-   "cost": 35967.49,
-   "pnl": 6125.73,
+   "cost": 36019.29,
+   "pnl": 6132.66,
    "roi_pct": 17.0,
    "win_pct": 61.3,
    "avg_win": 9.91,
-   "avg_loss": -10.36,
+   "avg_loss": -10.37,
    "breakeven_win_pct": 51.1,
-   "ex_top3_pnl": 2797.69,
+   "ex_top3_pnl": 2804.62,
    "ex_top3_roi_pct": 7.8
   },
   {
    "cell": "sports",
-   "n": 2359,
-   "markets": 1883,
-   "wallets": 134,
-   "cost": 28560.58,
-   "pnl": 2151.04,
-   "roi_pct": 7.5,
-   "win_pct": 37.0,
+   "n": 2371,
+   "markets": 1895,
+   "wallets": 135,
+   "cost": 28691.32,
+   "pnl": 2173.0,
+   "roi_pct": 7.6,
+   "win_pct": 36.9,
    "avg_win": 13.76,
-   "avg_loss": -6.63,
-   "breakeven_win_pct": 32.5,
-   "ex_top3_pnl": 496.86,
-   "ex_top3_roi_pct": 1.7
+   "avg_loss": -6.61,
+   "breakeven_win_pct": 32.4,
+   "ex_top3_pnl": 518.82,
+   "ex_top3_roi_pct": 1.8
   },
   {
    "cell": "other",
@@ -1183,35 +1183,35 @@
   },
   {
    "cell": "esports",
-   "n": 836,
-   "markets": 592,
-   "wallets": 91,
-   "cost": 9542.5,
-   "pnl": -890.74,
-   "roi_pct": -9.3,
+   "n": 838,
+   "markets": 594,
+   "wallets": 92,
+   "cost": 9570.42,
+   "pnl": -904.5,
+   "roi_pct": -9.5,
    "win_pct": 47.4,
-   "avg_win": 11.11,
-   "avg_loss": -12.02,
+   "avg_win": 11.09,
+   "avg_loss": -12.04,
    "breakeven_win_pct": 52.0,
-   "ex_top3_pnl": -1029.62,
-   "ex_top3_roi_pct": -10.8
+   "ex_top3_pnl": -1043.38,
+   "ex_top3_roi_pct": -10.9
   }
  ],
  "filled_by_vertical": [
   {
    "cell": "sports",
-   "n": 222,
-   "markets": 218,
+   "n": 225,
+   "markets": 221,
    "wallets": 23,
-   "cost": 2500.69,
-   "pnl": 859.92,
-   "roi_pct": 34.4,
-   "win_pct": 45.0,
-   "avg_win": 23.89,
+   "cost": 2530.56,
+   "pnl": 903.48,
+   "roi_pct": 35.7,
+   "win_pct": 45.8,
+   "avg_win": 23.62,
    "avg_loss": -12.54,
-   "breakeven_win_pct": 34.4,
-   "ex_top3_pnl": -472.62,
-   "ex_top3_roi_pct": -18.9
+   "breakeven_win_pct": 34.7,
+   "ex_top3_pnl": -429.06,
+   "ex_top3_roi_pct": -17.0
   },
   {
    "cell": "other",
@@ -1245,18 +1245,18 @@
   },
   {
    "cell": "esports",
-   "n": 77,
-   "markets": 73,
-   "wallets": 13,
-   "cost": 1456.34,
-   "pnl": -786.6,
-   "roi_pct": -54.0,
-   "win_pct": 33.8,
-   "avg_win": 17.25,
-   "avg_loss": -24.22,
-   "breakeven_win_pct": 58.4,
-   "ex_top3_pnl": -906.31,
-   "ex_top3_roi_pct": -62.2
+   "n": 79,
+   "markets": 75,
+   "wallets": 14,
+   "cost": 1484.25,
+   "pnl": -800.36,
+   "roi_pct": -53.9,
+   "win_pct": 34.2,
+   "avg_win": 16.77,
+   "avg_loss": -24.1,
+   "breakeven_win_pct": 59.0,
+   "ex_top3_pnl": -920.07,
+   "ex_top3_roi_pct": -62.0
   }
  ],
  "filled_by_band_ci": [
@@ -1300,21 +1300,21 @@
   },
   {
    "band": "0.20-0.40",
-   "n": 158,
-   "markets": 154,
+   "n": 161,
+   "markets": 157,
    "wallets": 30,
-   "cost": 1844.65,
-   "pnl": -134.11,
-   "roi_pct": -7.3,
-   "win_pct": 27.8,
-   "avg_win": 26.01,
-   "avg_loss": -11.21,
-   "breakeven_win_pct": 30.1,
-   "ex_top3_pnl": -280.33,
-   "ex_top3_roi_pct": -15.2,
+   "cost": 1882.59,
+   "pnl": -115.12,
+   "roi_pct": -6.1,
+   "win_pct": 28.6,
+   "avg_win": 25.68,
+   "avg_loss": -11.27,
+   "breakeven_win_pct": 30.5,
+   "ex_top3_pnl": -261.34,
+   "ex_top3_roi_pct": -13.9,
    "ci95": [
-    -30.4,
-    18.7
+    -30.2,
+    19.5
    ]
   },
   {
@@ -1338,21 +1338,21 @@
   },
   {
    "band": "0.60-0.80",
-   "n": 91,
-   "markets": 91,
-   "wallets": 17,
-   "cost": 722.12,
-   "pnl": 31.45,
-   "roi_pct": 4.4,
-   "win_pct": 70.3,
-   "avg_win": 3.48,
+   "n": 93,
+   "markets": 93,
+   "wallets": 18,
+   "cost": 741.97,
+   "pnl": 42.26,
+   "roi_pct": 5.7,
+   "win_pct": 71.0,
+   "avg_win": 3.54,
    "avg_loss": -7.08,
-   "breakeven_win_pct": 67.1,
-   "ex_top3_pnl": 12.39,
-   "ex_top3_roi_pct": 1.7,
+   "breakeven_win_pct": 66.7,
+   "ex_top3_pnl": 22.93,
+   "ex_top3_roi_pct": 3.1,
    "ci95": [
-    -10.7,
-    18.3
+    -8.7,
+    18.6
    ]
   }
  ],
@@ -1390,18 +1390,18 @@
   {
    "vertical": "question",
    "era": "pre",
-   "n": 1877,
-   "markets": 1343,
+   "n": 1879,
+   "markets": 1344,
    "wallets": 57,
-   "cost": 18646.95,
-   "pnl": 1506.16,
-   "roi_pct": 8.1,
+   "cost": 18680.75,
+   "pnl": 1531.09,
+   "roi_pct": 8.2,
    "win_pct": 70.4,
-   "avg_win": 4.48,
+   "avg_win": 4.49,
    "avg_loss": -7.93,
    "breakeven_win_pct": 63.9,
-   "ex_top3_pnl": 1061.58,
-   "ex_top3_roi_pct": 5.7,
+   "ex_top3_pnl": 1086.51,
+   "ex_top3_roi_pct": 5.8,
    "adjudicated": 0,
    "adj_pct": 0.0,
    "mapped_legs": 295,
@@ -1411,23 +1411,23 @@
   {
    "vertical": "question",
    "era": "post",
-   "n": 1088,
+   "n": 1089,
    "markets": 854,
    "wallets": 36,
-   "cost": 17320.53,
-   "pnl": 4619.57,
-   "roi_pct": 26.7,
-   "win_pct": 45.7,
+   "cost": 17338.53,
+   "pnl": 4601.57,
+   "roi_pct": 26.5,
+   "win_pct": 45.6,
    "avg_win": 24.33,
-   "avg_loss": -12.64,
+   "avg_loss": -12.65,
    "breakeven_win_pct": 34.2,
-   "ex_top3_pnl": 1291.53,
-   "ex_top3_roi_pct": 7.5,
+   "ex_top3_pnl": 1273.53,
+   "ex_top3_roi_pct": 7.3,
    "adjudicated": 121,
    "adj_pct": 11.1,
-   "mapped_legs": 390,
-   "mapped_pct": 35.8,
-   "mapped_pnl": 2997.0
+   "mapped_legs": 391,
+   "mapped_pct": 35.9,
+   "mapped_pnl": 2979.0
   },
   {
    "vertical": "sports",
@@ -1453,23 +1453,23 @@
   {
    "vertical": "sports",
    "era": "post",
-   "n": 1527,
-   "markets": 1301,
-   "wallets": 64,
-   "cost": 19941.61,
-   "pnl": 1942.22,
-   "roi_pct": 9.7,
+   "n": 1539,
+   "markets": 1313,
+   "wallets": 65,
+   "cost": 20072.34,
+   "pnl": 1964.18,
+   "roi_pct": 9.8,
    "win_pct": 30.5,
-   "avg_win": 18.1,
-   "avg_loss": -6.1,
+   "avg_win": 18.05,
+   "avg_loss": -6.08,
    "breakeven_win_pct": 25.2,
-   "ex_top3_pnl": 288.04,
-   "ex_top3_roi_pct": 1.4,
-   "adjudicated": 989,
+   "ex_top3_pnl": 310.0,
+   "ex_top3_roi_pct": 1.5,
+   "adjudicated": 997,
    "adj_pct": 64.8,
-   "mapped_legs": 1385,
-   "mapped_pct": 90.7,
-   "mapped_pnl": 2106.0
+   "mapped_legs": 1397,
+   "mapped_pct": 90.8,
+   "mapped_pnl": 2128.0
   },
   {
    "vertical": "esports",
@@ -1495,23 +1495,23 @@
   {
    "vertical": "esports",
    "era": "post",
-   "n": 142,
-   "markets": 129,
-   "wallets": 26,
-   "cost": 2456.65,
-   "pnl": -652.93,
-   "roi_pct": -26.6,
-   "win_pct": 35.2,
-   "avg_win": 20.97,
+   "n": 144,
+   "markets": 131,
+   "wallets": 27,
+   "cost": 2484.56,
+   "pnl": -666.69,
+   "roi_pct": -26.8,
+   "win_pct": 35.4,
+   "avg_win": 20.64,
    "avg_loss": -18.49,
-   "breakeven_win_pct": 46.9,
-   "ex_top3_pnl": -787.31,
-   "ex_top3_roi_pct": -32.0,
-   "adjudicated": 105,
-   "adj_pct": 73.9,
-   "mapped_legs": 135,
+   "breakeven_win_pct": 47.2,
+   "ex_top3_pnl": -801.07,
+   "ex_top3_roi_pct": -32.2,
+   "adjudicated": 107,
+   "adj_pct": 74.3,
+   "mapped_legs": 137,
    "mapped_pct": 95.1,
-   "mapped_pnl": -603.0
+   "mapped_pnl": -617.0
   },
   {
    "vertical": "other",
@@ -1578,17 +1578,17 @@
   {
    "era": "oct+",
    "fillStatus": "filled",
-   "n": 356,
-   "cost": 5634.2,
-   "pnl": -821.23,
+   "n": 361,
+   "cost": 5692.0,
+   "pnl": -791.43,
    "late_n": 170,
    "late_pnl": -15.14
   },
   {
    "era": "oct+",
    "fillStatus": "unfilled",
-   "n": 872,
-   "cost": 13865.1,
+   "n": 877,
+   "cost": 13929.96,
    "pnl": 1418.08,
    "late_n": 312,
    "late_pnl": 1418.08
@@ -1597,14 +1597,14 @@
  "coverage_by_lane": [
   {
    "botId": "BANKROLL_200",
-   "n": 3381,
-   "adj": 1334,
-   "filled": 394,
-   "coverage_pct": 39.5
+   "n": 3391,
+   "adj": 1344,
+   "filled": 399,
+   "coverage_pct": 39.6
   },
   {
    "botId": "STANDARD",
-   "n": 10206,
+   "n": 10213,
    "adj": 0,
    "filled": null,
    "coverage_pct": 0.0
@@ -1613,8 +1613,20 @@
  "coverage_recent_by_week": [
   {
    "botId": "BANKROLL_200",
+   "week": "2026-12-10",
+   "n": 2,
+   "coverage_pct": 100.0
+  },
+  {
+   "botId": "STANDARD",
+   "week": "2026-12-10",
+   "n": 1,
+   "coverage_pct": 0.0
+  },
+  {
+   "botId": "BANKROLL_200",
    "week": "2026-12-09",
-   "n": 7,
+   "n": 14,
    "coverage_pct": 100.0
   },
   {
@@ -1776,55 +1788,43 @@
   {
    "botId": "BANKROLL_200",
    "week": "2026-11-25",
-   "n": 33,
+   "n": 12,
    "coverage_pct": 100.0
   },
   {
    "botId": "STANDARD",
    "week": "2026-11-25",
-   "n": 7,
-   "coverage_pct": 0.0
-  },
-  {
-   "botId": "BANKROLL_200",
-   "week": "2026-11-24",
-   "n": 9,
-   "coverage_pct": 100.0
-  },
-  {
-   "botId": "STANDARD",
-   "week": "2026-11-24",
-   "n": 3,
+   "n": 2,
    "coverage_pct": 0.0
   }
  ],
  "fill_freshness": [
   {
    "vertical": "sports",
-   "legs": 222,
-   "pnl": 859.92,
-   "newest_verdict": "2026-12-08T22:30Z",
-   "age_days": 0.6,
-   "legs_7d": 14,
-   "pnl_7d": -96.37,
-   "ex_top3_pnl_7d": -131.26
+   "legs": 225,
+   "pnl": 903.48,
+   "newest_verdict": "2026-12-10T04:00Z",
+   "age_days": 0.0,
+   "legs_7d": 15,
+   "pnl_7d": 15.18,
+   "ex_top3_pnl_7d": -45.59
   },
   {
    "vertical": "esports",
-   "legs": 77,
-   "pnl": -786.6,
-   "newest_verdict": "2026-12-09T13:46Z",
-   "age_days": 0.0,
-   "legs_7d": 4,
-   "pnl_7d": -36.27,
-   "ex_top3_pnl_7d": -17.99
+   "legs": 79,
+   "pnl": -800.36,
+   "newest_verdict": "2026-12-09T17:50Z",
+   "age_days": 0.4,
+   "legs_7d": 6,
+   "pnl_7d": -50.03,
+   "ex_top3_pnl_7d": -53.97
   },
   {
    "vertical": "question",
    "legs": 56,
    "pnl": -779.43,
    "newest_verdict": "2026-12-08T18:26Z",
-   "age_days": 0.8,
+   "age_days": 1.4,
    "legs_7d": 1,
    "pnl_7d": -3.04,
    "ex_top3_pnl_7d": null
@@ -1834,79 +1834,79 @@
    "legs": 36,
    "pnl": -179.56,
    "newest_verdict": "2026-12-09T03:35Z",
-   "age_days": 0.4,
-   "legs_7d": 10,
-   "pnl_7d": -50.15,
-   "ex_top3_pnl_7d": -63.01
+   "age_days": 1.0,
+   "legs_7d": 9,
+   "pnl_7d": -51.61,
+   "ex_top3_pnl_7d": -64.47
   }
  ],
  "filled_by_hold": [
   {
    "cell": "1-3d",
-   "n": 79,
-   "markets": 78,
+   "n": 80,
+   "markets": 79,
    "wallets": 21,
-   "cost": 1161.14,
-   "pnl": -300.47,
-   "roi_pct": -25.9,
-   "win_pct": 31.6,
-   "avg_win": 11.48,
+   "cost": 1171.12,
+   "pnl": -281.98,
+   "roi_pct": -24.1,
+   "win_pct": 32.5,
+   "avg_win": 11.75,
    "avg_loss": -10.88,
-   "breakeven_win_pct": 48.7,
-   "ex_top3_pnl": -422.01,
-   "ex_top3_roi_pct": -36.3
+   "breakeven_win_pct": 48.1,
+   "ex_top3_pnl": -403.52,
+   "ex_top3_roi_pct": -34.5
   },
   {
    "cell": "<1d",
-   "n": 307,
-   "markets": 299,
-   "wallets": 36,
-   "cost": 4681.19,
-   "pnl": -575.71,
-   "roi_pct": -12.3,
-   "win_pct": 42.0,
-   "avg_win": 23.0,
-   "avg_loss": -19.9,
-   "breakeven_win_pct": 46.4,
-   "ex_top3_pnl": -1908.25,
-   "ex_top3_roi_pct": -40.8
+   "n": 311,
+   "markets": 303,
+   "wallets": 37,
+   "cost": 4729.01,
+   "pnl": -564.4,
+   "roi_pct": -11.9,
+   "win_pct": 42.4,
+   "avg_win": 22.7,
+   "avg_loss": -19.89,
+   "breakeven_win_pct": 46.7,
+   "ex_top3_pnl": -1896.94,
+   "ex_top3_roi_pct": -40.1
   }
  ],
  "filled_ci": [
   {
    "cell": "filled:ALL",
-   "n": 391,
-   "roi_pct": -15.0,
+   "n": 396,
+   "roi_pct": -14.4,
    "ci95": [
-    -43.3,
-    19.3
+    -42.1,
+    22.3
    ]
   },
   {
    "cell": "filled:ex-$100-clip",
-   "n": 368,
-   "roi_pct": -2.1,
+   "n": 373,
+   "roi_pct": -1.3,
    "ci95": [
-    -25.1,
-    25.5
+    -23.4,
+    25.2
    ]
   },
   {
    "cell": "filled:sports",
-   "n": 222,
-   "roi_pct": 34.4,
+   "n": 225,
+   "roi_pct": 35.7,
    "ci95": [
-    -24.8,
-    103.1
+    -21.7,
+    104.1
    ]
   },
   {
    "cell": "filled:sports ex-top3",
-   "n": 219,
-   "roi_pct": -20.7,
+   "n": 222,
+   "roi_pct": -18.6,
    "ci95": [
-    -45.2,
-    10.4
+    -42.1,
+    10.3
    ]
   },
   {
@@ -1920,63 +1920,63 @@
   },
   {
    "cell": "filled:esports",
-   "n": 77,
-   "roi_pct": -54.0,
+   "n": 79,
+   "roi_pct": -53.9,
    "ci95": [
-    -76.4,
-    -20.2
+    -76.3,
+    -22.9
    ]
   }
  ],
  "filled_ex100_tail": {
   "ex_top0": {
-   "n": 368,
-   "cost": 3599.79,
-   "pnl": -75.82,
-   "roi_pct": -2.1,
+   "n": 373,
+   "cost": 3657.58,
+   "pnl": -46.02,
+   "roi_pct": -1.3,
    "ci95": [
-    -25.0,
-    24.8
+    -23.7,
+    24.4
    ]
   },
   "ex_top1": {
-   "n": 367,
-   "cost": 3579.79,
-   "pnl": -343.84,
-   "roi_pct": -9.6,
+   "n": 372,
+   "cost": 3637.58,
+   "pnl": -314.04,
+   "roi_pct": -8.6,
    "ci95": [
-    -28.5,
-    11.6
+    -27.7,
+    13.1
    ]
   },
   "ex_top3": {
-   "n": 365,
-   "cost": 3539.79,
-   "pnl": -644.34,
-   "roi_pct": -18.2,
+   "n": 370,
+   "cost": 3597.58,
+   "pnl": -614.54,
+   "roi_pct": -17.1,
    "ci95": [
-    -33.7,
-    -1.1
+    -32.2,
+    -0.2
    ]
   },
   "ex_top5": {
-   "n": 363,
-   "cost": 3499.79,
-   "pnl": -843.89,
-   "roi_pct": -24.1,
+   "n": 368,
+   "cost": 3557.58,
+   "pnl": -814.09,
+   "roi_pct": -22.9,
    "ci95": [
-    -38.2,
-    -9.5
+    -37.0,
+    -8.6
    ]
   },
   "ex_top10": {
-   "n": 358,
-   "cost": 3409.81,
-   "pnl": -1073.91,
-   "roi_pct": -31.5,
+   "n": 363,
+   "cost": 3467.61,
+   "pnl": -1044.11,
+   "roi_pct": -30.1,
    "ci95": [
-    -44.5,
-    -17.7
+    -42.6,
+    -17.0
    ]
   }
  },
@@ -2066,19 +2066,19 @@
    "stamped_pct": 13.6
   },
   "STANDARD": {
-   "legs": 2078,
-   "cost": 25061.3,
-   "pnl": 1443.9,
+   "legs": 2081,
+   "cost": 25113.1,
+   "pnl": 1450.83,
    "by_fill_status": {
     "null": {
-     "n": 2078,
-     "cost": 25061.3,
-     "pnl": 1443.9,
+     "n": 2081,
+     "cost": 25113.1,
+     "pnl": 1450.83,
      "roi_pct": 5.8
     }
    },
-   "post_epoch": 432,
-   "mapped": 129,
+   "post_epoch": 433,
+   "mapped": 130,
    "stamped": 0,
    "attainable_coverage_pct": 6.2,
    "stamped_pct": 0.0
@@ -2086,101 +2086,101 @@
  },
  "forward_flow": {
   "BANKROLL_200:7d": {
-   "legs": 158,
-   "cost": 2283.14,
-   "adjudicated": 158,
-   "per_week": 158.0,
+   "legs": 140,
+   "cost": 1853.47,
+   "adjudicated": 140,
+   "per_week": 140.0,
    "by_vertical": {
-    "question": 3,
-    "sports": 108,
-    "other": 40,
-    "esports": 7
+    "other": 36,
+    "sports": 96,
+    "esports": 7,
+    "question": 1
    }
   },
   "BANKROLL_200:30d": {
-   "legs": 649,
-   "cost": 10878.59,
-   "adjudicated": 649,
-   "per_week": 151.4,
+   "legs": 623,
+   "cost": 9821.26,
+   "adjudicated": 623,
+   "per_week": 145.4,
    "by_vertical": {
-    "question": 44,
-    "sports": 491,
-    "other": 70,
-    "esports": 44
+    "question": 29,
+    "sports": 485,
+    "esports": 40,
+    "other": 69
    }
   },
   "STANDARD:7d": {
-   "legs": 40,
-   "cost": 425.85,
+   "legs": 30,
+   "cost": 308.85,
    "adjudicated": 0,
-   "per_week": 40.0,
+   "per_week": 30.0,
    "by_vertical": {
-    "question": 7,
-    "other": 14,
-    "sports": 18,
-    "esports": 1
+    "esports": 1,
+    "sports": 16,
+    "other": 9,
+    "question": 4
    }
   },
   "STANDARD:30d": {
-   "legs": 143,
-   "cost": 1530.72,
+   "legs": 130,
+   "cost": 1379.61,
    "adjudicated": 0,
-   "per_week": 33.4,
+   "per_week": 30.3,
    "by_vertical": {
-    "question": 22,
-    "sports": 100,
-    "other": 20,
+    "question": 16,
+    "sports": 94,
+    "other": 19,
     "esports": 1
    }
   },
-  "question_weeks_to_300_legs": 210.0
+  "question_weeks_to_300_legs": 420.0
  },
  "venue_change_probe_v2": [
   {
    "era": "pre-V2",
-   "legs": 256,
-   "resolved": 240,
+   "legs": 220,
+   "resolved": 208,
    "open": 1,
-   "resolved_pct": 93.8,
-   "resolved_of_closed_pct": 94.1,
-   "adj_pct": 83.6,
-   "filled": 54,
+   "resolved_pct": 94.5,
+   "resolved_of_closed_pct": 95.0,
+   "adj_pct": 82.7,
+   "filled": 50,
    "tokens": [
     [
      "nba",
-     93
-    ],
-    [
-     "cbb",
-     36
+     83
     ],
     [
      "epl",
      29
     ],
     [
-     "ucl",
-     16
+     "cbb",
+     28
     ],
     [
-     "bra",
+     "ucl",
      9
     ],
     [
      "elc",
-     8
+     6
+    ],
+    [
+     "bra",
+     6
     ]
    ]
   },
   {
    "era": "V2+",
-   "legs": 218,
-   "resolved": 190,
-   "open": 19,
-   "resolved_pct": 87.2,
-   "resolved_of_closed_pct": 95.5,
-   "adj_pct": 80.3,
-   "filled": 32,
+   "legs": 228,
+   "resolved": 203,
+   "open": 15,
+   "resolved_pct": 89.0,
+   "resolved_of_closed_pct": 95.3,
+   "adj_pct": 80.7,
+   "filled": 34,
    "tokens": [
     [
      "nba",
@@ -2188,7 +2188,7 @@
     ],
     [
      "cbb",
-     23
+     25
     ],
     [
      "epl",
@@ -2211,21 +2211,21 @@
  ],
  "maker_rebate_vs_fee": {
   "sports": {
-   "n": 222,
-   "cost": 2500.69,
-   "pnl": 859.92,
-   "fee_usd": 86.69,
-   "rebate_3pct": 2.6,
-   "rebate_15pct": 13.0,
+   "n": 225,
+   "cost": 2530.56,
+   "pnl": 903.48,
+   "fee_usd": 87.53,
+   "rebate_3pct": 2.63,
+   "rebate_15pct": 13.13,
    "rebate_15pct_pct_of_cost": 0.52
   },
   "esports": {
-   "n": 77,
-   "cost": 1456.34,
-   "pnl": -786.6,
-   "fee_usd": 55.74,
-   "rebate_3pct": 1.67,
-   "rebate_15pct": 8.36,
+   "n": 79,
+   "cost": 1484.25,
+   "pnl": -800.36,
+   "fee_usd": 56.5,
+   "rebate_3pct": 1.69,
+   "rebate_15pct": 8.47,
    "rebate_15pct_pct_of_cost": 0.57
   },
   "other": {
@@ -2249,8 +2249,8 @@
  },
  "holding_rewards": {
   "annual_rate": 0.05,
-  "open_legs": 314,
-  "open_cost": 3450.95,
+  "open_legs": 307,
+  "open_cost": 3364.23,
   "eligible_cost": 0.0,
   "eligible_share_pct": 0.0,
   "carry_usd_per_day": 0.0,
@@ -2287,28 +2287,52 @@
    }
   ]
  },
+ "rebate_tier_probe": {
+  "30d:filled": {
+   "legs": 158,
+   "cost": 2648.86,
+   "wv": 1828.0,
+   "fee": 81.87,
+   "taker_tier": "None",
+   "taker_rebate": 0.0,
+   "maker_tier": "None",
+   "maker_rebate_on_same_fee": 0.0,
+   "multiple_to_200k": 109.4
+  },
+  "30d:all": {
+   "legs": 753,
+   "cost": 11200.86,
+   "wv": 7790.85,
+   "fee": 356.09,
+   "taker_tier": "None",
+   "taker_rebate": 0.0,
+   "maker_tier": "None",
+   "maker_rebate_on_same_fee": 0.0,
+   "multiple_to_200k": 25.7
+  }
+ },
  "suppressed_cells": [
   {
    "table": "FILL-CONFIRMED by market category",
    "minn": 8,
    "suppressed": {
-    "n": 77,
-    "markets": 75,
+    "n": 78,
+    "markets": 76,
     "wallets": 14,
-    "cost": 1018.07,
-    "pnl": 954.98,
-    "roi_pct": 93.8,
-    "win_pct": 46.8,
-    "avg_win": 41.11,
+    "cost": 1028.0,
+    "pnl": 961.56,
+    "roi_pct": 93.5,
+    "win_pct": 47.4,
+    "avg_win": 40.18,
     "avg_loss": -12.81,
-    "breakeven_win_pct": 23.8,
-    "ex_top3_pnl": -198.64,
-    "ex_top3_roi_pct": -19.5
+    "breakeven_win_pct": 24.2,
+    "ex_top3_pnl": -192.06,
+    "ex_top3_roi_pct": -18.7
    },
    "population": {
-    "n": 391,
-    "cost": 5899.79,
-    "pnl": -885.67
+    "n": 396,
+    "cost": 5957.58,
+    "pnl": -855.87
    }
   },
   {
@@ -2329,9 +2353,9 @@
     "ex_top3_roi_pct": -25.0
    },
    "population": {
-    "n": 391,
-    "cost": 5899.79,
-    "pnl": -885.67
+    "n": 396,
+    "cost": 5957.58,
+    "pnl": -855.87
    }
   },
   {
@@ -2352,9 +2376,9 @@
     "ex_top3_roi_pct": -15.0
    },
    "population": {
-    "n": 6537,
-    "cost": 78540.2,
-    "pnl": 7048.51
+    "n": 6554,
+    "cost": 78750.65,
+    "pnl": 7063.64
    }
   },
   {
@@ -2375,9 +2399,9 @@
     "ex_top3_roi_pct": -19.2
    },
    "population": {
-    "n": 391,
-    "cost": 5899.79,
-    "pnl": -885.67
+    "n": 396,
+    "cost": 5957.58,
+    "pnl": -855.87
    }
   }
  ]
