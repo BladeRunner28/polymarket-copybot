@@ -5,9 +5,15 @@
  * diffs what the bot would actually see: wallet sets, ranks, realized-PnL sums,
  * row counts, and per-row values of every field scoring consumes.
  *
- * WHY: v1 is retired 2026-10-24. The parity probe (2026-10-17) proved the VALUES are
+ * WHY: v1 retired 2026-10-24. The parity probe (2026-10-17) proved the VALUES are
  * identical on 5 rows; this proves the ADAPTER returns them identically across a
- * real wallet sample. The default stays v1 until this passes.
+ * real wallet sample.
+ *
+ * THIS GATE IS NOW A LIVE-WIRE PROBE, NOT A COMPARISON. Measured 2026-12-11: every
+ * v1 route answers HTTP 410 ("Data API v1 has been retired"), so there is no second
+ * arm to diff against. Step 0 probes v1 and exits 3 WITHOUT writing an artifact when
+ * it is not 200 — a one-armed "parity" file would be a fabrication. If the venue ever
+ * restores v1, the probe returns 200 and the original comparison resumes unchanged.
  *
  * Run: API_DELAY_MS=0 npx tsx scripts/data-api-v2-dual-read.ts --wallets 6 --top 60
  */
@@ -46,6 +52,26 @@ async function main() {
   const topN = arg("top", 60);
   const nWallets = arg("wallets", 6);
   const failures: string[] = [];
+
+  // ---------- 0. LIVENESS: can the v1 arm exist at all? ----------
+  // Probe the WIRE, never the env var: if v1 is restored the gate must resume by
+  // itself, and if v1 is dead the gate must refuse to write a one-armed artifact.
+  const v1ProbeUrl =
+    "https://data-api.polymarket.com/v1/leaderboard?timePeriod=month&orderBy=PNL&limit=1";
+  let v1Status: number | null = null;
+  try {
+    v1Status = (await fetch(v1ProbeUrl)).status;
+  } catch {
+    v1Status = null;
+  }
+  if (v1Status !== 200) {
+    console.log("=== V1 RETIRED — THIS GATE CANNOT RUN ===");
+    console.log(`  probe ${v1ProbeUrl}`);
+    console.log(`  HTTP ${v1Status === null ? "(no response)" : v1Status}; a 200 is required for a second arm`);
+    console.log("  nothing was compared and NO artifact was written");
+    console.log("  (v1 retired 2026-10-24; the adapter now throws on DATA_API_VERSION=v1)");
+    process.exit(3);
+  }
 
   // ---------- 1. leaderboard ----------
   setVer("v1");

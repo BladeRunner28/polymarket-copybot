@@ -1,7 +1,7 @@
 /**
  * Live Polymarket adapter using public, keyless APIs:
- *  - Leaderboard:   https://data-api.polymarket.com/v1/leaderboard
- *  - User activity: https://data-api.polymarket.com/activity
+ *  - Leaderboard:   https://data-api.polymarket.com/v2/leaderboard (v1 is 410, retired)
+ *  - User activity: https://data-api.polymarket.com/v2/activity
  *  - Markets:       https://gamma-api.polymarket.com/markets
  *
  * READ ONLY. This adapter only performs HTTP GET requests. It cannot place
@@ -107,15 +107,28 @@ function num(v: unknown): number | undefined {
 }
 
 /**
- * Data API version switch (v1 retires 2026-10-24; docs/migrate/data-api-v1-to-v2).
+ * Data API version — V1 NO LONGER EXISTS ON THE WIRE.
  *
- * DEFAULT IS v2 as of 2026-10-19, on measured evidence: the dual-read
- * (scripts/data-api-v2-dual-read.ts) proved leaderboard parity exact, cursor
- * pagination exact (300/300 closed, 600/600 open, 12/12 requests), and the print
- * tape a strict SUPERSET of v1's (deep window: 0 fills only in v1, 7 only in v2).
- * v1 retires 2026-10-24, so the default must be v2.
+ * Measured 2026-12-11 15:1xZ by direct probe: /v1/leaderboard, /activity,
+ * /positions, /closed-positions and /trades ALL return HTTP 410
+ * {"error":"Data API v1 has been retired"}. The cutover was documented for
+ * 2026-10-24 and the venue has now removed the old routes rather than redirecting.
  *
- * ROLLBACK IS ONE ENV VAR: DATA_API_VERSION=v1.
+ * CONSEQUENCE, and the reason this comment changed: the line that used to sit here
+ * ("ROLLBACK IS ONE ENV VAR: DATA_API_VERSION=v1") was a footgun. Setting that env
+ * var no longer rolls anything back -- it points every wallet scan, monitor read and
+ * leaderboard fetch at a dead route, and the failure surfaces as an AdapterError per
+ * call from deep inside a pagination loop. apiV2() now refuses to build a v1 URL at
+ * all: if DATA_API_VERSION=v1 is set it throws immediately with the retirement named.
+ *
+ * THE v2 DEFAULT AND ITS EVIDENCE (unchanged): default v2 since 2026-10-19 on the
+ * dual-read (scripts/data-api-v2-dual-read.ts) -- leaderboard parity exact, cursor
+ * pagination exact (300/300 closed, 600/600 open, 12/12 requests), print tape a strict
+ * SUPERSET of v1's (deep window: 0 fills only in v1, 7 only in v2).
+ *
+ * The `: <v1 url>` arms below are therefore unreachable by construction (this function
+ * throws rather than returning false). They are kept as the migration record so the v2
+ * path stays diffable against it; do not read them as a working fallback.
  *
  * Known v2 deviations, measured and accepted (see drafts/data-api-v2-cutover-20261019.md):
  *   1. outcome names lose punctuation -- v1 "Anyone's Legend" -> v2 "Anyones Legend"
@@ -124,8 +137,24 @@ function num(v: unknown): number | undefined {
  *   2. sub-0.2-share dust residues are reported as extra OPEN rows;
  *   3. ~1% of profiling rows aggregate to a 4th-decimal price/PnL difference.
  */
+export const DATA_API_V1_RETIRED_AT = "2026-10-24";
+
+/** True when the environment still asks for the retired wire. Probe/guard helper. */
+export function dataApiV1Requested(): boolean {
+  return (process.env.DATA_API_VERSION ?? "v2").trim().toLowerCase() === "v1";
+}
+
 function apiV2(): boolean {
-  return (process.env.DATA_API_VERSION ?? "v2").toLowerCase() !== "v1";
+  if (dataApiV1Requested()) {
+    throw new AdapterError(
+      `${DATA_API}/v1`,
+      410,
+      `Data API v1 was retired ${DATA_API_V1_RETIRED_AT} and every v1 route answers 410 ` +
+        `(measured 2026-12-11: leaderboard, activity, positions, closed-positions, trades). ` +
+        `DATA_API_VERSION=v1 selects a dead wire, not a rollback — unset it or set v2.`
+    );
+  }
+  return true;
 }
 
 /**

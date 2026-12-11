@@ -159,7 +159,13 @@ DATA_API_V2 = os.environ.get("DATA_API_VERSION", "v2").strip().lower() != "v1"
 
 # v2 renamed every field to snake_case. Add the v1 names onto each row so the
 # dedupe key and every downstream reader stay unchanged (values are identical;
-# parity probe 2026-10-17). Default stays v1 until the dual-read proves parity.
+# parity probe 2026-10-17).
+#
+# DATA_API_VERSION=v1 NO LONGER WORKS. Measured 2026-12-11: /trades (and every other
+# v1 route) answers HTTP 410 "Data API v1 has been retired", so the else-branch below
+# builds a dead URL and every leg would read as unreachable -- silently, since a tape
+# fetch failure is counted as "not reached", not as an error. main() therefore refuses
+# to start under that env var; the v1 branch is kept only as the migration record.
 _V2_TO_V1 = {
     "transaction_hash": "transactionHash",
     "token_id": "asset",
@@ -570,6 +576,13 @@ def markdown(res: list[dict], s: dict) -> str:
 
 
 def main() -> int:
+    if not DATA_API_V2:
+        print("RETIRED: DATA_API_VERSION=v1 was requested, but every Data API v1 route "
+              "answers HTTP 410 since 2026-10-24 (measured 2026-12-11).", file=sys.stderr)
+        print("Refusing to run: the v1 tape fetch would fail per market and every leg would "
+              "be scored 'not reached' instead of raising.", file=sys.stderr)
+        print("Unset DATA_API_VERSION (or set it to v2) and re-run.", file=sys.stderr)
+        return 2
     ap = argparse.ArgumentParser()
     ap.add_argument("--since-ms", type=int, default=None)
     ap.add_argument("--json", action="store_true", help="append artifact, print nothing")

@@ -22,6 +22,9 @@
  *   PRINT_AUDIT_PAGE     page size (default 500)
  *
  * MODES
+ * WIRE: reads Data API v2 (v1 was retired 2026-10-24 and answers 410 since; measured
+ * 2026-12-11). Exit 0 = measured, 2 = UNDETERMINED (no rows read), 1 = fatal.
+ *
  *   (default)   sample wallets from our own DB (most observed trades first)
  *   --leaderboard  sample from the public leaderboard instead
  *   --unfiltered   DROP the server-side `type=TRADE` filter, so the tape returns
@@ -72,11 +75,31 @@ async function sampleWallets(limit: number): Promise<string[]> {
 async function activityPage(address: string, since: number, limit: number): Promise<Record<string, unknown>[]> {
   // Our adapter asks for `type=TRADE` server-side; --unfiltered removes it to
   // measure what a client-side classifier would actually have to drop.
+  //
+  // Data API v1 IS RETIRED (measured 2026-12-11: /activity answers HTTP 410
+  // "Data API v1 has been retired"). This call used to read
+  // `/activity?user=…&limit=500&offset=0`, which after the retirement made every
+  // wallet fail and left the audit measuring NOTHING while still writing a
+  // 0-row artifact and exiting 0. v2 differs in shape, not in meaning: the rows
+  // come back inside `{data:[…]}`, `offset` is rejected outright ("pages are
+  // cursor-only"), and paging follows `pagination.next_cursor`.
   const typeParam = UNFILTERED ? "" : "&type=TRADE";
-  const url = `${VENUE.dataApi}/activity?user=${address}${typeParam}&limit=${limit}&offset=0&start=${since}`;
-  const data = await venueGetJson(url);
-  if (!Array.isArray(data)) throw new Error(`unexpected activity shape: ${typeof data}`);
-  return data as Record<string, unknown>[];
+  const out: Record<string, unknown>[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < 20 && out.length < limit; page++) {
+    const url =
+      `${VENUE.dataApi}/v2/activity?user=${address}${typeParam}&limit=${Math.min(500, limit - out.length)}` +
+      `&start=${since}` +
+      (cursor ? `&cursor=${encodeURIComponent(cursor)}` : "");
+    const payload = (await venueGetJson(url)) as { data?: unknown; pagination?: { next_cursor?: unknown } };
+    const rows = Array.isArray(payload) ? payload : payload?.data;
+    if (!Array.isArray(rows)) throw new Error(`unexpected activity shape: ${typeof payload}`);
+    out.push(...(rows as Record<string, unknown>[]));
+    const next = payload?.pagination?.next_cursor;
+    cursor = next === undefined || next === null || next === "" ? null : String(next);
+    if (!cursor) break;
+  }
+  return out;
 }
 
 async function main(): Promise<number> {
@@ -155,7 +178,8 @@ async function main(): Promise<number> {
   ]
     .filter(Boolean)
     .join(" ");
-  if (fillShare === null) {
+  const determined = fillShare !== null;
+  if (!determined) {
     log(
       `[print-types] UNDETERMINED: no rows read across ${wallets.length} wallet(s) (${failed.length} failed) — nothing measured, this is NOT a clean result`
     );
@@ -169,7 +193,11 @@ async function main(): Promise<number> {
     log(`[print-types] unclassified types seen: ${[...new Set(unclassified)].slice(0, 10).join(", ")}`);
   }
   log(`[print-types] wrote ${report.length} rows -> ${OUT} (no ingest change; decide after this measurement)`);
-  return 0;
+  // A run that measured nothing must not report success to a scheduler: the
+  // 2026-12-11 retirement made this exit 0 while every wallet 410'd, so the only
+  // signal was a log line nobody reads. Exit 2 (undetermined) is distinct from
+  // exit 1 (fatal).
+  return determined ? 0 : 2;
 }
 
 main()
