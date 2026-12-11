@@ -54,6 +54,7 @@ BANDS = [(0.0, 0.2), (0.2, 0.4), (0.4, 0.6), (0.6, 0.8), (0.8, 1.0001)]
 ARGS = sys.argv[1:]
 V2 = "--v2" in ARGS or "--all" in ARGS
 V3 = "--v3" in ARGS or "--all" in ARGS
+CROSS = "--cross" in ARGS or "--all" in ARGS
 
 
 print("[basis EXIT: realizedPnl>0 on the closed leg -- every hit/win-rate column this script prints]")
@@ -81,7 +82,7 @@ def load(bot, days: "int | None" = 90, min_rule=None):
     sql = """
         SELECT p.id, p.walletAddress, p.marketId, p.outcome, p.entryPrice,
                p.simulatedPositionSize, p.realizedPnl, p.openedAt, p.status,
-               p.openedAt AS openedMs, j.ruleSetVersion
+               p.openedAt AS openedMs, p.fillStatus, j.ruleSetVersion, j.reasonsJson
         FROM PaperTrade p
         LEFT JOIN DecisionJournal j ON p.decisionJournalId = j.id
         WHERE p.botId=? AND p.isDemo=0 AND p.status IN ('closed','resolved')
@@ -110,6 +111,9 @@ def load(bot, days: "int | None" = 90, min_rule=None):
                     "px": r["entryPrice"], "notional": notional,
                     "pnl": r["realizedPnl"], "wallet": r["walletAddress"],
                     "ms": r["openedMs"], "status": r["status"],
+                    "id": r["id"], "outcome": r["outcome"],
+                    "fill": r["fillStatus"],
+                    "reasons": r["reasonsJson"] or "",
                     "won": 1 if r["realizedPnl"] > 0 else 0})
     return out
 
@@ -1927,6 +1931,94 @@ if "--selftest-v4" in ARGS:
 if V4:
     v4()
 
+def wallet_band_cross():
+    """LANE B REPAIR (2026-12-11): every band ROI, split by the wallet behind it.
+
+    WHY: on 12-09/12-10 this report's own band table drove an approved LANE A
+    reallocation ("cap 0.20-0.40, double 0.60-0.80"). A band ROI is not identified
+    when the bands are supplied by different wallets: measured on the modern C-200
+    lane, the 0.20-0.40 cell is +16.71% for the wallet that supplies 66% of the
+    band's risk and -26.03% for everyone else, and the 0.60-0.80 cell flips the
+    other way (-3.94% vs +29.27%). A band table printed without this cross can
+    therefore price a wallet-mix as if it were a price effect -- which is exactly
+    what happened. Same population and same cost basis as the rest of the file
+    (dollars at risk, deduped first leg); adds the basis-free column that cannot
+    be moved by clip size: hit rate minus mean entry price (for a BUY at p the
+    break-even hit rate IS p).
+
+    Populated on the modern era only (openedAt >= 2026-11-15), because the
+    pooled Sep-Oct cohort carries the opposite sign and would average two books.
+    """
+    import re
+
+    MODERN_MS = 1794749705414
+
+    def dnorm(v):
+        return re.sub(r"[^A-Za-z0-9]", "", v or "").upper()
+
+    legs = [l for l in load("BANKROLL_200", days=None)
+            if l["ms"] >= MODERN_MS and l["fill"] == "filled"
+            and "Short-TTR lane" in l["reasons"]]
+    if not legs:
+        print("\nWALLET x BAND: no modern C-200 legs.")
+        return
+    con = sqlite3.connect(DB)
+    con.row_factory = sqlite3.Row
+    label = {}
+    for l in legs:
+        for fin, _c in con.execute(
+            "SELECT finalOutcome, createdAt FROM OutcomeReview WHERE paperTradeId=? ORDER BY createdAt",
+            (l["id"],),
+        ):
+            if fin:
+                label[l["id"]] = fin
+    for l in legs:
+        l["won_out"] = None
+        if l["id"] in label and l["outcome"]:
+            l["won_out"] = 1 if dnorm(label[l["id"]]) == dnorm(l["outcome"]) else 0
+        q = l["px"]
+        l["pnl_out"] = None
+        if l["won_out"] is not None and q and 0 < q < 1:
+            l["pnl_out"] = (l["notional"] * ((1 - q) / q) if l["won_out"] else -l["notional"]) \
+                - 0.05 * max(0.0, 1 - q) * l["notional"]
+
+    wall_tot = {}
+    for l in legs:
+        wall_tot[l["wallet"]] = wall_tot.get(l["wallet"], 0.0) + l["notional"]
+    ranked = [w for w, _ in sorted(wall_tot.items(), key=lambda t: -t[1])]
+
+    print("\n=== WALLET x BAND — C-200 modern era, filled/deduped legs ===")
+    print("  No band ROI in this repo may be quoted without this cross. OUTCOME = held to")
+    print("  settlement; EXIT = realizedPnl (this file's default basis); excess = hit - meanP.")
+    print(f"  {'band':10s} {'wallet':10s} {'n':>3s} {'risk':>8s} {'EXIT':>8s} {'OUTCOME':>8s} "
+          f"{'hit':>6s} {'meanP':>6s} {'excess':>7s}")
+    for b in BAND_NAMES:
+        rows = [l for l in legs if l["band"] == b]
+        if not rows:
+            continue
+        groups = [(w, [l for l in rows if l["wallet"] == w]) for w in ranked[:2]]
+        rest = [l for l in rows if l["wallet"] not in ranked[:2]]
+        if rest:
+            groups.append(("others", rest))
+        for wlab, ss in groups:
+            n_cost = sum(l["notional"] for l in ss)
+            if not n_cost:
+                continue
+            # EXIT basis uses this file's own hit column; OUTCOME uses the label arm.
+            lab_ss = [l for l in ss if l["won_out"] is not None]
+            lab_cost = sum(l["notional"] for l in lab_ss)
+            out_col = (100.0 * sum(l["pnl_out"] for l in lab_ss) / lab_cost) if lab_cost else float("nan")
+            hit = (100.0 * sum(l["won_out"] for l in lab_ss) / len(lab_ss)) if lab_ss else float("nan")
+            mp = (sum(l["px"] for l in lab_ss) / len(lab_ss)) if lab_ss else float("nan")
+            print(f"  {b:10s} {wlab[:10]:10s} {len(ss):3d} {n_cost:8.2f} {roi(ss):+7.2f}% "
+                  f"{out_col:+7.2f}% {hit:5.1f}% {mp:6.3f} {hit-100.0*mp:+6.1f}pp")
+    tot = sum(l["notional"] for l in legs)
+    print(f"  -- cross totals: n={len(legs)} risk=${tot:.2f} EXIT={roi(legs):+.2f}% "
+          f"(must equal the default report's C-200 total for the same window)")
+    print("  -- reading: a cell whose sign differs between 'top wallet' and 'others' is NOT a")
+    print("     price effect; it is a wallet-mix. Reallocation on such a cell is a wallet bet.")
+
+
 if "--v2" in ARGS or "--all" in ARGS:
     calibration_report()
     inband_concentration()
@@ -1961,3 +2053,6 @@ if V3:
     rate_check()
     sizing_shadow()
     stop_replay()
+
+if CROSS:
+    wallet_band_cross()
