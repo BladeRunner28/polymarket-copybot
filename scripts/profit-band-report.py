@@ -56,6 +56,16 @@ V2 = "--v2" in ARGS or "--all" in ARGS
 V3 = "--v3" in ARGS or "--all" in ARGS
 CROSS = "--cross" in ARGS or "--all" in ARGS
 
+# 2026-12-12 (profit review, Lane B): one command must print every basis, because a lane ROI
+# quoted without its basis is how "+22.01% on 118 legs" and "−18% on the same 118" both got
+# written down. The basis ledger lives in profit-basis-20261212.py; this flag runs it.
+if "--bases" in ARGS:
+    import os
+    import subprocess
+    sys.exit(subprocess.call([sys.executable,
+                              os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                           "profit-basis-20261212.py")]))
+
 
 print("[basis EXIT: realizedPnl>0 on the closed leg -- every hit/win-rate column this script prints]")
 
