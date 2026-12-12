@@ -44,14 +44,32 @@ cd "$REPO"
 # failed on 219 consecutive runs and the artifact stayed frozen at the 2026-11-23 fit. Prefer a
 # Homebrew python3 (verified: /opt/homebrew/bin/python3 = 3.14.7 + numpy 2.5.4), then fall back
 # to the old pin. Also drops the bogus "weekly refit due" signal that a failed refit produced.
-FIT_PY="${FIT_PY:-/opt/homebrew/bin/python3}"
-[ -x "$FIT_PY" ] || FIT_PY=/usr/bin/python3
+#
+# 2026-12-12 (self-audit, Lane B): BOTH static pins rotted and the "verified" comment above was
+# false. Measured this run: /opt/homebrew/bin/python3 (3.14.7) now raises ModuleNotFoundError:
+# No module named 'numpy' — a brew python upgrade moved site-packages — while /usr/bin/python3
+# imports numpy 2.0.2 and ran the fit cleanly. So the FIRST pin has been failing on every due
+# cycle and the refit only survived on the fallback; one more rot of the fallback and the artifact
+# freezes with the script still exiting 0 (the 11-23..12-01 freeze, again). A version pin is a
+# guess about site-packages; probe the capability instead, with PYTHONPATH cleared the way the fit
+# needs it, and refuse to call a refit "ok" when no interpreter can import numpy.
+pick_fit_py() {
+  local p
+  for p in ${FIT_PY:-} /opt/homebrew/bin/python3 /usr/bin/python3 "$(command -v python3 2>/dev/null)"; do
+    [ -n "$p" ] && [ -x "$p" ] || continue
+    if env -u PYTHONPATH "$p" -c 'import numpy; numpy.arange(4.0).reshape(2, 2) @ numpy.eye(2)' >/dev/null 2>&1; then
+      printf '%s\n' "$p"; return 0
+    fi
+  done
+  return 1
+}
 if [ ! -f data/shadow-score-model.json ] || [ -n "$(find data/shadow-score-model.json -mmin +10080 2>/dev/null)" ]; then
-  echo "-- refitting shadow-score model (interpreter: $FIT_PY)"
-  if ! "$FIT_PY" scripts/shadow-expectancy-model.py --fit 2>>"$LOG" | tail -2; then
-    echo "!! refit failed with $FIT_PY — retrying with /usr/bin/python3 (stderr appended to $LOG)"
-    "/usr/bin/python3" scripts/shadow-expectancy-model.py --fit 2>>"$LOG" | tail -2 \
-      || echo "!! refit failed — reusing existing artifact (stderr appended to $LOG)"
+  if ! FIT_PY=$(pick_fit_py); then
+    echo "!! REFIT-BLOCKED: no interpreter on this host can import numpy (probed \$FIT_PY, /opt/homebrew/bin/python3, /usr/bin/python3, \$(command -v python3)) — the shadow-score model will NOT be refit and the artifact stays at its current fit"
+  else
+    echo "-- refitting shadow-score model (interpreter: $FIT_PY)"
+    env -u PYTHONPATH "$FIT_PY" scripts/shadow-expectancy-model.py --fit 2>>"$LOG" | tail -2 \
+      || echo "!! refit failed with $FIT_PY — reusing existing artifact (stderr appended to $LOG)"
   fi
 fi
 
