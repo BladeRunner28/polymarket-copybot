@@ -193,6 +193,9 @@ for bot in ("BANKROLL_200", "STANDARD"):
 # ---------------------------------------------------------------- §3 the trap: 0.80+ pocket
 print("\n" + "=" * 100)
 print("§3 THE ONE POSITIVE CI-EXCLUDED CELL IN THE BOOK -- and why it is a window, not an edge")
+print("[basis EXIT: wins = legs with booked > 0, where booked IS PaperTrade.realizedPnl (the exit sign); "
+      "cost = simulatedPositionSize; clock = openedAt; level = one deduped leg, status='resolved'. "
+      "The OUTCOME wins beside it read the venue label via OutcomeReview.finalOutcome]")
 print("=" * 100)
 for lab, since in (("60d", NOW - 60 * 86400000), ("90d", NOW - 90 * 86400000),
                    ("lifetime", 0)):
@@ -203,8 +206,11 @@ for lab, since in (("60d", NOW - 60 * 86400000), ("90d", NOW - 90 * 86400000),
     lo, hi = famci(L, roipct)
     f = lambda v: f"{v:+7.1f}" if v is not None else "    n/a"
     last = max(x["openedAt"] for x in L)
+    lab_ok = [x for x in L if outcome_pnl(x) is not None]
+    ow = sum(1 for x in lab_ok if outcome_pnl(x) > 0)
     print(f"  STANDARD 0.80+ {lab:9s}: n={len(L):3d} cost=${c:7.2f} ROI={roipct(L):+6.2f}% "
-          f"CI[{f(lo)},{f(hi)}] wins={sum(1 for x in L if x['booked']>0)}/{len(L)} "
+          f"CI[{f(lo)},{f(hi)}] EXIT wins={sum(1 for x in L if x['booked']>0)}/{len(L)} "
+          f"OUTCOME wins={ow}/{len(lab_ok)} (cov {100*len(lab_ok)/len(L):.0f}%) "
           f"WALLETS={len(set(x['walletAddress'] for x in L))} "
           f"last open {datetime.fromtimestamp(last/1000, timezone.utc):%Y-%m-%d}")
 
@@ -353,6 +359,10 @@ print("§9 HIT EXCESS (hit% - mean entry price, basis-free), 30d/60d/90d/lifetim
 print("   A BUY at p returns (1-p)/-p, so break-even hit rate IS p; excess is the edge with no")
 print("   cost basis anywhere. The old '<0.20 is the only significantly positive band' claim")
 print("   (excess +18.73pp, z=+6.38, Sept) is worth re-reading against this column.")
+print("[basis EXIT for hit(exit): a leg counts as a hit when booked > 0, booked IS "
+      "PaperTrade.realizedPnl (the exit sign), NOT the venue winner; cost = simulatedPositionSize; "
+      "clock = openedAt; level = one deduped leg, status='resolved'. hit(outcome) reads the venue "
+      "label and EXCLUDES unlabeled legs (cov printed) -- it is the settlement arm, not a fix-up]")
 print("=" * 100)
 
 
@@ -371,6 +381,9 @@ for bot in ("STANDARD", "BANKROLL_200"):
                 continue
             lo, hi = famci(g, excess)
             f = lambda v: f"{v:+6.2f}" if v is not None else "  n/a"
-            print(f"    {bn:10s} n={len(g):4d} hit={100*sum(1 for x in g if x['booked']>0)/len(g):5.1f}% "
+            lab_ok = [x for x in g if outcome_pnl(x) is not None]
+            ho = 100.0 * sum(1 for x in lab_ok if outcome_pnl(x) > 0) / len(lab_ok) if lab_ok else None
+            hit_out = f"{ho:5.1f}%" if ho is not None else "  n/a"
+            print(f"    {bn:10s} n={len(g):4d} hit(exit)={100*sum(1 for x in g if x['booked']>0)/len(g):5.1f}% "
                   f"meanP={sum(x['px'] for x in g)/len(g):.3f} excess={excess(g):+6.2f}pp "
-                  f"CI[{f(lo)},{f(hi)}]")
+                  f"CI[{f(lo)},{f(hi)}] hit(outcome)={hit_out} cov={len(lab_ok)}/{len(g)}")

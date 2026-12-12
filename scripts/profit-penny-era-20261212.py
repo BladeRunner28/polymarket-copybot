@@ -134,6 +134,12 @@ def main():
            "bands": {}, "penny_fill_status": {}, "lanes": {}}
 
     print(f"settled deduped legs: {len(rows)}")
+    # Lane B (2026-12-12): the census caught `win=` in section 4 printed with no basis token.
+    # Every win rate in this file is the EXIT sign -- realizedPnl > 0 on a closed/resolved leg --
+    # so ONE banner names the whole file and cannot drift from the arithmetic below it.
+    print(f"[basis EXIT: win% = share of legs with realizedPnl > 0 (TR-15 OR: closed|resolved, "
+          f"isDemo=0); cost = simulatedPositionSize; clock = openedAt entry vintage; "
+          f"level = one deduped leg. This is an EXIT read, not a settlement call]")
 
     # ---- 1. the band, by era, all lanes -------------------------------------------------
     print("\n=== LONG SHOT BAND BY ERA (all lanes, booked PnL basis) ===")

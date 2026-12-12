@@ -393,10 +393,25 @@ def explain(lines, skip, py, metric):
     return out
 
 
+# 2026-12-12 (Lane B): every DERIV pattern names the SOURCE column, so a SQL ALIAS defeats the
+# check -- `p.realizedPnl AS booked` followed by `x["booked"] > 0` is an EXIT derivation that read
+# as OUTCOME-only, which meant a banner over it could not be verified at all (measured on
+# scripts/profit-basis-20261212.py, whose two EXIT arms hid behind exactly that alias). The alias
+# is resolved from the same file; no alias declaration, no effect.
+SQL_ALIAS = re.compile(r"realizedPnl\s+(?:AS|as)\s+([A-Za-z_][A-Za-z0-9_]*)")
+
+
 def derive(lines):
     """Label family the file's own code computes from -- so a banner can be CHECKED."""
     text = "\n".join(lines)
     fams = [k for k, rx in DERIV.items() if rx.search(text)]
+    if "EXIT" not in fams:
+        for a in set(SQL_ALIAS.findall(text)):
+            ea = re.escape(a)
+            if re.search(r"[\[\]'\"]%s[ \t\]'\"]*>[ \t]*0|(?<![A-Za-z0-9_])%s\s*>\s*0"
+                         % (ea, ea), text):
+                fams.append("EXIT")
+                break
     return fams
 
 
@@ -660,6 +675,10 @@ def self_test():
         derive(['"won": won, "cost": cost, "pnl": gross']) == [])
     arm("a win flag built from the resolve value reads OUTCOME",
         derive(["won = 1 if resn[rk] == 1 else 0"]) == ["OUTCOME"])
+    arm("an ALIASED realizedPnl compared to 0 still reads EXIT",
+        "EXIT" in derive(["p.realizedPnl AS booked", "h = sum(1 for x in L if x['booked'] > 0)"]))
+    arm("an alias that is never compared to 0 is not an EXIT derivation",
+        "EXIT" not in derive(["p.realizedPnl AS booked", "tot = sum(x['booked'] for x in L)"]))
     arm("prose 'cap hit' is not an arm", not classify(['print("  exhausted=%s%s" % (e, " (cap hit)" ))'])[0])
     arm("prose 'hit its deadline' is not an arm",
         not classify(['print("  %s hit its %ds deadline and was KILLED" % (n, d))'])[0])
