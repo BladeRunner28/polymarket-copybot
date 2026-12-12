@@ -81,6 +81,22 @@ $BOUNDED --timeout 120 --label "mirror:bankroll-limits" -- npm run --silent mirr
   || echo "[EOD] mirror:bankroll-limits BOUNDED OUT or failed — the display rail may be stale (verify line below is the check)"
 $BOUNDED --timeout 120 --label "verify:bankroll-limits" -- npm run --silent verify:bankroll-limits 2>&1 \
   | grep -E "^PASS:|DRIFT|^FAIL" || echo "[EOD] verify:bankroll-limits printed no PASS/DRIFT line — treat the display rail as UNVERIFIED"
+# 2026-12-12 self-audit (Lane B, executing approved card rec-d010939f601d).
+# The approved-vs-applied audit is the ONLY read that separates "the page says APPROVED" from
+# "a commit, card or probe actually touched it" — and it had no caller at all, so it froze at the
+# 2026-12-02 artifact (basis v74) while the 12-09 / 12-10 / 12-11 approval batches landed on top of
+# it. Measured by hand 2026-12-12T12:5xZ: 157 approved = 38 gate-covered + 19 card-outside + 100
+# no-card (6 commit-evidence, 94 UNTRACED) -> RECONCILES, rc 0. Log-only (success output is a
+# 180-line table; nobody reads it daily): the reconcile line and the UNTRACED count are what move.
+# Non-fatal — a red audit must not cost the day's report — but rc is echoed and named, and the
+# full run is kept at logs/cron/approval-apply-audit.log so the default-only capture cannot hide it.
+AUD_TMP=$(mktemp "${TMPDIR:-/tmp}/copybot-eod-apply-audit.XXXXXX")
+if python3 scripts/approval-apply-audit.py --json data/approval-apply-state.json >"$AUD_TMP" 2>&1; then AUD_RC=0; else AUD_RC=$?; fi
+cat "$AUD_TMP" >> logs/cron/approval-apply-audit.log
+grep -E "reconciliation:|UNTRACED \(nothing names it" "$AUD_TMP" \
+  || echo "[EOD] approval-apply-audit printed no reconciliation/UNTRACED line — treat the approved-vs-applied read as UNVERIFIED"
+[ "$AUD_RC" -eq 0 ] || echo "[EOD] approval-apply-audit rc=$AUD_RC (1=bad rows, 2=decomposition shortfall) — full run appended to logs/cron/approval-apply-audit.log"
+rm -f "$AUD_TMP"
 # polycopy-edge-cost-pair (2026-09-23): the report body grew 23 → 28 lines when
 # the edge/copy-cost block landed, so `tail -20` would have dropped the report
 # HEADER and the whole STANDARD block from the log (the report itself is
