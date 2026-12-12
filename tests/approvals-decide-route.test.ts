@@ -37,6 +37,9 @@ type StoreItem = {
   choice?: string | null;
   kanbanTaskId?: string | null;
   decidedAt?: string | null;
+  origin?: string;
+  refId?: string;
+  inboxId?: string;
 };
 
 const OPTIONS = ["a|alpha", "b|beta"];
@@ -193,6 +196,63 @@ describe("GET /approvals/decide — the pick guard is applied by the route, not 
     expect(item.status).toBe("pending");
     expect(item.choice ?? null).toBeNull();
     expect(item.kanbanTaskId ?? null).toBeNull();
+  });
+
+  it("an APPROVED roadmap item linked to an inbox row writes the decision back to that row", async () => {
+    // The live shape measured 2026-12-11: the store item came from a roadmap card, the same ask was
+    // also raised in the inbox under the card id, so one row stayed pending forever while the page
+    // said approved. Approving here must do BOTH things: create the board task (roadmap semantics
+    // unchanged) and stamp the inbox row.
+    const linked = { ...PENDING_PLAIN, id: "apr-linked-card", inboxId: "linked-card" };
+    write([linked]);
+    writeFileSync(
+      join(dir, "data", "recommendation-inbox.jsonl"),
+      JSON.stringify({ id: "linked-card", state: "pending", title: "same ask" }) + "\n"
+    );
+    const get = await handler();
+
+    const { html } = await get("id=apr-linked-card&d=approve");
+
+    expect(html).not.toContain("no longer in the inbox");
+    const [item] = readItems();
+    expect(item.status).toBe("approved");
+    expect(item.kanbanTaskId).toBe("t_feedface");
+    const row = JSON.parse(readFileSync(join(dir, "data", "recommendation-inbox.jsonl"), "utf8").trim());
+    expect(row.state).toBe("approved");
+    expect(row.decided).toBeTruthy();
+    expect(row.decided_note).toBe("decided via the approvals inbox");
+  });
+
+  it("a link to a row that is GONE is reported, and the approval still stands on the store", async () => {
+    const linked = { ...PENDING_PLAIN, id: "apr-dangling", inboxId: "not-in-the-inbox" };
+    write([linked]);
+    writeFileSync(join(dir, "data", "recommendation-inbox.jsonl"), "");
+    const get = await handler();
+
+    const { html } = await get("id=apr-dangling&d=approve");
+
+    // Silent success here is how the two stores drift: the store must say what it could not reach.
+    expect(html).toContain("no longer in the inbox");
+    const [item] = readItems();
+    expect(item.status).toBe("approved");
+  });
+
+  it("an UNDO on a linked item returns the inbox row to pending too", async () => {
+    const linked = { ...PENDING_PLAIN, id: "apr-linked-undo", inboxId: "link-undo" };
+    write([linked]);
+    writeFileSync(
+      join(dir, "data", "recommendation-inbox.jsonl"),
+      JSON.stringify({ id: "link-undo", state: "pending", title: "same ask" }) + "\n"
+    );
+    const get = await handler();
+
+    await get("id=apr-linked-undo&d=approve");
+    let row = JSON.parse(readFileSync(join(dir, "data", "recommendation-inbox.jsonl"), "utf8").trim());
+    expect(row.state).toBe("approved");
+    await get("id=apr-linked-undo&d=undo");
+    row = JSON.parse(readFileSync(join(dir, "data", "recommendation-inbox.jsonl"), "utf8").trim());
+    expect(row.state).toBe("pending");
+    expect(row.decided ?? null).toBeNull();
   });
 
   it("a research/inbox pick writes the CHOSEN KEY back to the source file, not just to the store", async () => {

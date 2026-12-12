@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-10T22:05:53-06:00",
+  "updatedAt": "2026-12-11T20:05:27-06:00",
   "counts": {
     "pending": 0,
-    "approved": 153,
+    "approved": 157,
     "declined": 1,
     "excluded": 18,
     "retired": 11
@@ -2566,7 +2566,8 @@
       "kanbanTaskId": "t_44f4dce8",
       "_card_dates": "",
       "_column": "Backlog",
-      "choice": null
+      "choice": null,
+      "inboxId": "fill-aware-model-inputs"
     },
     {
       "id": "apr-rec-524a86dd1e43",
@@ -2723,6 +2724,91 @@
       "decidedVia": "approvals-inbox",
       "kanbanTaskId": null,
       "choice": null
+    },
+    {
+      "id": "apr-rec-35709a276803",
+      "lane": "A",
+      "status": "approved",
+      "title": "APPLY OR DROP the C-200 Kelly main-path halt: approved 8 days, still absent from the RuleSet, and the path booked 3 legs overnight at -$42.80",
+      "proposal": "Decide the record the operator has already approved twice (12-09 and 12-10 bulk clicks, apr-rec-e8d226ed0644 / apr-rec-d7c2b887db97): either write it as v76 (journal the block, no rule-value ambiguity) or drop the ask and let the lane run. Do NOT bundle the 0.60-0.80 band reallocation into the same write; that half's evidence is the closed era-mixed cut and should be decided separately.",
+      "evidence": "RuleSet active version 75 since 2026-12-03 18:05Z, 106 keys, kellyMaxSizeUsd 25. Window 2026-12-10 07:05 -> 2026-12-11 06:55: 7 [KELLY] lines, 3 ADMITS (first since 12-07), 2 v57-B rails. All three came through the negative-lambda path the approved 'lambda owned population' item names: dota2-lynx-modus game1 $25.00 @0.0744 (lambda -0.531, q 0.182 vs p 0.075), dota2-konca-xtreme game1 $17.99 @0.3404, dota2-lynx-modus $17.99 @0.2904. Marks at 07:05: -24.83 and -17.97 = -$42.80 of the whole book's -$43.33 MTM. Book: 9 legs / $130.66 / 3.6% of the $3,600 cap.",
+      "revert": "The halt is a RuleSet write; revert = one apply script that restores the pre-write config (v75 rulesJson is intact and active=0 after any new version), so a revert is a re-activation of v75.",
+      "source": "inbox:rec-35709a276803",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-35709a276803",
+      "requestedBy": "copybot-tuning-review",
+      "createdAt": "2026-12-11T07:07:26-06:00",
+      "decidedAt": "2026-12-11T20:15:46.618Z",
+      "decidedVia": "approvals-inbox",
+      "kanbanTaskId": null,
+      "options": [
+        "a|Apply the halt as v76 now (journal the block, leave the short-TTR lane live)",
+        "b|Drop the ask \u2014 the lane stays live and I stop reporting it"
+      ],
+      "choice": "a"
+    },
+    {
+      "id": "apr-rec-d010939f601d",
+      "lane": "B",
+      "status": "approved",
+      "title": "SCHEDULE scripts/approval-apply-audit.py daily: the approved-vs-applied audit is 8 days stale and 90 of 153 approved asks are UNTRACED",
+      "proposal": "Add the existing read-only audit to the daily EOD chain (or a 24 h cron) and print its reconcile line plus the UNTRACED count into copybot-eod.log. It writes only data/approval-apply-state.json; no rule, size or gate changes. Today it is unscheduled, so the approvals page can say APPROVED for an ask that no commit, card or probe has ever touched.",
+      "evidence": "Ran the unscheduled audit by hand 2026-12-11T13:06Z: 153 approved = 38 gate-covered (8 APPLIED / 4 PARTIAL / 16 NOT-APPLIED / 6 WITHDRAWN / 4 MEASUREMENT-ONLY) + 19 CARD-OUTSIDE-POPULATION + 96 no-card (6 COMMIT-EVIDENCE, 90 UNTRACED) -> RECONCILES. The committed file in the tree is date-stamped 2026-12-03 with basis 'ruleset v74', i.e. it predates the 12-09 (12-item) and 12-10 (7-item) approval batches entirely. 16 gate-covered items are NOT-APPLIED (both ledger repairs, ladder-credit-positions-only, profit-lambda-owned-population, profit-floor-ttr-24h-standard, fill-aware-model-inputs among them); the Kelly halt, the band reallocation, the page-budget extension and the 12-10 follow-up are ",
+      "revert": "Scheduling only: remove the cron entry; data/approval-apply-state.json is a read-only artifact regenerated on each run.",
+      "source": "inbox:rec-d010939f601d",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-d010939f601d",
+      "requestedBy": "copybot-tuning-review",
+      "createdAt": "2026-12-11T07:07:28-06:00",
+      "decidedAt": "2026-12-11T20:16:04.223Z",
+      "decidedVia": "approvals-inbox",
+      "kanbanTaskId": null,
+      "choice": null
+    },
+    {
+      "id": "apr-rec-730c5f25b579",
+      "lane": "R",
+      "status": "approved",
+      "title": "BACKFILL the horizon labels the retired tape blanked: dry run prices 42/50 at 1h",
+      "proposal": "Run scripts/backfill-horizon-prices.ts --apply over the judged decisions of the last 14 days so OutcomeReview.priceAfter1h/6h/24h stop being NULL, now that the tape reader is migrated to data-api v2 (commit 5536e712). Then confirm the EOD [HORIZONS] line is non-zero on the next run.",
+      "evidence": "Population=OutcomeReview rows joined to DecisionJournal+ObservedTrade; level=one review row; clock=journal createdAt UTC; price=held token's last print <= horizon from data-api.polymarket.com/v2/prices-history. Dry run (limit 50, 2026-12-11): scanned 500, priceable 50, 1h 42/50, 6h 36/50, 24h 0 (future windows refused). Decision rule: >=70% of the last 7 days' judged decisions priced at 1h => keep the backfill as the standing repair and schedule it; else diagnose token resolution per market. Reversibility: additive horizon columns, re-runnable, nothing in a decision path reads them.",
+      "revert": "No rule/size/lane change. Columns are additive; a bad pass is overwritten by re-running the same script.",
+      "source": "inbox:rec-730c5f25b579",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-730c5f25b579",
+      "requestedBy": "copybot-research-daily",
+      "createdAt": "2026-12-11T07:25:35-06:00",
+      "decidedAt": "2026-12-11T20:16:04.224Z",
+      "decidedVia": "approvals-inbox",
+      "kanbanTaskId": null,
+      "choice": null
+    },
+    {
+      "id": "apr-rec-7d41ce64b3ea",
+      "lane": "A",
+      "status": "approved",
+      "title": "APPLY the $5 cap on 0.20-0.40 and HOLD the x2 on 0.60-0.80: the band card is a wallet bet, not a price bet",
+      "proposal": "Split the approved C-200 band reallocation (rec-8a5abca1f016 / rec-d5ab443172b8). Apply the $5 cap on 0.20-0.40 now -- a loss-cut on a cell that is negative on both bases, needing no edge claim. Do NOT apply the net x2 on 0.60-0.80 yet: it doubles a cell whose family-CI-low is 0.0pp, whose filled-basis pair CI includes zero, and in which the wallet supplying 68% of lane intents sits at -0.4pp hit excess (break-even before the fee). The x2 goes in only when the forward FILLED 0.60-0.80 cohort reaches n>=60 with family-CI-low>0 AND that wallet's own excess is >=+3pp.",
+      "evidence": "Modern era 2026-11-15..12-11 (26.0d). Filled lane n=111, $1280.15, +22.01%, family CI [-23.6,+77.9] (includes zero, so no sizing increase is licensed). 0.20-0.40 filled: -8.22% OUTCOME / -2.66% EXIT (n=43, $418.89 = 22% of the $1904.91 of intents that band was judged on). Pair 0.60-0.80 minus 0.20-0.40: +15.6pp CI [-38.9,+62.1] on filled legs vs +27.7pp [+4.8,+50.2] on intents -- the card was licensed by the intent population. Wallet split: 0x885ffd (68% of intents) +16.71% in 0.20-0.40 (n=18) and -3.94% in 0.60-0.80 (n=32, hit 68.8% vs mean p 0.692); all other wallets -26.03% and +29.27% respectively. Card priced leg-by-leg: +$12.06 cap and +$35.40 x2 = +$47.46 over 26.0d = +$1.82/day (OUTC",
+      "revert": "RuleSet write of the two band fields (c200BandClipCaps, c200BandSizeFactor) back to v75 values: c200BandClipCaps='' and c200BandSizeFactor=0.5 on 0.60-0.80. Nothing else changes.",
+      "source": "inbox:rec-7d41ce64b3ea",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-7d41ce64b3ea",
+      "requestedBy": "profit-review-daily",
+      "createdAt": "2026-12-11T07:48:56-06:00",
+      "decidedAt": "2026-12-11T20:15:52.842Z",
+      "decidedVia": "approvals-inbox",
+      "kanbanTaskId": null,
+      "options": [
+        "a|Apply the $5 cap only; HOLD the x2 (recommended)",
+        "b|Apply both halves as originally approved",
+        "c|Decline both halves; keep v75 band sizing"
+      ],
+      "choice": "a"
     },
     {
       "id": "apr-t_4c19adfb",

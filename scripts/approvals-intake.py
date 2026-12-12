@@ -406,7 +406,11 @@ def main():
             # prose). Without this line every intake run dropped them, so a pick that HAD been
             # answered would silently revert to "approved with no choice" — the exact defect the
             # options/choice fields were added to make visible.
-            for key in ("options", "choice"):
+            for key in ("options", "choice", "inboxId"):
+                # `inboxId` is part of the ask's IDENTITY, not its text: the card and the raised
+                # recommendation are one question, and dropping the link on rebuild would take the
+                # write-back with it the moment the inbox row stopped being pending (measured
+                # 2026-12-11 in the fixture run: link count 0 on a rebuild).
                 if key in prior:
                     item[key] = prior.get(key)
             item["createdAt"] = prior.get("createdAt") or now
@@ -431,20 +435,40 @@ def main():
     for source_fn in (inbox_items, research_pending_items):
         for item in source_fn(existing):
             prior = existing.get(item["id"])
-            if prior and prior.get("status") in ("approved", "declined"):
+            decided_prior = bool(prior) and prior.get("status") in ("approved", "declined")
+            if decided_prior:
                 item.update({k: prior.get(k) for k in ("status", "decidedAt", "decidedVia", "choice")})
             if prior and "options" in prior and "options" not in item:
                 item["options"] = prior.get("options")
-            else:
+            # 2026-12-11 (Lane B, card recommend-list-inbox-store-divergence): this used to be an
+            # `else` on the options test, so a source row rebuilt against a DECIDED store item was
+            # reset to pending whenever the store copy carried no options -- a decision silently
+            # un-made by a cron run. Only the absence of a decision may force pending; a decided
+            # store item always wins, because it is the operator's answer.
+            if not decided_prior:
                 item["status"] = "pending"
             item["createdAt"] = (prior or {}).get("createdAt") or item.get("createdAt") or now
-            if not any(i["id"] == item["id"] for i in items):
+            sibling = next((i for i in items if i["id"] == item["id"]), None)
+            if sibling is None:
                 items.append(item)
                 # "new" must mean NEW TO THE STORE, not "rebuilt this hour": every pending ask is
                 # re-emitted by its source on every run, so counting appends would print the same
                 # non-zero number forever and make the line unreadable. Measured 2026-12-02.
                 if prior is None:
                     inbox_new += 1
+            elif item.get("origin") == "inbox" and item.get("refId"):
+                # LINK, DON'T DROP. The same ask can be raised twice: once by a roadmap card
+                # (`apr-<card>`, origin undefined -> approving it creates a board task) and once
+                # through scripts/recommend.py with --rec-id = the card id (`apr-<card>`,
+                # origin "inbox" -> decided where it lives). Both key on the same store id, so the
+                # roadmap item wins the slot and the inbox row used to be discarded here. Its row
+                # then stayed "pending" in data/recommendation-inbox.jsonl forever while the page
+                # said approved: measured 2026-12-11, apr-fill-aware-model-inputs approved
+                # 2026-12-09T15:24:07.349Z with its inbox row still pending. Stamping the row id on
+                # the survivor lets /approvals/decide write the decision back to both places
+                # (src/lib/approvals-inbox-link.ts). `source`/`origin` are NOT touched: a roadmap
+                # item must still create its board task.
+                sibling["inboxId"] = item["refId"]
 
     rebuilt = {i["id"] for i in items}
     retired = []

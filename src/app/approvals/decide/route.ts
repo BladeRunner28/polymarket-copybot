@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { approveGuard, labelForChoice, choiceLabel, choiceVerdict, normalizeOptions } from "../../../lib/approvals-choice";
+import { inboxRowIds } from "../../../lib/approvals-inbox-link";
 import { readFileSync, writeFileSync, renameSync, existsSync } from "fs";
 import { execFileSync } from "child_process";
 import { join } from "path";
@@ -46,6 +47,9 @@ type Item = {
   // Set for items rebuilt from the canonical inbox / research queue: the id of the record in the
   // SOURCE file, so a decision on the page can be written back to the store it came from.
   refId?: string;
+  // The recommendation-inbox row this item was LINKED to by the intake when a roadmap card and an
+  // inbox raise share one ask (same id, two id-spaces). See src/lib/approvals-inbox-link.ts.
+  inboxId?: string;
   report?: string;
   blockKind?: string;
   attempt?: number;
@@ -170,7 +174,9 @@ const INBOX = join(process.cwd(), "data", "recommendation-inbox.jsonl");
 function persistSourceDecision(item: Item, state: "approved" | "declined" | "pending", note = "", choiceOverride?: string | null): string {
   const origin = item.origin ?? "";
   const ref = item.refId ?? "";
-  if (!ref || (origin !== "research" && origin !== "inbox")) return "";
+  // A linked roadmap item has NO refId and NO inbox origin, but it still owns an inbox row: the
+  // guard below used to return here and that is precisely how the two stores drifted apart.
+  if (!ref && !item.inboxId && origin !== "research" && origin !== "inbox") return "";
   const now = new Date().toISOString();
   const decidedNote = state === "pending" ? null : note || "decided via the approvals inbox";
   // The answer is recorded HERE, before item.choice is written: a pick whose source file says
@@ -200,13 +206,19 @@ function persistSourceDecision(item: Item, state: "approved" | "declined" | "pen
       renameSync(tmp, RESEARCH_QUEUE);
       return "";
     }
+    // A decision reaches EVERY inbox row the item came from: the source id for an origin-inbox
+    // item, plus the linked row when a roadmap card and an inbox raise share the ask. One row id is
+    // the common case; the loop exists so a linked item cannot silently stop at the store (that is
+    // the defect card recommend-list-inbox-store-divergence measured 2026-12-11).
+    const rowIds = inboxRowIds(item);
+    if (!rowIds.length) return "";
     const lines = readFileSync(INBOX, "utf8").split("\n").filter((l) => l.trim());
-    let hit = false;
+    const hit: string[] = [];
     const outLines = lines.map((l) => {
       try {
         const r = JSON.parse(l);
-        if (r && r.id === ref) {
-          hit = true;
+        if (r && rowIds.includes(String(r.id))) {
+          hit.push(String(r.id));
           r.state = state;
           r.decided = state === "pending" ? null : now;
           r.decided_note = decidedNote;
@@ -220,11 +232,12 @@ function persistSourceDecision(item: Item, state: "approved" | "declined" | "pen
       }
       return l;
     });
-    if (!hit) return `source write skipped: ${ref} no longer in the inbox`;
+    if (!hit.length) return `source write skipped: ${rowIds.join(", ")} no longer in the inbox`;
     const tmp = `${INBOX}.tmp`;
     writeFileSync(tmp, outLines.join("\n") + "\n");
     renameSync(tmp, INBOX);
-    return "";
+    const missed = rowIds.filter((r) => !hit.includes(r));
+    return missed.length ? `source write PARTIAL: ${missed.join(", ")} not in the inbox` : "";
   } catch (e) {
     return `source write FAILED for ${ref}: ${(e as Error).message}`;
   }
@@ -425,7 +438,11 @@ function decideOne(item: Item, action: Action, requestedChoice?: string | null):
   item.decidedVia = "approvals-inbox";
   item.choice = guard.choice;
   item.kanbanTaskId = taskId;
-  return { ...base, ok: true, changed: true, needsDispatch: true, message, warn: "", taskId };
+  // A roadmap item that SHARES an ask with an inbox row still owns that row (card
+  // recommend-list-inbox-store-divergence). Called only after the task exists: a decision that
+  // failed to start its work must not be recorded in the source either.
+  const linkedWarn = persistSourceDecision(item, "approved", "", guard.choice);
+  return { ...base, ok: true, changed: true, needsDispatch: true, message, warn: linkedWarn, taskId };
 }
 
 function dispatch(times: number): { ok: boolean; out: string } {
