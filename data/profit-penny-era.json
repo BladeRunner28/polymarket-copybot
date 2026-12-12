@@ -1,0 +1,607 @@
+{
+ "basis": "(identical to scripts/profit-path-research.py, so the two agree):\n  cost   = PaperTrade.simulatedPositionSize  (DOLLARS AT RISK, not notional)\n  pnl    = realizedPnl, status IN ('closed','resolved'), isDemo=0  (TR-15 OR)\n  dedupe = first leg per (botId, walletAddress, marketId, outcome)\n  clock  = entry vintage (openedAt) vs the RuleSet.createdAt of v62 / v75\n  CI     = market-clustered bootstrap (resample markets, 2,000 draws)",
+ "n_all": 6607,
+ "v62_ms": 1791804021072,
+ "v75_ms": 1796321133253,
+ "bands": {
+  "0.00-0.05": {
+   "pre-v62": {
+    "n": 36,
+    "markets": 34,
+    "cost": 1285.1,
+    "pnl": -675.31,
+    "roi_pct": -52.5,
+    "win_pct": 11.1,
+    "mean_clip": 35.7,
+    "mean_entry": 0.0346,
+    "avg_win": 30.13,
+    "avg_loss": -24.87,
+    "ci95": [
+     -76.1,
+     -27.7
+    ]
+   }
+  },
+  "0.05-0.10": {
+   "pre-v62": {
+    "n": 168,
+    "markets": 132,
+    "cost": 3763.32,
+    "pnl": 5081.17,
+    "roi_pct": 135.0,
+    "win_pct": 21.4,
+    "mean_clip": 22.4,
+    "mean_entry": 0.0713,
+    "avg_win": 201.65,
+    "avg_loss": -16.5,
+    "ci95": [
+     28.3,
+     258.8
+    ]
+   },
+   "v62-v74": {
+    "n": 95,
+    "markets": 79,
+    "cost": 3566.56,
+    "pnl": -705.66,
+    "roi_pct": -19.8,
+    "win_pct": 3.2,
+    "mean_clip": 37.54,
+    "mean_entry": 0.0721,
+    "avg_win": 250.66,
+    "avg_loss": -15.84,
+    "ci95": [
+     -44.2,
+     14.9
+    ]
+   },
+   "v75+": {
+    "n": 22,
+    "markets": 21,
+    "cost": 434.37,
+    "pnl": -49.36,
+    "roi_pct": -11.4,
+    "win_pct": 0.0,
+    "mean_clip": 19.74,
+    "mean_entry": 0.0772,
+    "avg_win": null,
+    "avg_loss": -2.24,
+    "ci95": [
+     -26.0,
+     0.0
+    ]
+   }
+  },
+  "0.10-0.20": {
+   "pre-v62": {
+    "n": 241,
+    "markets": 183,
+    "cost": 3838.01,
+    "pnl": 2796.3,
+    "roi_pct": 72.9,
+    "win_pct": 23.7,
+    "mean_clip": 15.93,
+    "mean_entry": 0.1495,
+    "avg_win": 89.93,
+    "avg_loss": -12.66,
+    "ci95": [
+     5.5,
+     147.0
+    ]
+   },
+   "v62-v74": {
+    "n": 144,
+    "markets": 116,
+    "cost": 5263.74,
+    "pnl": 234.79,
+    "roi_pct": 4.5,
+    "win_pct": 11.8,
+    "mean_clip": 36.55,
+    "mean_entry": 0.1508,
+    "avg_win": 143.06,
+    "avg_loss": -17.3,
+    "ci95": [
+     -31.0,
+     45.4
+    ]
+   },
+   "v75+": {
+    "n": 37,
+    "markets": 31,
+    "cost": 664.71,
+    "pnl": -170.31,
+    "roi_pct": -25.6,
+    "win_pct": 0.0,
+    "mean_clip": 17.97,
+    "mean_entry": 0.1415,
+    "avg_win": null,
+    "avg_loss": -4.6,
+    "ci95": [
+     -38.0,
+     -13.9
+    ]
+   }
+  },
+  "0.20-0.40": {
+   "pre-v62": {
+    "n": 737,
+    "markets": 566,
+    "cost": 8611.07,
+    "pnl": 1055.31,
+    "roi_pct": 12.3,
+    "win_pct": 37.7,
+    "mean_clip": 11.68,
+    "mean_entry": 0.3134,
+    "avg_win": 20.96,
+    "avg_loss": -10.4,
+    "ci95": [
+     -0.7,
+     25.3
+    ]
+   },
+   "v62-v74": {
+    "n": 458,
+    "markets": 387,
+    "cost": 5371.34,
+    "pnl": 204.7,
+    "roi_pct": 3.8,
+    "win_pct": 19.2,
+    "mean_clip": 11.73,
+    "mean_entry": 0.3102,
+    "avg_win": 26.95,
+    "avg_loss": -5.86,
+    "ci95": [
+     -10.6,
+     17.9
+    ]
+   },
+   "v75+": {
+    "n": 70,
+    "markets": 65,
+    "cost": 767.68,
+    "pnl": -24.73,
+    "roi_pct": -3.2,
+    "win_pct": 10.0,
+    "mean_clip": 10.97,
+    "mean_entry": 0.3084,
+    "avg_win": 25.59,
+    "avg_loss": -3.24,
+    "ci95": [
+     -27.1,
+     25.9
+    ]
+   }
+  },
+  "0.40-0.60": {
+   "pre-v62": {
+    "n": 1898,
+    "markets": 1450,
+    "cost": 17515.85,
+    "pnl": -796.84,
+    "roi_pct": -4.5,
+    "win_pct": 47.2,
+    "mean_clip": 9.23,
+    "mean_entry": 0.4972,
+    "avg_win": 8.4,
+    "avg_loss": -8.31,
+    "ci95": [
+     -10.6,
+     1.4
+    ]
+   },
+   "v62-v74": {
+    "n": 47,
+    "markets": 34,
+    "cost": 816.14,
+    "pnl": -131.07,
+    "roi_pct": -16.1,
+    "win_pct": 40.4,
+    "mean_clip": 17.36,
+    "mean_entry": 0.5072,
+    "avg_win": 17.73,
+    "avg_loss": -16.71,
+    "ci95": [
+     -49.6,
+     16.7
+    ]
+   }
+  },
+  "0.60+": {
+   "pre-v62": {
+    "n": 2198,
+    "markets": 1711,
+    "cost": 21535.4,
+    "pnl": 224.64,
+    "roi_pct": 1.0,
+    "win_pct": 76.3,
+    "mean_clip": 9.8,
+    "mean_entry": 0.8129,
+    "avg_win": 2.24,
+    "avg_loss": -6.77,
+    "ci95": [
+     -1.6,
+     3.7
+    ]
+   },
+   "v62-v74": {
+    "n": 384,
+    "markets": 342,
+    "cost": 5237.45,
+    "pnl": 29.37,
+    "roi_pct": 0.6,
+    "win_pct": 38.8,
+    "mean_clip": 13.64,
+    "mean_entry": 0.6997,
+    "avg_win": 4.8,
+    "avg_loss": -2.92,
+    "ci95": [
+     -4.8,
+     5.2
+    ]
+   },
+   "v75+": {
+    "n": 70,
+    "markets": 69,
+    "cost": 706.71,
+    "pnl": -4.55,
+    "roi_pct": -0.6,
+    "win_pct": 28.6,
+    "mean_clip": 10.1,
+    "mean_entry": 0.6897,
+    "avg_win": 4.41,
+    "avg_loss": -1.86,
+    "ci95": [
+     -11.2,
+     9.0
+    ]
+   }
+  }
+ },
+ "penny_fill_status": {
+  "0.00-0.05|pre-v62": {
+   "n": 36,
+   "by_fill": {
+    "unfilled": 3,
+    "null": 32,
+    "filled": 1
+   },
+   "all": {
+    "n": 36,
+    "markets": 34,
+    "cost": 1285.1,
+    "pnl": -675.31,
+    "roi_pct": -52.5,
+    "win_pct": 11.1,
+    "mean_clip": 35.7,
+    "mean_entry": 0.0346,
+    "avg_win": 30.13,
+    "avg_loss": -24.87
+   },
+   "filled": {
+    "n": 1,
+    "markets": 1,
+    "cost": 20.0,
+    "pnl": -20.0,
+    "roi_pct": -100.0,
+    "win_pct": 0.0,
+    "mean_clip": 20.0,
+    "mean_entry": 0.045,
+    "avg_win": null,
+    "avg_loss": -20.0
+   }
+  },
+  "0.00-0.05|v62-v74": {
+   "n": 1,
+   "by_fill": {
+    "unfilled": 1
+   },
+   "all": {
+    "n": 1,
+    "markets": 1,
+    "cost": 100.0,
+    "pnl": 0,
+    "roi_pct": 0.0,
+    "win_pct": 0.0,
+    "mean_clip": 100.0,
+    "mean_entry": 0.0499,
+    "avg_win": null,
+    "avg_loss": 0.0
+   },
+   "filled": {
+    "n": 0
+   }
+  },
+  "0.05-0.10|pre-v62": {
+   "n": 168,
+   "by_fill": {
+    "null": 139,
+    "filled": 4,
+    "unfilled": 25
+   },
+   "all": {
+    "n": 168,
+    "markets": 132,
+    "cost": 3763.32,
+    "pnl": 5081.17,
+    "roi_pct": 135.0,
+    "win_pct": 21.4,
+    "mean_clip": 22.4,
+    "mean_entry": 0.0713,
+    "avg_win": 201.65,
+    "avg_loss": -16.5
+   },
+   "filled": {
+    "n": 4,
+    "markets": 4,
+    "cost": 190.0,
+    "pnl": -185.67,
+    "roi_pct": -97.7,
+    "win_pct": 0.0,
+    "mean_clip": 47.5,
+    "mean_entry": 0.0815,
+    "avg_win": null,
+    "avg_loss": -46.42
+   }
+  },
+  "0.05-0.10|v62-v74": {
+   "n": 95,
+   "by_fill": {
+    "filled": 16,
+    "unfilled": 62,
+    "null": 17
+   },
+   "all": {
+    "n": 95,
+    "markets": 79,
+    "cost": 3566.56,
+    "pnl": -705.66,
+    "roi_pct": -19.8,
+    "win_pct": 3.2,
+    "mean_clip": 37.54,
+    "mean_entry": 0.0721,
+    "avg_win": 250.66,
+    "avg_loss": -15.84
+   },
+   "filled": {
+    "n": 16,
+    "markets": 16,
+    "cost": 824.73,
+    "pnl": -522.54,
+    "roi_pct": -63.4,
+    "win_pct": 6.2,
+    "mean_clip": 51.55,
+    "mean_entry": 0.0653,
+    "avg_win": 268.02,
+    "avg_loss": -52.7
+   }
+  },
+  "0.05-0.10|v75+": {
+   "n": 22,
+   "by_fill": {
+    "filled": 2,
+    "unfilled": 19,
+    "null": 1
+   },
+   "all": {
+    "n": 22,
+    "markets": 21,
+    "cost": 434.37,
+    "pnl": -49.36,
+    "roi_pct": -11.4,
+    "win_pct": 0.0,
+    "mean_clip": 19.74,
+    "mean_entry": 0.0772,
+    "avg_win": null,
+    "avg_loss": -2.24
+   },
+   "filled": {
+    "n": 2,
+    "markets": 2,
+    "cost": 45.0,
+    "pnl": -45.0,
+    "roi_pct": -100.0,
+    "win_pct": 0.0,
+    "mean_clip": 22.5,
+    "mean_entry": 0.0694,
+    "avg_win": null,
+    "avg_loss": -22.5
+   }
+  }
+ },
+ "lanes": {
+  "BANKROLL_200": {
+   "pre-v62": {
+    "n": 202,
+    "markets": 178,
+    "cost": 5922.42,
+    "pnl": 5692.8,
+    "roi_pct": 96.1,
+    "win_pct": 25.2,
+    "mean_clip": 29.32,
+    "mean_entry": 0.1044,
+    "avg_win": 170.19,
+    "avg_loss": -19.78,
+    "ci95": [
+     27.3,
+     179.7
+    ]
+   },
+   "v62-v74": {
+    "n": 192,
+    "markets": 192,
+    "cost": 8351.64,
+    "pnl": -535.15,
+    "roi_pct": -6.4,
+    "win_pct": 6.2,
+    "mean_clip": 43.5,
+    "mean_entry": 0.1174,
+    "avg_win": 220.41,
+    "avg_loss": -17.67,
+    "ci95": [
+     -28.3,
+     21.8
+    ]
+   },
+   "v75+": {
+    "n": 51,
+    "markets": 51,
+    "cost": 1024.71,
+    "pnl": -145.31,
+    "roi_pct": -14.2,
+    "win_pct": 0.0,
+    "mean_clip": 20.09,
+    "mean_entry": 0.1133,
+    "avg_win": null,
+    "avg_loss": -2.85,
+    "ci95": [
+     -24.4,
+     -5.6
+    ]
+   }
+  },
+  "STANDARD": {
+   "pre-v62": {
+    "n": 243,
+    "markets": 207,
+    "cost": 2964.0,
+    "pnl": 1509.36,
+    "roi_pct": 50.9,
+    "win_pct": 18.9,
+    "mean_clip": 12.2,
+    "mean_entry": 0.116,
+    "avg_win": 83.18,
+    "avg_loss": -11.76,
+    "ci95": [
+     0.5,
+     109.9
+    ]
+   },
+   "v62-v74": {
+    "n": 48,
+    "markets": 48,
+    "cost": 578.66,
+    "pnl": 64.28,
+    "roi_pct": 11.1,
+    "win_pct": 16.7,
+    "mean_clip": 12.06,
+    "mean_entry": 0.1263,
+    "avg_win": 67.39,
+    "avg_loss": -11.87,
+    "ci95": [
+     -55.6,
+     89.4
+    ]
+   },
+   "v75+": {
+    "n": 8,
+    "markets": 8,
+    "cost": 74.37,
+    "pnl": -74.36,
+    "roi_pct": -100.0,
+    "win_pct": 0.0,
+    "mean_clip": 9.3,
+    "mean_entry": 0.1444,
+    "avg_win": null,
+    "avg_loss": -9.29,
+    "ci95": [
+     -100.0,
+     -100.0
+    ]
+   }
+  }
+ },
+ "ex100": {
+  "pre-v62": {
+   "n": 418,
+   "markets": 313,
+   "cost": 6211.7,
+   "pnl": 3105.92,
+   "roi_pct": 50.0,
+   "win_pct": 21.1,
+   "mean_clip": 14.86,
+   "mean_entry": 0.1129,
+   "avg_win": 83.27,
+   "avg_loss": -12.79,
+   "ci95": [
+    11.5,
+    97.2
+   ]
+  },
+  "v62-v74": {
+   "n": 185,
+   "markets": 182,
+   "cost": 3430.3,
+   "pnl": 794.73,
+   "roi_pct": 23.2,
+   "win_pct": 9.7,
+   "mean_clip": 18.54,
+   "mean_entry": 0.1191,
+   "avg_win": 117.75,
+   "avg_loss": -7.93,
+   "ci95": [
+    -11.1,
+    61.8
+   ]
+  },
+  "v75+": {
+   "n": 59,
+   "markets": 52,
+   "cost": 1099.07,
+   "pnl": -219.67,
+   "roi_pct": -20.0,
+   "win_pct": 0.0,
+   "mean_clip": 18.63,
+   "mean_entry": 0.1175,
+   "avg_win": null,
+   "avg_loss": -3.72,
+   "ci95": [
+    -30.0,
+    -11.0
+   ]
+  }
+ },
+ "post_v62_top_cost": [
+  {
+   "cost": 100.0,
+   "px": 0.16332,
+   "pnl": -100.0,
+   "fill": "filled",
+   "market": "will-bitcoin-dip-to-62k-on-november-17-2026"
+  },
+  {
+   "cost": 100.0,
+   "px": 0.10332,
+   "pnl": 0.0,
+   "fill": "unfilled",
+   "market": "will-apple-be-the-largest-company-in-the-world-by-market-cap-on-november-30-2026"
+  },
+  {
+   "cost": 100.0,
+   "px": 0.06944,
+   "pnl": 0.0,
+   "fill": "unfilled",
+   "market": "will-chang-san-cheng-win-the-next-taoyuan-mayor-election-20260813125857301"
+  },
+  {
+   "cost": 100.0,
+   "px": 0.08943999999999999,
+   "pnl": 0.0,
+   "fill": "unfilled",
+   "market": "will-morena-win-the-most-seats-in-the-2027-nayarit-congress-election"
+  },
+  {
+   "cost": 100.0,
+   "px": 0.06694,
+   "pnl": 0.0,
+   "fill": "unfilled",
+   "market": "will-nicols-maduro-be-the-leader-of-venezuela-end-of-2026"
+  },
+  {
+   "cost": 100.0,
+   "px": 0.05944,
+   "pnl": -100.0,
+   "fill": "filled",
+   "market": "will-susie-wiles-be-the-next-to-leave-the-trump-cabinet-before-2027-628"
+  }
+ ]
+}
