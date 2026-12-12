@@ -1,21 +1,21 @@
 {
- "generatedAt": "2026-12-10T11:43:15.456645Z",
+ "generatedAt": "2026-12-11T11:43:24.385041Z",
  "sources": {
   "marketCandidates": {
    "path": "data/ml/market-candidates.parquet",
    "role": "rolling",
    "exists": true,
-   "mtimeZ": "2026-12-10T11:42:55.520949Z",
+   "mtimeZ": "2026-12-11T11:43:04.300229Z",
    "ageHours": 0.0,
    "evidenceClock": "resolved_at",
-   "evidenceZ": "2026-12-10T11:15:55Z",
-   "evidenceAgeHours": 0.5
+   "evidenceZ": "2026-12-11T11:16:56Z",
+   "evidenceAgeHours": 0.4
   },
   "paperTrades": {
    "path": "prisma/dev.db",
    "role": "rolling",
    "exists": true,
-   "mtimeZ": "2026-12-10T11:38:01.010606Z",
+   "mtimeZ": "2026-12-11T11:39:01.297468Z",
    "ageHours": 0.1
   },
   "predictionsTest": {
@@ -23,7 +23,7 @@
    "role": "study",
    "exists": true,
    "mtimeZ": "2026-10-19T08:54:09.889491Z",
-   "ageHours": 1250.8
+   "ageHours": 1274.8
   }
  },
  "lane": {
@@ -38,58 +38,58 @@
   "note": "same <0.20 band, same accounting -- the difference is WHICH WALLETS were copied"
  },
  "marketOnly": {
-  "candidates": 130700,
-  "gated": 107320,
+  "candidates": 130860,
+  "gated": 107460,
   "bands": [
    {
     "band": "0.0-0.2",
-    "rows": 23026,
-    "markets": 11905,
+    "rows": 23080,
+    "markets": 11932,
     "premiumPct": 15.4,
-    "roiMidPct": -44.2,
-    "roiNetPct": -53.4,
-    "ciLoPct": -61.09,
-    "ciHiPct": -43.77
+    "roiMidPct": -44.33,
+    "roiNetPct": -53.51,
+    "ciLoPct": -61.02,
+    "ciHiPct": -43.85
    },
    {
     "band": "0.2-0.4",
-    "rows": 10792,
-    "markets": 6174,
+    "rows": 10794,
+    "markets": 6175,
     "premiumPct": 2.4,
-    "roiMidPct": -7.71,
-    "roiNetPct": -14.48,
-    "ciLoPct": -17.74,
-    "ciHiPct": -11.23
+    "roiMidPct": -7.73,
+    "roiNetPct": -14.5,
+    "ciLoPct": -18.01,
+    "ciHiPct": -11.33
    },
    {
     "band": "0.4-0.6",
-    "rows": 18523,
-    "markets": 5155,
+    "rows": 18531,
+    "markets": 5157,
     "premiumPct": 1.1,
     "roiMidPct": -0.2,
     "roiNetPct": -4.81,
-    "ciLoPct": -5.17,
+    "ciLoPct": -5.15,
     "ciHiPct": -4.47
    },
    {
     "band": "0.6-0.8",
-    "rows": 11726,
-    "markets": 6660,
+    "rows": 11728,
+    "markets": 6661,
     "premiumPct": 1.3,
-    "roiMidPct": 3.4,
-    "roiNetPct": -1.52,
+    "roiMidPct": 3.41,
+    "roiNetPct": -1.51,
     "ciLoPct": -3.03,
-    "ciHiPct": 0.06
+    "ciHiPct": 0.09
    },
    {
     "band": "0.8-1.0",
-    "rows": 43253,
-    "markets": 22051,
+    "rows": 43327,
+    "markets": 22088,
     "premiumPct": 0.8,
-    "roiMidPct": 2.59,
-    "roiNetPct": 0.94,
-    "ciLoPct": 0.68,
-    "ciHiPct": 1.22
+    "roiMidPct": 2.6,
+    "roiNetPct": 0.95,
+    "ciLoPct": 0.67,
+    "ciHiPct": 1.23
    }
   ]
  },
@@ -106,36 +106,36 @@
    },
    {
     "band": "0.85-0.90",
-    "rows": 3955,
-    "markets": 2240,
+    "rows": 3956,
+    "markets": 2241,
     "roiNetPct": 0.42,
-    "ciLoPct": -0.97,
-    "ciHiPct": 1.74,
+    "ciLoPct": -0.91,
+    "ciHiPct": 1.69,
     "clearsZero": false
    },
    {
     "band": "0.90-0.95",
-    "rows": 8857,
-    "markets": 4483,
-    "roiNetPct": 1.99,
+    "rows": 8910,
+    "markets": 4510,
+    "roiNetPct": 2.01,
     "ciLoPct": 1.42,
-    "ciHiPct": 2.56,
+    "ciHiPct": 2.59,
     "clearsZero": true
    },
    {
     "band": "0.95-1.00",
-    "rows": 27590,
-    "markets": 13849,
+    "rows": 27610,
+    "markets": 13859,
     "roiNetPct": 0.65,
-    "ciLoPct": 0.42,
-    "ciHiPct": 1.01,
+    "ciLoPct": 0.43,
+    "ciHiPct": 1.0,
     "clearsZero": true
    }
   ],
   "sensitivity": [
    {
     "premiumMult": 1.0,
-    "roiNetPct": 0.94
+    "roiNetPct": 0.95
    },
    {
     "premiumMult": 1.5,
@@ -143,7 +143,7 @@
    },
    {
     "premiumMult": 2.0,
-    "roiNetPct": -1.4
+    "roiNetPct": -1.39
    }
   ],
   "geometry": {
@@ -153,16 +153,16 @@
    "breakevenWrPct": 96.4,
    "realisedWrPct": 97.4,
    "marginPp": 0.9,
-   "geoMeanPct": -18.99,
-   "arithMeanPct": 0.94
+   "geoMeanPct": -18.95,
+   "arithMeanPct": 0.95
   },
   "capitalDay": {
-   "perDayPct": 0.034,
+   "perDayPct": 0.035,
    "per20LegUsd": 0.0069,
    "c200Usd": 0.3818,
    "standardUsd": 0.0114
   },
-  "rows": 43253
+  "rows": 43327
  },
  "veto": {
   "available": true,
