@@ -175,6 +175,50 @@ export function driftDecayLine(file: string = DRIFT_SUMMARY_FILE, now: Date = ne
 }
 const SCAN_PARTIALS_FILE = join(__dirname, "..", "..", "data", "scan-partials.jsonl");
 
+/**
+ * The λ̂ sizing table's CLOCK — 2026-12-12 self-audit (Lane B, reporting only).
+ *
+ * data/premium-calibration.json is a SIZING input, not a report: src/lib/kelly.ts and the premium
+ * overlay read its per-band λ̂ to decide size and skip, and calibrate-premium.py refits it on the
+ * 1st and 15th (largest normal gap between fits: 17 days). score-trades.ts fails LOUD on a
+ * missing/corrupt table, but nothing anywhere states its AGE — so a table that missed a refit is
+ * consumed silently, and the only trace is a red cron row for a twice-monthly job.
+ *
+ * Measured 2026-12-12, level = one refit cycle: the 2026-12-01 06:00 refit died on
+ * `ImportError: numpy is required for WangMLE`, so the table in use was calibrated
+ * 2026-11-15T12:00Z — 27 days old, one full cycle missed — and Kelly sized on it for that whole
+ * window with no line in any report saying so. A 20-day bar flags exactly that (17d cadence + 3d
+ * grace) and stays silent on a healthy cycle. Reporting only: the table is NOT nulled, so sizing
+ * behaviour is unchanged.
+ */
+const PREMIUM_CAL_FILE = join(__dirname, "..", "..", "data", "premium-calibration.json");
+export const PREMIUM_CAL_STALE_DAYS = 20;
+
+export function premiumCalibrationLine(file: string = PREMIUM_CAL_FILE, now: Date = new Date()): string {
+  let cal: { calibratedAt?: string; bands?: unknown[] };
+  try {
+    cal = JSON.parse(fs.readFileSync(file, "utf-8")) as { calibratedAt?: string; bands?: unknown[] };
+  } catch (e) {
+    const why = (e instanceof Error ? e.message : String(e)).replace(/\s+/g, " ").slice(0, 90);
+    return `• ⚠️ λ̂ sizing table: UNAVAILABLE — ${file.split("/").slice(-2).join("/")} unreadable (${why}); Kelly falls back to legacy sizing, this is NOT a fresh table`;
+  }
+  if (!Array.isArray(cal.bands) || cal.bands.length === 0) {
+    return `• ⚠️ λ̂ sizing table: UNUSABLE — carries no bands; Kelly falls back to legacy sizing`;
+  }
+  if (!cal.calibratedAt) {
+    return `• ⚠️ λ̂ sizing table: UNDATED (${cal.bands.length} bands) — freshness cannot be established; refit cadence is 1st/15th`;
+  }
+  const ms = now.getTime() - new Date(cal.calibratedAt).getTime();
+  if (!Number.isFinite(ms)) {
+    return `• ⚠️ λ̂ sizing table: UNDATED (calibratedAt "${cal.calibratedAt}" unparseable) — freshness cannot be established`;
+  }
+  const days = ms / 86_400_000;
+  const when = cal.calibratedAt.slice(0, 10);
+  const text = `• λ̂ sizing table: calibrated ${when} (${days.toFixed(0)}d old) · refit 1st/15th`;
+  if (days <= PREMIUM_CAL_STALE_DAYS) return text;
+  return `${text} · ⚠️ STALE — a refit cycle was missed; Kelly is sizing on this table`;
+}
+
 /** Shape of data/scan-wallets-state.json — the scan job's own summary of its last run. */
 export type WalletScanState = {
   lastRunAt?: string;
@@ -1072,6 +1116,7 @@ export async function generateDailyReport(
     heartbeat,
     researchSupply,
     driftDecayLine(),
+    premiumCalibrationLine(),
     tailRows.length > 0
       ? `• Late tail carried from ${localDate(tailStart)} (booked after its previous report): C-200 ${fmt(tailCmp)} / STANDARD ${fmt(tailStd)} — ${tailRows.length} trades`
       : undefined,

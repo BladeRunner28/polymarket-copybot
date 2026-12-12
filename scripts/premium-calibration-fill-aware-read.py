@@ -11,8 +11,17 @@ input (src/lib/premium.ts, src/lib/kelly.ts): v51's x2.0 below 0.20 and v60's 0.
 the 940 C-200 legs the fill resolver proved were never positions (fillStatus='unfilled',
 carrying +2,297.07 of booked PnL and a fabricated `realizedPnl > 0` label) sit inside the
 fit. This script re-fits the SAME model on the SAME rows with those legs excluded and prints
-both arms band by band. It writes NOTHING and rewrites no artifact: moving a sizing input is
-Lane A, and the decision belongs to the operator.
+both arms band by band. It rewrites NO sizing input: `data/premium-calibration.json` is never
+touched — moving a sizing input is Lane A, and the decision belongs to the operator. What it DOES
+write is its own read artifact, `data/premium-calibration-fill-aware-read.json` (the band table it
+just printed) — corrected 2026-12-12, when this docstring still claimed "writes NOTHING" while the
+code wrote that file on every run.
+
+INTERPRETER (2026-12-12): this needs numpy AND scipy (WangMLE's optimiser), which the Hermes
+`python3` and the Homebrew 3.14 do not have. Run it as `npm run --silent premium:fill-aware`, which
+is bound to `./venv-calib/bin/python` with PYTHONPATH cleared — the same venv calibrate-premium.py
+uses. The venv is git-ignored and untracked; recreate with
+`python3.9 -m venv venv-calib && venv-calib/bin/pip install numpy==2.0.2 scipy==1.13.1`.
 
 BASIS (printed by the run, never assumed): population = BANKROLL_200 settled Polymarket legs
 with realizedPnl; level = one leg (no dedupe, exactly as the live script); clock = this run.
