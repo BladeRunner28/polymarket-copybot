@@ -98,7 +98,7 @@ describe("approval-apply-audit", () => {
     // Every no-card ask is exactly one of the evidence states: a class that vanished from the
     // print would break this sum, which is the defect the card row table had for 72 asks.
     const traced = num("COMMIT-EVIDENCE (a commit after the approval names the ask)");
-    const untraced = num("UNTRACED (nothing names it");
+    const untraced = num("UNTRACED (no commit ON/AFTER the decision names it)");
     const unavailable = out.includes("EVIDENCE-UNAVAILABLE (git unreadable") ? num("EVIDENCE-UNAVAILABLE (git unreadable") : 0;
     expect(traced + untraced + unavailable).toBe(none);
   }, 120_000);

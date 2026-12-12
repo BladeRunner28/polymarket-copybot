@@ -32,7 +32,10 @@ WHAT IT DOES
               ask in data/approvals.json is now classified as GATE-COVERED / CARD-OUTSIDE-
               POPULATION / one of COMMIT-EVIDENCE, UNTRACED, EVIDENCE-UNAVAILABLE, and the three
               classes must sum to the store's approved count or the run exits 2. UNTRACED means
-              only that no commit names the ask — it is a coverage hole, never a verdict.
+              only that no commit ON/AFTER the ask's decision date names it — it is a coverage
+              hole, never a verdict. A commit that names the ask only BEFORE that date is printed
+              as a sub-count, because naming is not applying (the commit that RAISES an ask names
+              it too) while work done ahead of the decision is still work.
 
 WHAT IT NEVER DOES
 ------------------
@@ -467,8 +470,18 @@ def _load_gate(root: str):
 
 
 def _git_commits(root: str):
-    """(commits, error). commits is None when git cannot be read — UNKNOWN, never 'no commit'."""
-    cmd = ["git", "log", "--pretty=%H\t%ad\t%s", "--date=short"]
+    """(commits, error). commits is None when git cannot be read — UNKNOWN, never 'no commit'.
+
+    2026-12-12 (self-audit, Lane B): this read only `%s` — the SUBJECT — while this repo puts its
+    audit trail in the commit BODY. Measured on the live store: 6 asks traced by subject vs 25 by
+    full message, i.e. 19 approved asks were printed as "UNTRACED (nothing names it — neither
+    applied nor disproven)" while a commit body named them, including rec-d58c555ea75b (the census
+    caller, bd42a4a8), rec-3b23582bf28f (the mirror, f811e01c) and rec-d010939f601d (ae795827).
+    A detector that cannot see the evidence is the same defect class as an unscheduled gate: the
+    operator was being asked to "apply or drop" work that had shipped. The message keeps the
+    subject first, so the printed `commit` column still leads with it.
+    """
+    cmd = ["git", "log", "--pretty=%H%x09%ad%x09%B%x00", "--date=short"]
     try:
         p = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
     except OSError as exc:
@@ -476,10 +489,14 @@ def _git_commits(root: str):
     if p.returncode != 0:
         return None, (p.stderr or "").strip()[:200] or f"git exit {p.returncode}"
     out = []
-    for line in p.stdout.splitlines():
-        parts = line.split("\t")
+    for rec in p.stdout.split("\x00"):
+        rec = rec.strip("\n")
+        if not rec:
+            continue
+        parts = rec.split("\t", 2)
         if len(parts) >= 3:
-            out.append((parts[0], parts[1], "\t".join(parts[2:])))
+            msg = " ".join(parts[2].split())
+            out.append((parts[0], parts[1], msg))
     return out, None
 
 
@@ -494,12 +511,22 @@ def _ask_tokens(ask_id: str) -> list[str]:
     return sorted(t for t in toks if t)
 
 
-def _commit_naming(commits, ask_id: str):
+def _commit_naming(commits, ask_id: str, since: str | None = None):
+    """First commit whose MESSAGE names the ask, ignoring commits before the approval date.
+
+    2026-12-12: `since` (YYYY-MM-DD, the ask's decidedAt) is the clock the label already claimed —
+    the printed arm has always said "a commit AFTER the approval names the ask", but the code
+    matched the whole history, so an ask merely DISCUSSED in a pre-approval commit read as
+    evidence of having been applied. Day granularity on purpose: an ask approved at 20:16 whose
+    work committed at 19:00 the same day is still that decision being carried out.
+    """
     toks = _ask_tokens(ask_id)
-    for sha, date, subj in commits:
-        s = subj.lower()
+    for sha, date, msg in commits:
+        if since and date < since:
+            continue
+        s = msg.lower()
         if any(t in s for t in toks):
-            return (sha, date, subj)
+            return (sha, date, msg)
     return None
 
 
@@ -538,7 +565,8 @@ def store_only_rows(root: str, card_ids: list[str], commits, git_err: str | None
                 "commit": None, "gitError": None,
             })
             continue
-        hit = _commit_naming(commits, iid) if commits is not None else None
+        hit = _commit_naming(commits, iid, decided) if commits is not None else None
+        pre = _commit_naming(commits, iid, None) if (commits is not None and hit is None) else None
         state = "COMMIT-EVIDENCE" if hit else ("EVIDENCE-UNAVAILABLE" if commits is None else "UNTRACED")
         rows.append({
             "id": iid, "lane": item.get("lane"),
@@ -546,6 +574,7 @@ def store_only_rows(root: str, card_ids: list[str], commits, git_err: str | None
             "decidedAt": decided, "ageDays": age_days(decided),
             "state": state, "card": None, "column": None,
             "commit": (f"{hit[0][:8]} {hit[1]} {hit[2][:90]}" if hit else None),
+            "preApprovalNaming": (f"{pre[0][:8]} {pre[1]}" if pre else None),
             "gitError": git_err,
         })
     return rows, covered, elsewhere, [i.get("id") for i in approved]
@@ -567,8 +596,14 @@ def print_store_section(rows: list[dict], covered: list[str], elsewhere: list[st
           f"{len(elsewhere)}")
     print(f"  NO CARD AT ALL (this section): {len(only)}")
     print(f"    COMMIT-EVIDENCE (a commit after the approval names the ask): {len(traced)}")
-    print(f"    UNTRACED (nothing names it — neither applied nor disproven): {len(untraced)}; "
+    print(f"    UNTRACED (no commit ON/AFTER the decision names it): {len(untraced)}; "
           f"of those older than {AGE_DAYS}d -> operator applies or drops: {len(stale)}")
+    pre_only = [r for r in untraced if r.get("preApprovalNaming")]
+    if pre_only:
+        print(f"      of those, {len(pre_only)} are named ONLY by a PRE-decision commit "
+              f"(work that predates the approval — not counted as evidence of applying it)")
+        for r in pre_only[:5]:
+            print(f"        {r['decidedAt']}  {r['id']}  pre-decision commit {r['preApprovalNaming']}")
     if unavailable:
         print(f"    EVIDENCE-UNAVAILABLE (git unreadable, so UNTRACED cannot be claimed): "
               f"{len(unavailable)}  {unavailable[0].get('gitError') or ''}")
@@ -858,6 +893,12 @@ def selftest() -> int:
             sby["apr-c-closed"]["state"] == "CARD-OUTSIDE-POPULATION", sby["apr-c-closed"]["state"])
         arm("store-only: a naming commit after approval reads COMMIT-EVIDENCE",
             sby["apr-rec-deadbeef0001"]["state"] == "COMMIT-EVIDENCE", sby["apr-rec-deadbeef0001"]["state"])
+        # The label has always said AFTER the approval; before 2026-12-12 the code never checked.
+        early_commits = [("b" * 40, "2026-10-01", "worker: discussed apr-rec-deadbeef0001 before it was approved")]
+        erows, _ec, _ee, _ea = store_only_rows(d, ["c-applied"], early_commits, None, gate=real_gate)
+        eby = {r["id"]: r for r in erows}
+        arm("store-only: a naming commit BEFORE the approval is NOT evidence",
+            eby["apr-rec-deadbeef0001"]["state"] == "UNTRACED", eby["apr-rec-deadbeef0001"]["state"])
         arm("store-only: an unnamed ask reads UNTRACED, never APPLIED",
             sby["apr-rec-deadbeef0002"]["state"] == "UNTRACED", sby["apr-rec-deadbeef0002"]["state"])
         arm("store-only: the store vocabulary is disjoint from the card vocabulary",
