@@ -2,8 +2,14 @@
  * RuleSet v76 — the two Lane A writes the operator approved by clicking "apply now" on
  * 2026-12-11 20:15, which had still not been written 11 h later (v75 unchanged since 12-03).
  *
- *   kellyEnabled        1  → 0        HALT the C-200 Kelly main path
+ *   kellyEnabled        1  → 0        disable the Kelly SIZING branch (the leg still opens at legacy size)
  *   c200BandClipCaps    ""  → "0.20-0.40:5"   cap C-200 clips at $5 inside the 0.20–0.40 band
+ *
+ * ⚠️ 2026-12-13 (self-audit): the line above used to read "HALT the C-200 Kelly main path" and that
+ * is FALSE — kellyEnabled=0 routes the copy to legacy sizing, it does not skip it (score-trades.ts
+ * "kellyEnabled=0 -> legacy path untouched"). See commit 97fc10e4; the stored v76 reason is
+ * corrected by scripts/correct-v76-reason.ts. Do not re-run this script to "halt" anything: the
+ * field it writes re-sizes.
  *
  * NOT INCLUDED, deliberately: `c200BandSizeFactor` stays 0.5, i.e. the 0.60–0.80 ×2 lift is
  * HELD. The 12-11 profit read found that cell's family-CI-low had fallen to +0.1pp and that the
