@@ -147,9 +147,37 @@ def add(items: list, source: str, title: str, url: str, when: datetime | None,
     })
 
 
+_STUFF_RE = re.compile(r"(.{10,60}?)(?:\s*\1){2,}", re.I)
+_PAYWALL_RE = re.compile(
+    r"\b(http\s*402|on-?chain|bep20|erc-?20|usdt|usdc|invoice|subscription|"
+    r"paid\s+api|premium\s+api|api\s*key\s+required|checkout)\b", re.I)
+
+
+def classify_repo(r: dict) -> tuple:
+    """Return (keep, tag, why) for a GitHub search hit.
+
+    Filters repos with no code and labels pay-to-access feeds. Deliberately does NOT
+    use stars: the best candidate audited so far (kel-reid/Kalshi-Trading-Bot) had 0
+    stars, so popularity is not a quality signal here.
+
+    Nothing is filtered silently - see the status suffix in src_github.
+    """
+    desc = (r.get("description") or "")
+    if _STUFF_RE.search(desc):
+        return False, "", "keyword-stuffed description (SEO spam)"
+    if r.get("language") is None:
+        # GitHub found no primary language => assets/docs only. Catches the
+        # '3.5 MB of FontAwesome fonts + PNG screenshots, zero code files' case.
+        return False, "", "no primary language (no code, assets/docs only)"
+    if _PAYWALL_RE.search(desc):
+        return True, "PAYWALL", "pay-to-access feed - validate before spending a deep dive"
+    return True, "", ""
+
+
 def src_github(cutoff: datetime) -> tuple[list, str]:
     out: list = []
     errs = []
+    dropped: list = []
     for q in GITHUB_QUERIES:
         url = ("https://api.github.com/search/repositories?q=" + urllib.parse.quote(q)
                + "&sort=updated&order=desc&per_page=10")
@@ -172,9 +200,21 @@ def src_github(cutoff: datetime) -> tuple[list, str]:
                     pass
             if when and when < cutoff:
                 continue
+            keep, tag, why = classify_repo(r)
+            if not keep:
+                dropped.append(f"{r.get('full_name')}: {why}")
+                continue
+            extra = f"stars={r.get('stargazers_count')} lang={r.get('language')}"
+            if tag:
+                extra = f"[{tag}] " + extra
             add(out, "github", r.get("full_name", ""), r.get("html_url", ""), when,
-                r.get("description") or "", f"stars={r.get('stargazers_count')} lang={r.get('language')}")
+                r.get("description") or "", extra)
     status = "OK" if out else ("FAILED " + "; ".join(errs[:3]) if errs else "EMPTY")
+    # Filtering must be VISIBLE: a silent filter looks like a quiet week and hides candidate loss.
+    if dropped:
+        status += f"(-{len(dropped)} filtered)"
+        for d in dropped[:5]:
+            print(f"[edge-scan] github filter: {d}", file=sys.stderr)
     return out, status
 
 
