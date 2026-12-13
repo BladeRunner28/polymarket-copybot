@@ -907,6 +907,17 @@ export async function generateDailyReport(
   const cmpRealized = cmpFinished.reduce((a, t) => a + bookedPnl(t, t.realizedPnl ?? 0), 0);
   const cmpOpenMtm = compoundOpen.reduce((a, t) => a + t.unrealizedPnl, 0);
   const cmpTotalPnl = cmpRealized + cmpOpenMtm;
+  // 2026-12-13 self-audit (Lane B — basis, no number changed): `cmpRealized` books 0 for every leg
+  // the resolver proved never filled (bookedPnl), and the copy-cost block in the SAME report sums
+  // RAW realizedPnl and calls it "lifetime C-200 PnL" (src/lib/copy-cost.ts:299 -> :426). Measured
+  // on the live book: raw $5,141.02 vs booked $2,843.95 over the identical settled population, the
+  // gap being 974 unfilled legs carrying +$2,297.07 — i.e. 45% of the larger figure is PnL on
+  // positions that never existed, and neither line said which basis it was on. Both are legitimate
+  // reads (unfilled legs are not positions; the raw sum is the ledger as booked), so the fix states
+  // the difference instead of moving either number.
+  const cmpRawRealized = cmpFinished.reduce((a, t) => a + (t.realizedPnl ?? 0), 0);
+  const cmpUnfilledLegs = cmpFinished.filter((t) => isUnfilledLeg(t));
+  const cmpUnfilledPnl = cmpUnfilledLegs.reduce((a, t) => a + (t.realizedPnl ?? 0), 0);
   const cmpWinRate = cmpPayoff.winRate;
 
   // Tail totals reported separately so the two bots' day figures stay clean.
@@ -1014,6 +1025,11 @@ export async function generateDailyReport(
   // A stake is not a signed number: `fmt` would print "$121,712.42 staked" as "+$121712.42 staked".
   const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+  // Built here, not beside its inputs (~line 910), because fmt/fmtSub are declared in this block.
+  const cmpBasisNote =
+    cmpUnfilledLegs.length > 0 && Math.abs(cmpRawRealized - cmpRealized) >= 0.005
+      ? ` — settled realized is FILL-AWARE: ${fmt(cmpUnfilledPnl)} booked on ${cmpUnfilledLegs.length.toLocaleString("en-US")} leg(s) the resolver proved never filled is NOT in it (raw ledger sum ${fmt(cmpRawRealized)} — the figure the edge block below quotes as lifetime PnL)`
+      : "";
   // Derived, not hardcoded (2026-10-21 self-audit — see observedSizingRanges).
   const sizingRanges = await observedSizingRanges(now);
   const walletScan = await walletScanLine(now);
@@ -1059,7 +1075,7 @@ export async function generateDailyReport(
       : undefined,
     ``,
     `**⚖️ BANKROLL_200 Bot (Compounding Pool):**`,
-    `• PnL Today: ${fmt(cmpPnlToday)} | Total PnL: ${fmt(cmpTotalPnl)} = settled realized ${fmt(cmpRealized)} + open MTM ${fmt(cmpOpenMtm)} (${compoundOpen.length} open legs)${dayCut}`,
+    `• PnL Today: ${fmt(cmpPnlToday)} | Total PnL: ${fmt(cmpTotalPnl)} = settled realized ${fmt(cmpRealized)} + open MTM ${fmt(cmpOpenMtm)} (${compoundOpen.length} open legs)${cmpBasisNote}${dayCut}`,
     winRateLine(cmpPayoff, compoundOpen.length, cmpFinished.filter((t) => isUnfilledLeg(t)).length),
     sizingRangeLine("BANKROLL_200", sizingRanges),
     bankrollLine(cmpBankroll, cmpTotalPnl),

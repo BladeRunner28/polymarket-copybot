@@ -423,7 +423,14 @@ export function edgeCostLines(snap: EdgeCostSnapshot): string[] {
  `(maker_credit, rust-sidecar/src/main.rs — a flat 2¢ on every leg before 2026-10-10, the MEASURED per-band share since) — ` +
  `worth ≈${usd(makerLanes.reduce((a, l) => a + l.makerCreditUsd, 0))} of the ${usd(
         makerLanes.reduce((a, l) => a + l.realizedPnlUsd, 0)
-      )} lifetime ${makerLanes.map((l) => l.label).join("/")} PnL. Ex that assumption ${makerLanes
+      )} lifetime ${makerLanes.map((l) => l.label).join("/")} PnL ` +
+      // 2026-12-13 self-audit (Lane B — basis only, no number moved): this sum is RAW realizedPnl
+      // over settled legs and therefore INCLUDES PnL booked on legs the resolver proved never
+      // filled, while the EOD's own "Total PnL" line is fill-aware. Measured live on 2026-12-13:
+      // raw $5,141.02 vs booked $2,843.95 (974 unfilled legs carry +$2,297.07), so the same report
+      // quoted two C-200 PnLs 45% apart and neither stated its basis. Naming it here; the PnL line
+      // carries the mirror-image note.
+      `(RAW ledger sum — includes PnL on legs the resolver proved never filled; the fill-aware figure is on the PnL line above). Ex that assumption ${makerLanes
         .map((l) => {
           const d30 = snap.d30.find((d) => d.botId === l.botId && d.n > 0);
           return `${l.label} reads ${pct1(l.exMakerEdgePctOfCost)}% of cost (lifetime)${
