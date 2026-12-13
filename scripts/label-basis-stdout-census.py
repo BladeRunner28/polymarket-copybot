@@ -57,7 +57,11 @@ TOKEN_RE = re.compile(r"basis|outcome|(?:^|[^a-z])exit(?:$|[^a-z])|(?:^|[^a-z])m
 # blocks actually use -- `win=46%` / `win=  49%` (copybot-kalshi-shadow.sh), `win%`-only.
 # A census whose detector cannot see the printed form reports a clean screen, not a clean
 # corpus: the delivered Kalshi block carried 3 such arms and scored 0 lines.
-METRIC = re.compile(r"win[ _-]?rate|winrate|win%|\bwin(?:%?\[[A-Za-z_]+\]|%)?\s*=|AUC|Brier|brier|hit rate|hit%")
+# 2026-12-12 (Lane B, ITEM 89): the ML research scripts print an out-of-sample AUC as
+# `OOS {f4(auc)}` with no `AUC` word on the line, so the arm was INVISIBLE -- measured on the
+# tree at 2026-12-12T02:1xZ: 4 such lines in 1 file (scripts/fill-toxicity-read.py L726/730/797
+# and the section-4 split rows), 3 of them unnamed and one printing an EXIT-basis AUC.
+METRIC = re.compile(r"win[ _-]?rate|winrate|win%|\bwin(?:%?\[[A-Za-z_]+\]|%)?\s*=|AUC|Brier|brier|hit rate|hit%|(?<![A-Za-z0-9_])OOS\s*(?:AUC\s*)?\{")
 EMIT = re.compile("print[(]|console[.]log|console[.]warn|console[.]error")
 
 # 2026-11-26 (Lane B): the profit-* family prints its win rate as `hit {s['hit']:.1f}%` and its
@@ -91,7 +95,8 @@ METRIC_STRICT = re.compile(
     r"|(?<![A-Za-z0-9])AUC(?![A-Za-z0-9])"
     r"|(?<![A-Za-z0-9])[Bb]rier(?![A-Za-z0-9_])"
     r"|(?<![A-Za-z0-9_])hit rate(?![A-Za-z0-9_])"
-    r"|(?<![A-Za-z0-9_])hit%(?![A-Za-z0-9_])")
+    r"|(?<![A-Za-z0-9_])hit%(?![A-Za-z0-9_])"
+    r"|(?<![A-Za-z0-9_])OOS\s*(?:AUC\s*)?\{")
 HITARM_STRICT = re.compile(r"(?<![A-Za-z0-9_])(?:hit|hits|wins?)(?![A-Za-z0-9_])", re.I)
 PATHLIKE = re.compile(r"[A-Za-z0-9_./-]*(?:winrate|win-rate|win_rate)[A-Za-z0-9_./-]*"
                       r"\.(?:json|jsonl|ts|js|py|sh|csv|md)\b", re.I)
@@ -576,6 +581,11 @@ def self_test():
     arm("a banner inside a docstring names nothing", len(doc) == 1 and not doc[0][2])
     nm, nu = classify(['print(f"  hit {s[\'hit\']:.1f}%")'])
     arm("without a banner the same arm is UNNAMED", len(nm) == 1 and len(nu) == 1)
+    oss, osu = classify(['print(f"  {m[\'name\']:32s} OOS {f4(m[\'auc\'])}  minus M0 = {f4(d)}")'])
+    arm("an OOS {auc} arm (invisible before 2026-12-12) is counted AND fails unnamed",
+        len(oss) == 1 and len(osu) == 1)
+    oos2, osu2 = classify(['print("  OOS: the split is described elsewhere in this report")'])
+    arm("prose OOS with no rendered value is NOT an arm", not oos2 and not osu2)
     import tempfile
     with tempfile.TemporaryDirectory() as td:
         os.makedirs(os.path.join(td, "scripts"))

@@ -594,6 +594,9 @@ def main():
 
     # ------------------------------------------------------------------ 2. univariate
     print("\n=== 2. UNIVARIATE PREDICTABILITY (filled legs only, label L1) ===")
+    print("[basis MARK: every AUC and every rate below scores L1 = the first post-fill mark "
+          "inside the pre-registered 30min-3h window, mark/entryPrice-1 <= 0 -- a LIVE MARK, "
+          "never a settlement; section 5 names its own basis per row, where L3 is EXIT]")
     y = [l["y"] for l in lab]
     uni = [("entry price", "f_entryPrice"), ("|price-0.5|", "f_absEdge"),
            ("fill slippage (entry-intent) [fill-time]", "f_slippage"),
@@ -723,11 +726,11 @@ def main():
     print(f"\n--- vs baseline (decision-time models only) ---")
     for m in scored:
         d = None if auc0 is None else m["auc"] - auc0
-        print(f"  {m['name']:32s} OOS {f4(m['auc'])}  minus M0 = {f4(d)}")
+        print(f"  {m['name']:32s} OOS AUC {f4(m['auc'])}  minus M0 = {f4(d)}")
     if fill_only:
         m = fill_only[0]
         d = None if auc0 is None else m["auc"] - auc0
-        print(f"  {m['name']:32s} OOS {f4(m['auc'])}  minus M0 = {f4(d)}  "
+        print(f"  {m['name']:32s} OOS AUC {f4(m['auc'])}  minus M0 = {f4(d)}  "
               f"(NOT usable to gate a quote -- slippage is known only after the fill)")
     d, dl, dh = boot_diff_ci(yte, best["pred"], p0, reps=args.boot)
     print(f"\nBEST decision-time model = {best['name']}")
@@ -773,11 +776,13 @@ def main():
         dd = None if (am is None or a0 is None) else am - a0
         split_results.append((frac, am, a0, dd))
         print(f"  split at {day(lab[s-1]['openedAt'])}  train={s:3d} test={n-s:3d}  "
-              f"M2 {f4(am)}  M0 {f4(a0)}  delta {f4(dd)}")
+              f"M2 AUC {f4(am)}  M0 AUC {f4(a0)}  delta {f4(dd)}")
 
     # ------------------------------------------------------------------ 5. label sensitivity
     print("\n=== 5. SENSITIVITY TO LABEL DEFINITION (same split, same features) ===")
-    for lname, key in [("L2 material ROI<=-2%", "y_mat"), ("L3 realised net<0", "y_real")]:
+    print("    each row names its own basis: L2 is MARK (mark ROI), L3 is EXIT (realizedPnl - feeUsd < 0)")
+    for lname, key, lbasis in [("L2 material ROI<=-2%", "y_mat", "MARK"),
+                               ("L3 realised net<0", "y_real", "EXIT")]:
         sub = [l for l in lab if l.get(key) is not None]
         if len(sub) < 80:
             print(f"  {lname:22s} n={len(sub)} too small to model")
@@ -794,8 +799,8 @@ def main():
         wb = fit_logistic(Ab, yv[:s], lam=1.0)
         ab = auc(yv[s:], predict(wb, Bb))
         dd = None if (am is None or ab is None) else am - ab
-        print(f"  {lname:22s} n={len(sub):3d} base {mean(yv):.3f}  M2 OOS {f4(am)}  "
-              f"M0 OOS {f4(ab)}  delta {f4(dd)}")
+        print(f"  {lname:22s} n={len(sub):3d} base {mean(yv):.3f}  basis={lbasis}  "
+              f"M2 OOS AUC {f4(am)}  M0 OOS AUC {f4(ab)}  delta {f4(dd)}")
 
     # ------------------------------------------------------------------ 6. power + verdict
     print("\n=== 6. POWER / VERDICT INPUTS ===")
