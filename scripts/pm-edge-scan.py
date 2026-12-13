@@ -20,15 +20,18 @@ WHAT IT DOES
   generic "I built a bot" posts.
 
 SOURCE HEALTH IS PART OF THE OUTPUT
-  Every source reports OK / EMPTY / FAILED with a reason, and a dead source is never silently
-  dropped — that defect class ("a keep-the-previous exit 0 makes a dead source invisible") has
-  bitten this project before. Reddit is currently 403/404/429 from this host on both its .json API
+  Every source reports OK / EMPTY / FAILED with a reason. Before 2026-12-13 the claim that "a dead
+  source is never silently dropped" was false in the only mode the cron uses: --quiet returned 0
+  bytes whenever there were no NEW items, so a run where all six sources failed was byte-identical
+  to a quiet week. Now a total outage prints a line and exits 1, and a source that was OK on the
+  previous run and is not now prints a line once (a persistently blocked source, e.g. reddit, does
+  not page every 4 hours). Reddit is currently 403/404/429 from this host on both its .json API
   and its .rss feeds; pullpush.io is the best-effort substitute and is flaky by nature (small pages
   succeed, large ones time out), so it is capped and allowed to fail without killing the run.
 
 EXIT CODES
   0  ran; new items may or may not exist
-  1  hard failure (could not write state at all)
+  1  hard failure (could not write state at all, or every source failed = nothing was scanned)
 
 USAGE
   python3 scripts/pm-edge-scan.py              # scan, print new items
@@ -434,6 +437,40 @@ def save_seen(state: dict) -> None:
     os.replace(tmp, SEEN)
 
 
+def load_prev_health() -> dict:
+    """Previous run's per-source status, for OK -> not-OK transition detection.
+
+    A parse failure returns {} which makes every currently-bad source look 'newly bad', i.e. it
+    fails loud rather than swallowing the fact that the baseline is unknown.
+    """
+    try:
+        with open(HEALTH) as fh:
+            return (json.load(fh) or {}).get("sources") or {}
+    except Exception:
+        return {}
+
+
+def source_warning(health: dict, prev: dict) -> str:
+    """Does this run's source health justify breaking --quiet's silence?
+
+    Silence is the cron contract, so this fires only on (a) every source bad = nothing was scanned
+    at all, or (b) a source that was OK last run and is not now. A persistently host-blocked source
+    that was already bad last run stays quiet instead of paging every 4 hours.
+    """
+    if not health:
+        return ""
+    bad = {k: str(v.get("status", "")) for k, v in health.items()
+           if not str(v.get("status", "")).startswith("OK")}
+    n_ok = len(health) - len(bad)
+    newly_bad = sorted(k for k in bad
+                       if str((prev.get(k) or {}).get("status", "")).startswith("OK"))
+    if n_ok and not newly_bad:
+        return ""
+    who = "; ".join(f"{k}={bad[k][:44]}" for k in sorted(bad))
+    tag = "ALL SOURCES DOWN" if not n_ok else f"SOURCE DEGRADED ({','.join(newly_bad)})"
+    return f"edge scan {tag}: {n_ok}/{len(health)} OK — {who}"
+
+
 def key_of(it: dict) -> str:
     return re.sub(r"[?#].*$", "", (it.get("url") or "").rstrip("/")).lower() or (it.get("title") or "").lower()
 
@@ -449,6 +486,7 @@ def main() -> int:
     args = ap.parse_args()
 
     cutoff = now_utc() - timedelta(days=args.days)
+    prev_health = load_prev_health()
     state = load_seen()
     seen = state.get("seen", {})
 
@@ -504,16 +542,23 @@ def main() -> int:
         return 0
 
     # Watchdog contract: on a quiet run with no news, emit ZERO bytes so the scheduler sends
-    # nothing at all. Anything printed here becomes a Discord message, so silence is the feature.
+    # nothing at all. Anything printed here becomes a Discord message, so silence is the feature —
+    # unless the silence is caused by the sources failing, which is not a quiet week.
+    warn = source_warning(health, prev_health)
     if args.quiet and not fresh_sorted and not args.all:
+        if warn:
+            print(warn)
+            return 1 if not any(str(v.get("status", "")).startswith("OK") for v in health.values()) else 0
         return 0
 
     # human digest
     shown = uniq.values() if args.all else fresh_sorted
     print(f"edge scan {stamp[:16]}Z  window={args.days}d  candidates={len(uniq)}  NEW={len(fresh_sorted)}")
     print("sources: " + " | ".join(f"{k}={v['status'][:34]}" for k, v in health.items()))
+    if warn:
+        print(warn)
     if not fresh_sorted and not args.all:
-        print("\nnothing new — every candidate was already in the corpus.")
+        print("\nnothing new — no candidate survived the filter that was not already in the corpus.")
         return 0
     print()
     for it in list(shown)[:40]:
