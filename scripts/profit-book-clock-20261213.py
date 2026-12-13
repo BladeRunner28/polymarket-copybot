@@ -22,6 +22,9 @@ SECTIONS
                           ROI of the same cell (market-clustered bootstrap CI). Volume disproportionate
                           to edge is the standing question.
   E. CONCENTRATION       -- for the best filled cell, share of PnL from the top market and top wallet.
+  F. HIT RATE - MEAN PRICE -- the same legs on TWO bases, side by side: hit(exit) is the EXIT
+                          sign, hit(outcome) is the venue label. The identity expected ROI =
+                          hit - p holds on OUTCOME only; the exit arm prices the exit POLICY.
 
 COST BASIS. PaperTrade.simulatedPositionSize is DOLLARS at risk, not shares. Cost = that column.
 Never multiply by entryPrice (that error inflated a band from +47.8% to +407% on 2026-10-20).
@@ -38,6 +41,7 @@ Read-only: opens prisma/dev.db with mode=ro. Writes nothing.
 import json
 import os
 import random
+import re
 import sqlite3
 import statistics
 import sys
@@ -47,6 +51,13 @@ DB = "prisma/dev.db"
 BANDS = [(0.0, 0.2), (0.2, 0.4), (0.4, 0.6), (0.6, 0.8), (0.8, 1.0001)]
 NOW_MS = None  # set from MAX(openedAt)+clock in main
 AS_JSON = "--json" in sys.argv
+# 2026-12-13 (Lane B): under --json the human sections go to STDERR and stdout carries only the
+# dump. Before this, --json printed the report AND then the JSON, so the promised machine-readable
+# output did not parse. The prints stay `print(` on purpose: the label-basis census reads the
+# printed form, and wrapping them in a helper hid three arms from the gate.
+_REAL_STDOUT = sys.stdout
+if AS_JSON:
+    sys.stdout = sys.stderr
 
 
 def band_name(lo, hi):
@@ -66,6 +77,24 @@ def con_ro():
     return c
 
 
+def dnorm(s):
+    """Outcome text -> identity: alnum-only, lowercased (mirrors src/lib/outcome-identity.ts)."""
+    return re.sub(r"[^a-z0-9]", "", (s or "").lower())
+
+
+def load_settle(c, ids):
+    """Venue label per leg from OutcomeReview.finalOutcome (last review wins, as profit-basis-2026-12-12)."""
+    out = {}
+    if not ids:
+        return out
+    q = ("SELECT paperTradeId, finalOutcome FROM OutcomeReview "
+         "WHERE finalOutcome IS NOT NULL AND paperTradeId IN (%s) ORDER BY createdAt"
+         % ",".join("?" * len(ids)))
+    for r in c.execute(q, ids):
+        out[r["paperTradeId"]] = r["finalOutcome"]
+    return out
+
+
 def load_closed():
     c = con_ro()
     rows = c.execute(
@@ -79,12 +108,16 @@ def load_closed():
            AND p.openedAt IS NOT NULL AND COALESCE(p.resolvedAt, p.closedAt) IS NOT NULL
         """
     ).fetchall()
+    settle = load_settle(c, [r["id"] for r in rows])
     out = []
     for r in rows:
         d = dict(r)
         d["holdd"] = max(0.0, (d["endedAt"] - d["openedAt"]) / 86400000.0)
         d["won"] = 1 if (d["pnl"] or 0) > 0 else 0
         d["band"] = band_of(d["entryPrice"])
+        lab = settle.get(d["id"])
+        d["outcomeLabel"] = lab
+        d["wonOut"] = (1 if dnorm(lab) == dnorm(d["outcome"]) else 0) if lab else None
         out.append(d)
     return out
 
@@ -156,8 +189,8 @@ def cluster_ci(legs, reps=2000, seed=7):
     return _pct(out, 2.5), _pct(out, 97.5)
 
 
-def excess_ci(legs, reps=2000, seed=13):
-    """Market-clustered bootstrap of (hit rate - mean entry price) in pp: the basis-free edge."""
+def excess_ci(legs, reps=2000, seed=13, key="won"):
+    """Market-clustered bootstrap of (hit rate - mean entry price) in pp, on `key`'s basis."""
     if not legs:
         return (0.0, 0.0, 0.0)
     by = {}
@@ -171,12 +204,12 @@ def excess_ci(legs, reps=2000, seed=13):
         h = p = n = 0
         for j in pick:
             for l in by[j]:
-                h += l["won"]
+                h += l[key]
                 p += l["entryPrice"]
                 n += 1
         out.append((h - p) / n * 100.0 if n else 0.0)
     return (_pct(out, 2.5), _pct(out, 97.5),
-            (sum(l["won"] for l in legs) - sum(l["entryPrice"] for l in legs)) / len(legs) * 100.0)
+            (sum(l[key] for l in legs) - sum(l["entryPrice"] for l in legs)) / len(legs) * 100.0)
 
 
 def pct(a, b):
@@ -196,7 +229,7 @@ def main():
     print("=" * 100)
     print(f"A. OPEN BOOK CLOCK   (clock = {NOW_MS} ms = last activity in db)")
     print("=" * 100)
-    print(f"{'lane':<12}{'legs':>6}{'notional':>11}{'meanAge':>9}{'medAge':>8}{'MTM$':>10}{'MTM%':>8}"
+    print(f"{'lane':<13}{'legs':>6}{'notional':>11}{'meanAge':>9}{'medAge':>8}{'MTM$':>10}{'MTM%':>8}"
           f"{'decWin$':>10}{'live$':>10}{'decLoss$':>11}")
     tot_cost = sum(l["cost"] for l in opened)
     for bot in ("STANDARD", "BANKROLL_200"):
@@ -208,7 +241,7 @@ def main():
         dec_win = sum(l["cost"] for l in L if l["currentPrice"] >= 0.97)
         dec_loss = sum(l["cost"] for l in L if l["currentPrice"] <= 0.03)
         live = cost - dec_win - dec_loss
-        print(f"{bot:<12}{len(L):>6}{cost:>11,.0f}{statistics.mean([l['age'] for l in L]):>9.1f}"
+        print(f"{bot:<13}{len(L):>6}{cost:>11,.0f}{statistics.mean([l['age'] for l in L]):>9.1f}"
               f"{statistics.median([l['age'] for l in L]):>8.1f}{mtm:>10,.0f}{mtm/cost*100:>7.1f}%"
               f"{dec_win:>10,.0f}{live:>10,.0f}{dec_loss:>11,.0f}")
         R["open"][bot] = {
@@ -230,7 +263,7 @@ def main():
     print("=" * 100)
     print("B. REALISED CAPITAL PRODUCTIVITY (closed legs, cost dollars-at-risk, capital-days = cost*hold)")
     print("=" * 100)
-    print(f"{'lane':<12}{'fill':<9}{'legs':>6}{'cost':>11}{'pnl$':>10}{'ROI':>8}"
+    print(f"{'lane':<13}{'fill':<9}{'legs':>6}{'cost':>11}{'pnl$':>10}{'ROI':>8}"
           f"{'medHold':>9}{'capDays':>12}{'$/capDay':>10}")
     for bot in ("STANDARD", "BANKROLL_200"):
         for fs in ("filled", "unfilled", "NULL"):
@@ -241,7 +274,7 @@ def main():
             cost = sum(l["cost"] for l in L)
             p = sum(l["pnl"] for l in L)
             cd = sum(l["cost"] * l["holdd"] for l in L)
-            print(f"{bot:<12}{fs:<9}{len(L):>6}{cost:>11,.0f}{p:>10,.0f}{p/cost*100:>7.1f}%"
+            print(f"{bot:<13}{fs:<9}{len(L):>6}{cost:>11,.0f}{p:>10,.0f}{p/cost*100:>7.1f}%"
                   f"{statistics.median([l['holdd'] for l in L]):>9.1f}{cd:>12,.0f}"
                   f"{(p/cd if cd else 0):>10.4f}")
             R["productivity"][f"{bot}|{fs}"] = {
@@ -281,7 +314,7 @@ def main():
         n, lab = months[(bot, m)]
         R["coverage"].setdefault(bot, {})[m] = {"legs": n, "labelled": lab,
                                                 "pct": round(100.0 * lab / n, 1) if n else None}
-        print(f"{bot:<12}{m:<9}{n:>7} legs{lab:>7} labelled{pct(lab, n):>7.1f}%")
+        print(f"{bot:<13}{m:<9}{n:>7} legs{lab:>7} labelled{pct(lab, n):>7.1f}%")
 
     # ---------------------------------------------------------------- D. allocation vs edge
     print()
@@ -289,7 +322,7 @@ def main():
     print("D. ALLOCATION vs EDGE -- notional opened last 14d by lane x band, against FILLED-leg ROI of that cell")
     print("=" * 100)
     win14 = [l for l in opened + closed if l["openedAt"] >= NOW_MS - 14 * 86400000]
-    print(f"{'lane':<12}{'band':<8}{'new$14d':>9}{'newLegs':>8}   |  {'filled n':>8}{'filledROI':>10}"
+    print(f"{'lane':<13}{'band':<8}{'new$14d':>9}{'newLegs':>8}   |  {'filled n':>8}{'filledROI':>10}"
           f"{'CI95':>22}{'excess pp':>11}{'CI(e-p)':>20}")
     for bot in ("STANDARD", "BANKROLL_200"):
         for b in [band_name(*x) for x in BANDS]:
@@ -307,10 +340,10 @@ def main():
                 row.update({"filled_n": len(fl), "filled_roi": round(r, 2),
                             "ci": [round(lo, 2), round(hi, 2)],
                             "excess_pp": round(ep, 2), "excess_ci": [round(elo, 2), round(ehi, 2)]})
-                print(f"{bot:<12}{b:<8}{newusd:>9,.0f}{len(new):>8}   |  {len(fl):>8}{r:>9.2f}%"
+                print(f"{bot:<13}{b:<8}{newusd:>9,.0f}{len(new):>8}   |  {len(fl):>8}{r:>9.2f}%"
                       f"{f'[{lo:+.1f},{hi:+.1f}]':>22}{ep:>+10.2f}{f'[{elo:+.1f},{ehi:+.1f}]':>20}")
             else:
-                print(f"{bot:<12}{b:<8}{newusd:>9,.0f}{len(new):>8}   |  {'-':>8}{'(no filled legs)':>10}")
+                print(f"{bot:<13}{b:<8}{newusd:>9,.0f}{len(new):>8}   |  {'-':>8}{'(no filled legs)':>10}")
             R["alloc"].append(row)
 
     # ---------------------------------------------------------------- E. concentration
@@ -329,7 +362,7 @@ def main():
         total = sum(l["pnl"] for l in fl)
         tm = max(bym.values()) if bym else 0
         tw = max(byw.values()) if byw else 0
-        print(f"{bot:<12} filled n={len(fl):<5} markets={len(bym):<5} wallets={len(byw):<5} "
+        print(f"{bot:<13} filled n={len(fl):<5} markets={len(bym):<5} wallets={len(byw):<5} "
               f"pnl={total:>10,.0f}  topMarket={tm:>9,.0f} ({pct(tm,total):>5.1f}%)  "
               f"topWallet={tw:>9,.0f} ({pct(tw,total):>5.1f}%)")
         R["concentration"][bot] = {"filled_n": len(fl), "markets": len(bym), "wallets": len(byw),
@@ -338,13 +371,20 @@ def main():
                                    "top_market_share": round(pct(tm, total), 1),
                                    "top_wallet_share": round(pct(tw, total), 1)}
 
-    # ---------------------------------------------------------------- F. basis-free edge
+    # ---------------------------------------------------------------- F. hit - mean price, two bases
     print()
     print("=" * 100)
-    print("F. BASIS-FREE EDGE: hit rate - mean entry price (pp), market-clustered CI.")
-    print("   Expected ROI = hit - p for a BUY, so this needs neither clip size nor a fill label.")
+    print("F. HIT RATE - MEAN ENTRY PRICE (pp), market-clustered CI -- the SAME LEGS ON TWO BASES.")
+    print("   expected ROI = hit - p for a BUY, which is exact only where hit IS the resolution")
+    print("   probability. hit(exit) is the EXIT sign: an early exit that books a loss on a token")
+    print("   that later WON scores 0 there and 1 on hit(outcome), so the two arms must be read")
+    print("   apart -- the exit arm prices the exit POLICY, the outcome arm prices the SELECTION.")
     print("=" * 100)
-    print(f"{'lane':<12}{'band':<8}{'window':<8}{'n':>6}{'meanP':>7}{'hit':>7}{'excess':>8}{'CI95':>20}")
+    print("[basis EXIT: hit(exit) = legs whose PaperTrade.realizedPnl > 0; cost = simulatedPositionSize;")
+    print(" clock = openedAt; level = one deduped leg, status != 'open', fillStatus != 'unfilled']")
+    print(f"{'lane':<13}{'band':<8}{'window':<8}{'n':>6}{'meanP':>7}{'hit(exit)':>10}"
+          f"{'excess':>8}{'CI95':>20}")
+    fcells = []
     for bot in ("STANDARD", "BANKROLL_200"):
         for b in [band_name(*x) for x in BANDS]:
             for wname, days in (("90d", 90), ("life", None)):
@@ -357,12 +397,34 @@ def main():
                 elo, ehi, ep = excess_ci(L)
                 hit = 100.0 * sum(l["won"] for l in L) / len(L)
                 mp = 100.0 * sum(l["entryPrice"] for l in L) / len(L)
-                print(f"{bot:<12}{b:<8}{wname:<8}{len(L):>6}{mp:>7.1f}{hit:>7.1f}"
+                print(f"{bot:<13}{b:<8}{wname:<8}{len(L):>6}{mp:>7.1f}{hit:>9.1f}"
                       f"{ep:>+8.2f}{f'[{elo:+.1f},{ehi:+.1f}]':>20}")
-                R.setdefault("excess", []).append({
-                    "bot": bot, "band": b, "window": wname, "n": len(L),
-                    "mean_p": round(mp, 2), "hit": round(hit, 2), "excess_pp": round(ep, 2),
-                    "ci": [round(elo, 2), round(ehi, 2)]})
+                fcells.append((bot, b, wname, L, mp, hit, ep, elo, ehi))
+
+    print()
+    print("[basis OUTCOME: hit(outcome) = the leg's own outcome matched to OutcomeReview.finalOutcome;")
+    print(" unlabeled legs EXCLUDED and shown as cov = labelled/n; same clock, same level, same dedupe]")
+    print(f"{'lane':<13}{'band':<8}{'window':<8}{'n':>6}{'cov':>8}{'meanP':>7}"
+          f"{'hit(outcome)':>13}{'excess':>8}{'CI95':>20}")
+    for bot, b, wname, L, mp, hit, ep, elo, ehi in fcells:
+        O = [l for l in L if l["wonOut"] is not None]
+        rec = {"bot": bot, "band": b, "window": wname, "n": len(L), "n_labelled": len(O),
+               "mean_p": round(mp, 2), "hit_exit": round(hit, 2), "excess_pp_exit": round(ep, 2),
+               "ci_exit": [round(elo, 2), round(ehi, 2)],
+               "hit_outcome": None, "excess_pp_outcome": None, "ci_outcome": None}
+        if len(O) < 20:
+            note = "(no venue label)" if not O else "(<%d labelled legs)" % 20
+            print(f"{bot:<13}{b:<8}{wname:<8}{len(L):>6}{len(O):>8}   {note}")
+            R.setdefault("excess", []).append(rec)
+            continue
+        olo, ohi, oep = excess_ci(O, key="wonOut")
+        ohit = 100.0 * sum(l["wonOut"] for l in O) / len(O)
+        omp = 100.0 * sum(l["entryPrice"] for l in O) / len(O)
+        print(f"{bot:<13}{b:<8}{wname:<8}{len(L):>6}{len(O):>8}{omp:>7.1f}"
+              f"{ohit:>12.1f}{oep:>+8.2f}{f'[{olo:+.1f},{ohi:+.1f}]':>20}")
+        rec.update({"mean_p_labelled": round(omp, 2), "hit_outcome": round(ohit, 2),
+                    "excess_pp_outcome": round(oep, 2), "ci_outcome": [round(olo, 2), round(ohi, 2)]})
+        R.setdefault("excess", []).append(rec)
 
     # ---------------------------------------------------------------- G. MTM integrity
     print()
@@ -517,6 +579,7 @@ def main():
                 "n90": len(recent), "roi90": round(rr, 2)}
 
     if AS_JSON:
+        sys.stdout = _REAL_STDOUT
         print(json.dumps(R, indent=2))
 
 
