@@ -158,7 +158,17 @@ export function applyKellyBandRails(
   // kellySizeUsd and could ride to the $100 ceiling. Caps at the legacy-equivalent
   // size, exactly like the dead zone.
   if (entryPrice >= 0.2 && entryPrice < 0.6) return Math.min(kellySizeUsd, legacyEquivUsd);
-  if (entryPrice < 0.2) return Math.max(kellySizeUsd, legacyEquivUsd);
+  // v77 (2026-12-13, operator-approved `apr-rec-b3813a652181`): this branch used to be
+  // Math.max — a size FLOOR on a rail whose every other branch is a CAP. It was justified by
+  // "Kelly already skips the dead zone and fully funds <0.20 up to kellyMaxSizeUsd, so the
+  // rails only bind if a refit moves those band lambdas", but the refit DID move them: the
+  // sub-0.20 lambda is -0.5308, so half-Kelly runs to kellyMaxSizeUsd and the floor then
+  // raised size to at least the legacy equivalent. Measured: the six $100 clips in the Kelly
+  // cohort are exactly the six sub-0.20 Kelly legs (booked -$758.52 vs -$219.91 at a flat $18
+  // clip vs -$122.17 at the lane's $10). A rail must never increase size. v77 also adds the
+  // 0.20 admission floor (c200MainPathMinEntryPrice), which removes the need to size this
+  // band on the main path at all; this fix is the belt-and-suspenders for any future refit.
+  if (entryPrice < 0.2) return Math.min(kellySizeUsd, legacyEquivUsd);
   return kellySizeUsd;
 }
 

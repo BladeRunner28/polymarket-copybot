@@ -1198,6 +1198,26 @@ async function main() {
             continue;
           }
 
+          // v77 (2026-12-13, operator-approved `apr-rec-faed4a541a48`): C-200 MAIN-PATH
+          // entry FLOOR, the mirror of the high-entry cap below it. Forensics on the 25-leg
+          // Kelly cohort (drafts/kelly-path-forensics-20261212.md): 100% of the loss sits in
+          // px<0.20 — 8 legs, 0 wins, −$653.04 = 86.1% of the loss on 69% of the risk, CI
+          // [−100.0,−94.2] — while the short-TTR lane books the IDENTICAL band, era and
+          // universe at +78.4% (n=19). So this is a PATH problem, not a market-quality one:
+          // gate it on the lane, never on the price-only band map (c200SkipBandRange '0-0.2'
+          // is lane-blind and costs the lane +$280.41). Under v76 the book reads +$137.98;
+          // with this floor +$302.85. 0 = OFF, byte-identical to v76.
+          if (
+            botId === "BANKROLL_200" &&
+            rules.c200MainPathMinEntryPrice > 0 &&
+            currentPrice < rules.c200MainPathMinEntryPrice &&
+            result.lane !== "short_ttr"
+          ) {
+            log(`[BANKROLL_200] min-entry floor (${currentPrice.toFixed(3)} < ${rules.c200MainPathMinEntryPrice.toFixed(2)}) — skipping main-path copy ${t.marketId}`);
+            legBlocks.push(`BANKROLL_200: min-entry floor (${currentPrice.toFixed(3)} < ${rules.c200MainPathMinEntryPrice.toFixed(2)})`);
+            continue;
+          }
+
           // v62 (2026-10-11 C-200 daily report change 2, user-approved): HARD-SKIP a band.
           // 0.40–0.60 is the book's largest loss bucket (−7.4% all-time over 1,048 legs) and
           // produced 0.1% of PnL on 51% of recent legs, so it is not a sizing question any

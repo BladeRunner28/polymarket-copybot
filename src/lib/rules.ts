@@ -243,6 +243,16 @@ export interface Rules {
   // pattern as standardMaxEntryPrice (never via the symmetric maxEntryPrice).
   // 0 = disabled.
   c200MaxEntryPrice: number;
+  // v77 (2026-12-13, operator-approved `apr-rec-faed4a541a48`): C-200 MAIN-PATH
+  // entry FLOOR — refuse a main-path copy priced below this. The mirror of
+  // c200MaxEntryPrice, and deliberately main-path-scoped: 100% of the 25-leg
+  // Kelly cohort's loss sits in px<0.20 (8 legs, 0 wins, −$653.04 = 86.1% of the
+  // loss on 69% of the risk, CI [−100.0,−94.2]) while the short-TTR lane books
+  // the IDENTICAL band, era and universe at +78.4% (n=19) — so this is not a
+  // market-quality problem and the lane must stay untouched.
+  // Must NOT be implemented as c200SkipBandRange '0-0.2': that is lane-blind and
+  // costs the lane +$280.41. 0 = disabled (byte-identical to pre-v77).
+  c200MainPathMinEntryPrice: number;
   // v48 (2026-09-04 daily report, approved): band-aware admission floors for
   // <longshotMaxPrice entries. The long-shot band (z=+3.81, the only +PnL
   // band) is structurally anti-selected by win-rate-derived bars (low win
@@ -525,6 +535,9 @@ export const DEFAULT_RULES: Rules = {
   standardMaxEntryPrice: 0.85,
   // v47: C-200 entries ≥ 0.80 (z=−2.48 premium drag; −8.5pp excess 0.80–1.01).
   c200MaxEntryPrice: 0.8,
+  // v77 (2026-12-13, operator-approved `apr-rec-faed4a541a48`): 0 = disabled,
+  // byte-identical to v76. Shipped at 0.20 by scripts/apply-v77-mainpath-floor-band-relax.ts.
+  c200MainPathMinEntryPrice: 0,
   // v48: <0.20 long-shot band — median historical copyScore 72 / conf 0.57;
   // the global 80/0.7 bars admitted 3 of 64 signals.
   longshotMinCopyScore: 70,

@@ -54,10 +54,16 @@ describe("applyKellyBandRails (v51 — Kelly path can't contradict the band map)
     expect(applyKellyBandRails(50, 12, 0.59)).toBe(12); // upper boundary (0.6 → favorite band)
   });
 
-  it("floors long-shot (< 0.20) Kelly admits at the legacy-equivalent size", () => {
-    expect(applyKellyBandRails(5, 20, 0.15)).toBe(20); // floor lifts
-    expect(applyKellyBandRails(30, 20, 0.15)).toBe(30); // Kelly bigger → untouched
-    expect(applyKellyBandRails(5, 16, 0.199)).toBe(16); // just under 0.20
+  it("CAPS long-shot (< 0.20) Kelly admits at the legacy-equivalent size (v77 fix)", () => {
+    // v77 (2026-12-13, operator-approved `apr-rec-b3813a652181`): this branch used to be
+    // Math.max — a size FLOOR on a rail whose every other branch is a CAP — and the refit
+    // moved the sub-0.20 lambda to -0.5308, so half-Kelly ran straight to kellyMaxSizeUsd and
+    // the floor then raised size to at least the legacy equivalent. The six $100 clips in the
+    // Kelly cohort are exactly the six sub-0.20 Kelly legs (-$758.52 booked vs -$122.17 at the
+    // lane's $10). A safety rail must never increase size.
+    expect(applyKellyBandRails(5, 20, 0.15)).toBe(5); // cap binds — was 20 under the old floor
+    expect(applyKellyBandRails(30, 20, 0.15)).toBe(20); // Kelly above the cap → clipped
+    expect(applyKellyBandRails(5, 16, 0.199)).toBe(5); // just under 0.20 — was 16
   });
 
   it("caps 0.20–0.40 (v57 change B) and passes ≥0.60 through unchanged", () => {
@@ -73,7 +79,7 @@ describe("applyKellyBandRails (v51 — Kelly path can't contradict the band map)
     // 0.20 is now the cap band's LOWER boundary (v57) — it used to be "not long-shot,
     // pass through"; the long-shot floor still starts strictly below 0.20.
     expect(applyKellyBandRails(25, 0.01, 0.2)).toBe(0.01);
-    expect(applyKellyBandRails(25, 999, 0.1999)).toBe(999); // <0.20 → floor, not cap
+    expect(applyKellyBandRails(25, 999, 0.1999)).toBe(25); // <0.20 → CAP, not floor (v77)
   });
 });
 
@@ -100,11 +106,13 @@ describe("v54 C-200 band factors (2026-09-15 Rec 1: reallocate size to the long-
   });
 
   it("moves both Kelly-rail comparisons together (same factors feed legacyEquiv)", () => {
-    // long-shot floor: a bigger legacy-equivalent raises the Kelly floor.
+    // v77: the <0.20 branch is a CAP now, so the assertion reads the cap direction — a bigger
+    // legacy-equivalent still changes the outcome, which is what this test is about.
     const legacyV53 = mapBankroll200Size(8, 0.15);
     const legacyV54 = mapBankroll200Size(8, 0.15, V54);
-    expect(applyKellyBandRails(10, legacyV53, 0.15)).toBeCloseTo(legacyV53, 10);
-    expect(applyKellyBandRails(10, legacyV54, 0.15)).toBeCloseTo(legacyV54, 10);
+    expect(applyKellyBandRails(100, legacyV53, 0.15)).toBeCloseTo(legacyV53, 10);
+    expect(applyKellyBandRails(100, legacyV54, 0.15)).toBeCloseTo(legacyV54, 10);
+    expect(legacyV54).toBeGreaterThan(legacyV53); // the v54 factor really does move legacyEquiv
     // dead-zone cap: a smaller legacy-equivalent binds harder.
     expect(applyKellyBandRails(10, mapBankroll200Size(8, 0.5, V54), 0.5)).toBeLessThan(
       applyKellyBandRails(10, mapBankroll200Size(8, 0.5), 0.5)
@@ -120,11 +128,12 @@ describe("v57 change B: Kelly rail extended to [0.20, 0.40)", () => {
     expect(applyKellyBandRails(5, legacyEquiv, 0.3)).toBeCloseTo(5, 10); // smaller Kelly untouched
   });
 
-  it("keeps the dead-zone cap and the long-shot floor unchanged", () => {
+  it("keeps the dead-zone cap and the long-shot cap unchanged", () => {
     const dz = mapBankroll200Size(8, 0.5);
     expect(applyKellyBandRails(100, dz, 0.5)).toBeCloseTo(dz, 10); // [0.40,0.60)
     const ls = mapBankroll200Size(8, 0.15);
-    expect(applyKellyBandRails(1, ls, 0.15)).toBeCloseTo(ls, 10); // <0.20 floors
+    expect(applyKellyBandRails(1, ls, 0.15)).toBeCloseTo(1, 10); // <0.20 caps too (v77)
+    expect(applyKellyBandRails(100, ls, 0.15)).toBeCloseTo(ls, 10); // cap binds above it
   });
 
   it("leaves >=0.60 alone", () => {
