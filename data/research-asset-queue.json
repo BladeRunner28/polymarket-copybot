@@ -544,10 +544,20 @@
    "audited": "2026-11-13 08:24 CST",
    "claimed": "2026-11-13 08:20 CST",
    "claimed_ts": 1794579644.563004,
+   "decay": {
+    "action": "expired",
+    "at": "2026-12-13 12:20 CST",
+    "clause": "abandoned-approved",
+    "days": 30,
+    "rule": "asset-queue-decay-v1",
+    "since": "2026-11-13 08:24",
+    "since_event": "audited",
+    "ttl": 30
+   },
    "discovered": "2026-11-13 08:20 CST",
    "id": "YichengYang-Ethan/oracle3-prediction-market-agent",
    "license": "Apache-2.0",
-   "note": "Oracle3: open-source trading engine and MCP server for prediction markets. Finds fee-adj",
+   "note": "Oracle3: open-source trading engine and MCP server for prediction markets. Finds fee-adj \u00b7 EXPIRED 2026-12-13 12:20 CST by asset-queue-decay-v1: abandoned-approved: 30d >= 30d since audited; re-open with `asset-queue.py add --id YichengYang-Ethan/oracle3-prediction-market-agent --force`, never silently \u2014 the verdict was 'watch'",
    "pushed": "2026-11-13",
    "recommendation": {
     "decision_rule": "If isotonic-price beats raw price by >= 0.002 Brier on the frozen ML-1 test legs, propose restating BAR in src/lib/ml1-read.ts as candidate-vs-price+isotonic and re-read the gate; else record raw price as defended and close the question",
@@ -558,7 +568,7 @@
    "report": "drafts/oracle3-reaudit-20261113.md",
    "source": "radar-seed",
    "stars": 569,
-   "status": "audited",
+   "status": "expired",
    "url": "https://github.com/YichengYang-Ethan/oracle3-prediction-market-agent",
    "verdict": "watch"
   },
