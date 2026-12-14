@@ -104,6 +104,7 @@ def main():
         r["lane"] = "short_ttr" if ("hort-TTR" in s or "short-ttr" in s) else "main"
         r["band"] = band(r["entryPrice"])
     print(f"settled deduped: {len(rows)}  filled: {len(filled)}")
+    print("[basis EXIT: win% = realizedPnl > 0 (exit sign, not venue outcome); population = deduped isDemo=0 closed+resolved legs, filled in S1-S2; clock = openedAt; level = leg]")
 
     # 1. The proposal cell on the filled basis, all lanes and C-200 only.
     print("\n=== 1. FILLED legs in the 0.60-0.80 band, by botId x lane ===")
