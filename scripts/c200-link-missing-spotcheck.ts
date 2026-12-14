@@ -22,6 +22,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import readline from "node:readline";
 import { prisma } from "../src/lib/db";
 import { log } from "../src/lib/redact";
 import { resolveFill, levelFor, creditUsdFor, type ResolutionLeg } from "../src/lib/c200-fill-resolution";
@@ -41,9 +42,16 @@ interface SnapLeg {
   level?: number;
 }
 
-function loadLatest(): Map<string, SnapLeg> {
+async function loadLatest(): Promise<Map<string, SnapLeg>> {
   const out = new Map<string, SnapLeg>();
-  for (const line of fs.readFileSync(ARTIFACT, "utf8").split("\n")) {
+  // Stream line-by-line: the artifact passed 512 MB on 2026-12-14 and readFileSync(..., "utf8")
+  // throws "Cannot create a string longer than 0x1fffffe8 characters" (same defect fixed in
+  // scripts/c200-fill-resolve.ts).
+  const rl = readline.createInterface({
+    input: fs.createReadStream(ARTIFACT, { encoding: "utf8" }),
+    crlfDelay: Infinity,
+  });
+  for await (const line of rl) {
     if (!line.trim()) continue;
     let s: { legs?: SnapLeg[] };
     try {
@@ -59,7 +67,7 @@ function loadLatest(): Map<string, SnapLeg> {
 async function main() {
   const nArg = process.argv.indexOf("--n");
   const n = nArg > 0 ? Number(process.argv[nArg + 1]) : 8;
-  const latest = loadLatest();
+  const latest = await loadLatest();
 
   const intents = await prisma.fillIntent.findMany({
     where: { botId: LANE },

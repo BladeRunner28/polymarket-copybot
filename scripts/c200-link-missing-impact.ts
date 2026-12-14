@@ -44,6 +44,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import readline from "node:readline";
 import { prisma } from "../src/lib/db";
 import { log } from "../src/lib/redact";
 import { resolveFill, levelFor, type ResolutionLeg } from "../src/lib/c200-fill-resolution";
@@ -65,12 +66,19 @@ interface SnapLeg {
   reached60?: boolean | null;
 }
 
-function loadLatestByIntent(): Map<string, SnapLeg> {
+async function loadLatestByIntent(): Promise<Map<string, SnapLeg>> {
   if (!fs.existsSync(ARTIFACT)) {
     throw new Error(`print-through artifact missing: ${ARTIFACT} — cannot price the stamp step`);
   }
   const out = new Map<string, SnapLeg>();
-  for (const line of fs.readFileSync(ARTIFACT, "utf8").split("\n")) {
+  // Stream line-by-line: the artifact passed 512 MB on 2026-12-14 and readFileSync(..., "utf8")
+  // throws "Cannot create a string longer than 0x1fffffe8 characters" (same defect fixed in
+  // scripts/c200-fill-resolve.ts). Memory is bounded to one ~1.7 MB snapshot line.
+  const rl = readline.createInterface({
+    input: fs.createReadStream(ARTIFACT, { encoding: "utf8" }),
+    crlfDelay: Infinity,
+  });
+  for await (const line of rl) {
     if (!line.trim()) continue;
     let snap: { legs?: SnapLeg[] };
     try {
@@ -157,7 +165,7 @@ function isComplementFrame(intentPrice: number, walletPrint: number | null | und
 }
 
 async function main() {
-  const latest = loadLatestByIntent();
+  const latest = await loadLatestByIntent();
   log(`print-through artifact: ${latest.size.toLocaleString()} distinct intents`);
 
   const intents = await prisma.fillIntent.findMany({
