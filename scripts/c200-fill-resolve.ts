@@ -34,6 +34,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import readline from "node:readline";
 import { prisma } from "../src/lib/db";
 import { log } from "../src/lib/redact";
 import { resolveFill, type CreditMode, type ResolutionLeg } from "../src/lib/c200-fill-resolution";
@@ -49,23 +50,43 @@ interface SnapLeg {
   reached60?: boolean | null;
 }
 
-function loadLatestByIntent(): Map<string, SnapLeg> {
+async function loadLatestByIntent(): Promise<Map<string, SnapLeg>> {
   const out = new Map<string, SnapLeg>();
   if (!fs.existsSync(ARTIFACT)) {
     throw new Error(`print-through artifact missing: ${ARTIFACT} — cannot resolve anything (not "zero legs")`);
   }
-  for (const line of fs.readFileSync(ARTIFACT, "utf8").split("\n")) {
+  // STREAM, do not readFileSync(..., "utf8"): the artifact is append-only and a full-census
+  // snapshot line is ~1.7 MB, so on 2026-12-14 it reached 540 MB — past V8's max string length
+  // (0x1fffffe8 chars). readFileSync threw "Cannot create a string longer than 0x1fffffe8
+  // characters" on every 2-hourly tick from 2026-12-14 01:05 CT (5 ticks, 0 legs stamped,
+  // 2,055 C-200 non-demo legs without a fill stamp at 06:50) while stage 1 kept appending to it,
+  // so the resolver was guaranteed to stay broken. Streaming bounds memory to one line and has
+  // no total-size limit.
+  const size = fs.statSync(ARTIFACT).size;
+  const rl = readline.createInterface({
+    input: fs.createReadStream(ARTIFACT, { encoding: "utf8" }),
+    crlfDelay: Infinity,
+  });
+  let lines = 0;
+  let bad = 0;
+  for await (const line of rl) {
     if (!line.trim()) continue;
+    lines++;
     let snap: { legs?: SnapLeg[] };
     try {
       snap = JSON.parse(line);
     } catch {
+      bad++;
       continue;
     }
     for (const l of snap.legs ?? []) {
       if (l && typeof l.intentId === "string") out.set(l.intentId, l); // latest snapshot wins
     }
   }
+  log(
+    `print-through artifact: ${(size / 1e6).toFixed(1)} MB, ${lines.toLocaleString()} snapshot lines` +
+      (bad ? ` (${bad.toLocaleString()} unparseable line(s) SKIPPED — those intents fall back to an older snapshot or are unseen)` : "")
+  );
   return out;
 }
 
@@ -73,7 +94,7 @@ async function main() {
   const apply = process.argv.includes("--apply");
   const mode: CreditMode = "live";
 
-  const latest = loadLatestByIntent();
+  const latest = await loadLatestByIntent();
   log(`print-through artifact: ${latest.size.toLocaleString()} distinct intents`);
 
   const ids = [...latest.keys()];
