@@ -199,7 +199,7 @@ def s1(con, out):
 
 def s2(con, out):
     print("\nS2  FILL-HONEST LEDGER — booked vs the class a fill was adjudicated on")
-    print(f"    {'lane':<12}{'window':<7}{'legs':>6}{'cost':>11}{'pnl':>10}{'roi%':>8}"
+    print(f"    {'lane':<13}{'window':<7}{'legs':>6}{'cost':>11}{'pnl':>10}{'roi%':>8}"
           f"{'filled_n':>9}{'filled_pnl':>11}{'filled_roi%':>12}")
     for bot in ("BANKROLL_200", "STANDARD"):
         for days, lab in ((DAYS, f"{DAYS}d"), (None, "life")):
@@ -225,7 +225,7 @@ def s2(con, out):
             fl = [r for r in rows if r["fillStatus"] == "filled"]
             fc = sum(r["cost"] for r in fl)
             fp = sum(r["pnl"] for r in fl)
-            print(f"    {bot:<12}{lab:<7}{len(rows):>6}{c:>11.2f}{p:>10.2f}{100*roi(p,c):>8.2f}"
+            print(f"    {bot:<13}{lab:<7}{len(rows):>6}{c:>11.2f}{p:>10.2f}{100*roi(p,c):>8.2f}"
                   f"{len(fl):>9}{fp:>11.2f}{(100*roi(fp,fc) if fc else 0):>12.2f}")
             out.setdefault("s2", []).append(dict(lane=bot, window=lab, legs=len(rows),
                                                  cost=round(c, 2), pnl=round(p, 2),

@@ -143,7 +143,7 @@ def legs(con, bot, days=None, fill=None):
 # ---------------------------------------------------------------- sections
 def s1(con, out):
     print("S1  FILL-VERIFIED LEDGER  (deduped legs; cost = $ at risk)")
-    print(f"    {'lane':<12}{'class':<11}{'window':<7}{'legs':>6}{'cost':>11}{'pnl':>11}{'roi%':>8}   CI95")
+    print(f"    {'lane':<13}{'class':<11}{'window':<7}{'legs':>6}{'cost':>11}{'pnl':>11}{'roi%':>8}   CI95")
     for bot in BOTS:
         for days, lab in [(30, "30d"), (60, "60d"), (None, "life")]:
             allr = legs(con, bot, days)
@@ -161,7 +161,7 @@ def s1(con, out):
                 c = sum(r["cost"] for r in rs)
                 p = sum(r["pnl"] for r in rs)
                 lo, hi = clustered_ci([(r["marketId"], r["cost"], r["pnl"]) for r in rs])
-                print(f"    {bot:<12}{cls:<11}{lab:<7}{len(rs):>6}{c:>11.2f}{p:>11.2f}{100*roi(p,c):>8.2f}   [{100*lo:+.1f}, {100*hi:+.1f}]")
+                print(f"    {bot:<13}{cls:<11}{lab:<7}{len(rs):>6}{c:>11.2f}{p:>11.2f}{100*roi(p,c):>8.2f}   [{100*lo:+.1f}, {100*hi:+.1f}]")
                 out.setdefault("s1", []).append(dict(lane=bot, cls=cls, window=lab, legs=len(rs),
                                                      cost=round(c, 2), pnl=round(p, 2),
                                                      roi_pct=round(100 * roi(p, c), 2),
