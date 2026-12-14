@@ -77,6 +77,59 @@ def card_problems(card) -> list[str]:
     return problems
 
 
+def ensure_ascii_for(raw: str) -> bool:
+    """Which non-ASCII form does this file already use MOSTLY?
+
+    `\\uXXXX` escapes and literal UTF-8 are both valid JSON for the same character, and the file
+    has been both over its life. The pick must be by MAJORITY, not by presence: the pre-2026-12-13
+    rule asked "is there ANY literal non-ASCII", so ONE stray literal character in a file of 2,992
+    escapes flipped the whole file and a two-card edit arrived as a 1,842-line diff -- the exact
+    review hazard this writer exists to prevent. Measured on data/roadmap.json 2026-12-13:
+    2,992 escapes vs 2 literals before the write, 0 escapes / 2,994 literals after it.
+    """
+    escapes = len(re.findall(r'\\u[0-9a-fA-F]{4}', raw))
+    literals = sum(1 for ch in raw if ord(ch) > 127)
+    # ties and the no-non-ASCII case keep the historical default (escaped)
+    return escapes >= literals
+
+
+def encoding_self_test() -> int:
+    """Arms for ensure_ascii_for(), including the mutation the pre-fix rule fails."""
+    arms = []
+
+    def chk(name, cond, detail=""):
+        arms.append((name, bool(cond), detail))
+
+    esc = "\\u2014"                 # the escape sequence as it appears in the FILE
+    lit = chr(0x2014)                # the same character, literal
+
+    escaped_file = '{"a": "' + esc + esc + esc + '", "b": "' + lit + '"}'   # 3 escapes, 1 literal
+    literal_file = '{"a": "' + lit + lit + lit + '", "b": "' + esc + '"}'   # 1 escape, 3 literals
+    plain_file = '{"a": "ascii only"}'
+
+    chk("escaped-dominant file keeps escapes", ensure_ascii_for(escaped_file) is True)
+    chk("literal-dominant file keeps literals", ensure_ascii_for(literal_file) is False)
+    chk("ascii-only file keeps the historical default (escaped)", ensure_ascii_for(plain_file) is True)
+    chk("tie resolves to escapes (deterministic)", ensure_ascii_for(lit + esc) is True)
+    chosen = ensure_ascii_for(escaped_file)
+    chk("round trip preserves the character (escaped file)",
+        json.loads(json.dumps(json.loads(escaped_file), ensure_ascii=chosen))["b"] == lit)
+
+    def pre_fix_rule(raw):
+        return not any(ord(ch) > 127 for ch in raw)
+
+    chk("MUTATION: the pre-fix rule FLIPS an escape-dominant file (the 1,842-line diff)",
+        pre_fix_rule(escaped_file) is False and ensure_ascii_for(escaped_file) is True)
+    chk("CONTROL: both rules agree on a purely literal file",
+        pre_fix_rule(literal_file) is False and ensure_ascii_for(literal_file) is False)
+
+    bad = [a for a in arms if not a[1]]
+    for name, _ok, detail in bad:
+        print("RED  " + name + "  " + detail)
+    print("-- %d/%d encoding arms green" % (len(arms) - len(bad), len(arms)))
+    return 1 if bad else 0
+
+
 def audit() -> int:
     """Read-only scan of the live file. Prints non-conforming cards; never writes."""
     d = load()
@@ -161,7 +214,7 @@ def main() -> int:
     if not args:
         sys.exit(__doc__)
     if args[0] == "--self-test":
-        return self_test()
+        return self_test() | encoding_self_test()
     if args[0] == "--audit":
         return audit()
     if args[0] == "--list":
@@ -219,8 +272,9 @@ def main() -> int:
     # ENCODING is part of the format too (fixed 2026-10-31). The file flipped from \uXXXX
     # escapes to literal UTF-8 at some point; ensure_ascii=True then re-escaped all 570
     # em-dashes on the next card edit, and a two-card change arrived as a 704-line diff.
-    # Match whatever the file already does.
-    ensure_ascii = not any(ord(ch) > 127 for ch in raw)
+    # Match whatever the file already does -- BY MAJORITY (fixed 2026-12-13): the old
+    # presence rule re-encoded a 2,992-escape file because 2 characters were literal.
+    ensure_ascii = ensure_ascii_for(raw)
     tmp = ROADMAP.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(d, indent=indent, ensure_ascii=ensure_ascii) + trailing)
     tmp.replace(ROADMAP)
