@@ -1,25 +1,25 @@
 🔭 **Prediction-Market Repo Scout**
-Scanned 6 queries · 23 new candidates · top 5
+Scanned 6 queries · 19 new candidates · top 5
 **Gate:** watch-only (pipeline busy: LANE A PROPOSAL — 96% of C-200's booked ; LANE A PROPOSAL — C-200 is 85% of post-f)
 
-**MrFadiAi/Polymarket-bot** — 942★ · MIT · TypeScript · pushed 85d ago · relevance 5
-> 4 Strategies to trade on Polymarket in one bot
-> keywords: polymarket
+**woshijielie/stock_prediction_and_recommendation** — 372★ · NO-LICENSE · Jupyter Notebook · pushed 668d ago · relevance 4
+> A comprehensive React-based stock market analysis dashboard that enables users to visualize and compare historical market data from multiple stocks, featuring t
+> keywords: dashboard
 
-**NoblerWorks-HQ/IRONSIGHT** — 692★ · MIT · TypeScript · pushed 0d ago · relevance 4
-> Real-time OSINT command center for the Iran/Israel and Russia/Ukraine theaters — 50+ live open-source intelligence sources (news, Telegram, military aircraft & 
-> keywords: ai, dashboard
+**achillesrasquinha/bulbea** — 2355★ · NOASSERTION · Python · pushed 2157d ago · relevance 3
+> :boar: :bear: Deep Learning based Python Library for Stock Market Prediction and Modelling
+> keywords: 
 
-**crypto-code/Stock-Market-AI-GUI** — 372★ · MIT · Python · pushed 671d ago · relevance 4
-> Stock Market Prediction & Trading Bot using AI with a Web Interface
-> keywords: ai, trading bot
+**kaushikjadhav01/Stock-Market-Prediction-Web-App-using-Machine-Learning-And-Sentiment-Analysis** — 896★ · MIT · Python · pushed 1029d ago · relevance 3
+> Stock Market Prediction Web App based on Machine Learning and Sentiment Analysis of Tweets (API keys included in code). The front end of the Web App is based on
+> keywords: 
 
-**AruneshDev/Automated-Trading-System-Kalshi-Weather-Model** — 151★ · NO-LICENSE · Jupyter Notebook · pushed 13d ago · relevance 3
-> 
-> keywords: kalshi
+**victor369basu/Real-time-stock-market-prediction** — 646★ · NO-LICENSE · JavaScript · pushed 2140d ago · relevance 3
+> In this repository, I have developed the entire server-side principal architecture for real-time stock market prediction with Machine Learning. I have used Tens
+> keywords: ml
 
-**jaungiers/LSTM-Neural-Network-for-Time-Series-Prediction** — 5233★ · AGPL-3.0 · Python · pushed 1353d ago · relevance 3
-> LSTM built using Keras Python package to predict time series steps and sequences. Includes sin wave and stock market data
+**sjvasquez/instacart-basket-prediction** — 511★ · NO-LICENSE · Python · pushed 3401d ago · relevance 3
+> Kaggle | Instacart Market Basket Analysis🥕🥉 
 > keywords: 
 
 Seen list updated. Deep audit only if it maps to an open gap or pipeline has room.
