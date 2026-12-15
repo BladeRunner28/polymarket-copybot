@@ -46,6 +46,13 @@ function band(price: number): string {
   return ">=0.80";
 }
 const BANDS = ["<0.20", "0.20-0.40", "0.40-0.60", "0.60-0.80", ">=0.80"];
+// FILL-AWARE POPULATION LAW (src/lib/win-rate.ts, scripts/lib/population.py): a leg the
+// resolver proved never filled (fillStatus='unfilled') was never a position; keep NULL.
+// Over 2026-12-14 this report summed 144 unfilled main-lane legs carrying +$1,007.50 of
+// phantom booked PnL (the <0.20 band alone +$739.23) while never saying its population.
+// Prisma refuses `not`/OR fill filters on the large journal findMany (P2029), so fetch and
+// filter in JS with the same predicate everywhere the law applies.
+const isPosition = (fs: string | null | undefined) => (fs ?? "NULL") !== "unfilled";
 
 async function state() {
   const br = await prisma.botBankroll.findUnique({ where: { botId: "BANKROLL_200" } });
@@ -98,33 +105,40 @@ function loadDrawdownState(rules: Record<string, any>): { basis: "mtm" | "realiz
 /** C-200 trades under Kelly rules (journal v>=49), split main-lane vs lane. */
 async function windowTrades() {
   const djs = await prisma.decisionJournal.findMany({
-    where: { ruleSetVersion: { gte: 49 }, paperTrades: { some: { botId: "BANKROLL_200" } } },
-    include: { paperTrades: { where: { botId: "BANKROLL_200" } } },
+    where: { ruleSetVersion: { gte: 49 }, paperTrades: { some: { botId: "BANKROLL_200", isDemo: false } } },
+    include: { paperTrades: { where: { botId: "BANKROLL_200", isDemo: false } } },
   });
   const main: Record<string, { n: number; sizes: number[]; realized: number; open: number; resolved: number }> = {};
   const lane: typeof main = {};
   for (const b of BANDS) { main[b] = { n: 0, sizes: [], realized: 0, open: 0, resolved: 0 }; lane[b] = { n: 0, sizes: [], realized: 0, open: 0, resolved: 0 }; }
+  const excl = { mainN: 0, mainSettled: 0, mainPnl: 0, laneN: 0, laneSettled: 0, lanePnl: 0 };
   for (const dj of djs) {
     const isLane = (dj.reasonsJson || "").includes("Short-TTR lane");
     for (const t of dj.paperTrades) {
+      const settled = t.status === "resolved" || t.status === "closed";
+      if ((t.fillStatus ?? "NULL") === "unfilled") {
+        excl[isLane ? "laneN" : "mainN"]++;
+        if (settled) { excl[isLane ? "laneSettled" : "mainSettled"]++; excl[isLane ? "lanePnl" : "mainPnl"] += t.realizedPnl ?? 0; }
+        continue; // never a position: not counted in n, size, or realized
+      }
       const g = (isLane ? lane : main)[band(t.entryPrice)];
       g.n++; g.sizes.push(t.simulatedPositionSize);
-      if (t.status === "resolved" || t.status === "closed") { g.realized += t.realizedPnl ?? 0; g.resolved++; }
+      if (settled) { g.realized += t.realizedPnl ?? 0; g.resolved++; }
       else g.open += t.simulatedPositionSize;
     }
   }
-  return { main, lane };
+  return { main, lane, excl };
 }
 
 /** Pre-Kelly baseline: resolved/closed C-200 under journal v<49, by entry band. */
 async function baseline() {
   const djs = await prisma.decisionJournal.findMany({
-    where: { ruleSetVersion: { lt: 49 }, paperTrades: { some: { botId: "BANKROLL_200", status: { in: ["closed", "resolved"] } } } },
-    include: { paperTrades: { where: { botId: "BANKROLL_200", status: { in: ["closed", "resolved"] } } } },
+    where: { ruleSetVersion: { lt: 49 }, paperTrades: { some: { botId: "BANKROLL_200", isDemo: false, status: { in: ["closed", "resolved"] } } } },
+    include: { paperTrades: { where: { botId: "BANKROLL_200", isDemo: false, status: { in: ["closed", "resolved"] } } } },
   });
   const out: Record<string, { n: number; realized: number }> = {};
   for (const b of BANDS) out[b] = { n: 0, realized: 0 };
-  for (const dj of djs) for (const t of dj.paperTrades) { const g = out[band(t.entryPrice)]; g.n++; g.realized += t.realizedPnl ?? 0; }
+  for (const dj of djs) for (const t of dj.paperTrades) { if (!isPosition(t.fillStatus)) continue; const g = out[band(t.entryPrice)]; g.n++; g.realized += t.realizedPnl ?? 0; }
   return out;
 }
 
@@ -160,17 +174,19 @@ function fmtRow(band: string, g: any): string {
 async function longShot30d() {
   const d30 = new Date(Date.now() - 30 * DAY);
   const base = { botId: "BANKROLL_200", isDemo: false, entryPrice: { lt: 0.2 }, decision: { ruleSetVersion: { gte: 49 }, reasonsJson: LANE } };
-  const rows = await prisma.paperTrade.findMany({
+  const rawRows = await prisma.paperTrade.findMany({
     where: { ...base, status: { in: ["closed", "resolved"] }, OR: [{ resolvedAt: { gte: d30 } }, { closedAt: { gte: d30 } }] },
-    select: { realizedPnl: true },
+    select: { realizedPnl: true, fillStatus: true },
   });
+  const rows = rawRows.filter((t) => isPosition(t.fillStatus));
   // The same 30 days read by OPEN date (the cohort opened inside the window). Live: $2,875 on 24 copies
   // settled in 30d vs $624 on the 19 copies opened in 30d — the difference is copies opened BEFORE the
   // window that resolved inside it. The target says "per 30 days" without naming a basis, so both print.
-  const cohort = await prisma.paperTrade.findMany({
+  const rawCohort = await prisma.paperTrade.findMany({
     where: { ...base, openedAt: { gte: d30 } },
-    select: { realizedPnl: true, status: true },
+    select: { realizedPnl: true, status: true, fillStatus: true },
   });
+  const cohort = rawCohort.filter((t) => isPosition(t.fillStatus));
   return {
     n: rows.length,
     realized: rows.reduce((a, t) => a + (t.realizedPnl ?? 0), 0),
@@ -225,21 +241,24 @@ async function main() {
   // --- daily ---
   const d1 = new Date(now.getTime() - DAY);
   const djs24 = await prisma.decisionJournal.findMany({
-    where: { ruleSetVersion: { gte: 49 }, paperTrades: { some: { botId: "BANKROLL_200", openedAt: { gte: d1 } } } },
-    include: { paperTrades: { where: { botId: "BANKROLL_200", openedAt: { gte: d1 } } } },
+    where: { ruleSetVersion: { gte: 49 }, paperTrades: { some: { botId: "BANKROLL_200", isDemo: false, openedAt: { gte: d1 } } } },
+    include: { paperTrades: { where: { botId: "BANKROLL_200", isDemo: false, openedAt: { gte: d1 } } } },
   });
   const opened: { simulatedPositionSize: number; isLane: boolean; realizedPnl: number | null; settled: boolean }[] = [];
   for (const dj of djs24) {
     const isLane = (dj.reasonsJson || "").includes("Short-TTR lane");
-    for (const t of dj.paperTrades)
+    for (const t of dj.paperTrades) {
+      if (!isPosition(t.fillStatus)) continue;
       opened.push({
         simulatedPositionSize: t.simulatedPositionSize,
         isLane,
         realizedPnl: t.realizedPnl,
         settled: t.status === "closed" || t.status === "resolved",
       });
+    }
   }
-  const realizedRows = await prisma.paperTrade.findMany({ where: { botId: "BANKROLL_200", status: { in: ["closed", "resolved"] }, OR: [{ resolvedAt: { gte: d1 } }, { closedAt: { gte: d1 } }] }, select: { realizedPnl: true } });
+  const rawRealizedRows = await prisma.paperTrade.findMany({ where: { botId: "BANKROLL_200", isDemo: false, status: { in: ["closed", "resolved"] }, OR: [{ resolvedAt: { gte: d1 } }, { closedAt: { gte: d1 } }] }, select: { realizedPnl: true, fillStatus: true } });
+  const realizedRows = rawRealizedRows.filter((t) => isPosition(t.fillStatus));
   const realized24 = realizedRows.reduce((a, t) => a + (t.realizedPnl ?? 0), 0);
   const main24 = opened.filter((t) => !t.isLane).length;
   const lane24 = opened.length - main24;
@@ -268,19 +287,27 @@ async function main() {
   const midHighN = wt.main["0.40-0.60"].n + wt.main["0.60-0.80"].n + wt.main[">=0.80"].n;
   const verdict = verdictFields(totalN, midHighN);
   out.push("");
-  out.push("**Lane (short-TTR, Kelly-exempt):** " + BANDS.reduce((a, b) => a + wt.lane[b].n, 0) + " copies, realized $" + BANDS.reduce((a, b) => a + wt.lane[b].realized, 0).toFixed(0));
+  const mainRes = BANDS.reduce((a, b) => a + wt.main[b].resolved, 0);
+  out.push(
+    "[basis FILL-AWARE: population = BANKROLL_200 isDemo=0 copies under journal v>=49, level = leg, clock = opened date; main-lane booked " +
+      (mainRes + wt.excl.mainSettled) + " settled legs -> " + mainRes + " positions + " + wt.excl.mainSettled +
+      " excluded fillStatus='unfilled' carrying $" + wt.excl.mainPnl.toFixed(2) + " booked PnL. fillStatus NULL is KEPT. " +
+      "Excluded legs are not counted in n, avg size, or realized.]"
+  );
+  out.push("**Lane (short-TTR, Kelly-exempt):** " + BANDS.reduce((a, b) => a + wt.lane[b].n, 0) + " copies (" + wt.excl.laneN + " unfilled legs excluded, $" + wt.excl.lanePnl.toFixed(2) + " booked), realized $" + BANDS.reduce((a, b) => a + wt.lane[b].realized, 0).toFixed(0));
   out.push("**Target check (mid/high-band ≈0):** " + verdict.midBand);
   out.push("");
   // --- weekly ---
   if (isWeekly || mode === "weekly") {
     const w1 = new Date(now.getTime() - 7 * DAY);
     const wdjs = await prisma.decisionJournal.findMany({
-      where: { ruleSetVersion: { gte: 49 }, paperTrades: { some: { botId: "BANKROLL_200", openedAt: { gte: w1 } } } },
-      select: { paperTrades: { where: { botId: "BANKROLL_200", openedAt: { gte: w1 } }, select: { simulatedPositionSize: true } } },
+      where: { ruleSetVersion: { gte: 49 }, paperTrades: { some: { botId: "BANKROLL_200", isDemo: false, openedAt: { gte: w1 } } } },
+      select: { paperTrades: { where: { botId: "BANKROLL_200", isDemo: false, openedAt: { gte: w1 } }, select: { simulatedPositionSize: true, fillStatus: true } } },
     });
-    const wOpened = wdjs.reduce((a, dj) => a + dj.paperTrades.length, 0);
-    const wRealized = await prisma.paperTrade.aggregate({ where: { botId: "BANKROLL_200", status: { in: ["closed", "resolved"] }, OR: [{ resolvedAt: { gte: w1 } }, { closedAt: { gte: w1 } }] }, _sum: { realizedPnl: true } });
-    out.push("**WEEKLY (7d):** " + wOpened + " copies opened | realized $" + (wRealized._sum.realizedPnl ?? 0).toFixed(2));
+    const wOpened = wdjs.reduce((a, dj) => a + dj.paperTrades.filter((t) => isPosition(t.fillStatus)).length, 0);
+    const wRaw = await prisma.paperTrade.findMany({ where: { botId: "BANKROLL_200", isDemo: false, status: { in: ["closed", "resolved"] }, OR: [{ resolvedAt: { gte: w1 } }, { closedAt: { gte: w1 } }] }, select: { realizedPnl: true, fillStatus: true } });
+    const wRealized = wRaw.filter((t) => isPosition(t.fillStatus)).reduce((a, t) => a + (t.realizedPnl ?? 0), 0);
+    out.push("**WEEKLY (7d):** " + wOpened + " copies opened | realized $" + wRealized.toFixed(2));
   }
   // --- baseline + final ---
   if (isFinal || mode === "final") {
@@ -302,7 +329,9 @@ async function main() {
         " · same 30d by OPEN date (cohort opened in-window, " + ls.cohortSettled + "/" + ls.cohortN + " settled): $" + ls.cohortRealized.toFixed(0) + " — different cohort, NOT the 30-day PnL rate"
     );
     out.push("**Verdict fields (pre-registered §6):** concentration " + verdict.concentration + " | mid-band ≈0 " + verdict.midBand + " | drawdown " + (st.dd === null ? "UNDETERMINED (peak unreadable) vs " + (ddGate * 100).toFixed(0) + "% gate" : (st.dd * 100).toFixed(1) + "% (" + st.ddBasis + " basis) vs " + (ddGate * 100).toFixed(0) + "% gate " + (st.dd <= ddGate ? "✓" : "✗")));
-    out.push("CAVEAT (design §6): λ̂ is a premium measure, not PnL — check band λ̂ vs realized alignment at the Sep 15 refit; mid-band skip is by zero-edge rule, not calibration sight.");
+    let calAt = "unreadable";
+    try { calAt = JSON.parse(readFileSync(join(__dirname, "..", "data", "premium-calibration.json"), "utf8")).calibratedAt || calAt; } catch { /* say unreadable, never a stale date */ }
+    out.push("CAVEAT (design §6): λ̂ is a premium measure, not PnL — check band λ̂ vs realized alignment at the biweekly refit (data/premium-calibration.json calibratedAt " + calAt + "); mid-band skip is by zero-edge rule, not calibration sight.");
     const doc = out.join("\n");
     const fp = join(__dirname, "..", "drafts", `kelly-final-read-${TODAY}.md`);
     writeFileSync(fp, doc + "\n");
