@@ -372,12 +372,11 @@
     "profit-lambda-owned-population": {
       "state": "NOT-APPLIED",
       "change": "refit the premium-calibration lambdas on the population we own",
-      "evidence": "data/premium-calibration.json still carries calibratedAt 2026-11-15 (5 days BEFORE the 11-20 decision) with the 0.20-0.40 lambda at -0.0632; the approvals store holds a PENDING item today asking this apply-or-hold question",
+      "evidence": "MEASURED 2026-12-15 06:00 CT: the scheduled biweekly refit ran and rewrote data/premium-calibration.json (calibratedAt 2026-12-15T12:00:57Z, N=3376 Polymarket booked) but finished_trades() still has no fillStatus filter, so it fitted 983 never-filled legs -- 0.20-0.40 lambda +0.1599 (was -0.0632; positions-only read -0.0991) is the sign flip apr-rec-78aa76dd216f was raised on 12-13 to prevent. THE OLD PROBE was `json calibratedAt == 2026-11-15...`, which the scheduled refit invalidated without the change being applied: the audit exited 1 and its vitest arm went red on 2026-12-15. Now probes the actual change: the population filter in the script's own SQL WHERE.",
       "probe": {
-        "kind": "json",
-        "path": "data/premium-calibration.json",
-        "key": "calibratedAt",
-        "expect": "2026-11-15T12:00:46.472795+00:00"
+        "kind": "sql_where_not_contains",
+        "path": "scripts/calibrate-premium.py",
+        "field": "fillStatus"
       }
     },
     "profit-mainpath-short-tenor-block": {
