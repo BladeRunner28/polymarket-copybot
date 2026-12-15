@@ -1,0 +1,108 @@
+{
+ "standalone": true,
+ "union": {
+  "legs": 1139,
+  "stampedFirst": 503,
+  "stampedWidest": 503
+ },
+ "first_snapshot": {
+  "n": 503,
+  "meanMidC": 0.28,
+  "medianMidC": 0.0,
+  "shareWithinBand": 0.6918,
+  "shareAtOrBetter": 0.0954,
+  "meanAskC": 1.0504,
+  "trimmed1pct_meanMidC": 0.1025,
+  "trimmed5pct_meanMidC": 0.1025,
+  "legs_abs_gt_3c": 25,
+  "share_abs_gt_3c": 0.0497,
+  "sumMidC": 140.85,
+  "sumMidC_abs_gt_3c": 123.0,
+  "sumMidC_le_neg3c": -37.0,
+  "meanMidC_abs_le_3c": 0.0373,
+  "p10MidC": -0.5,
+  "p90MidC": 1.0,
+  "fired_on_mean": true,
+  "fired_on_median": true
+ },
+ "widest": {
+  "n": 503,
+  "meanMidC": -1.2552,
+  "medianMidC": 0.0,
+  "shareWithinBand": 0.5447,
+  "shareAtOrBetter": 0.2942,
+  "meanAskC": -0.5691,
+  "trimmed1pct_meanMidC": -0.3978,
+  "trimmed5pct_meanMidC": -0.3978,
+  "legs_abs_gt_3c": 53,
+  "share_abs_gt_3c": 0.1054,
+  "sumMidC": -631.35,
+  "sumMidC_abs_gt_3c": -550.2,
+  "sumMidC_le_neg3c": -607.2,
+  "meanMidC_abs_le_3c": -0.1803,
+  "p10MidC": -2.5,
+  "p90MidC": 0.75,
+  "fired_on_mean": false,
+  "fired_on_median": true
+ },
+ "leg_level_gap": {
+  "mean": -1.5352,
+  "median": 0.0,
+  "down": 151,
+  "up": 2,
+  "n": 503
+ },
+ "merge_unionRefutation": {
+  "meanMidC": 0.28,
+  "fired": true,
+  "statistic": "book.firstAsk/firstBid (first snapshot)"
+ },
+ "reader": {
+  "meanMidC": -1.2552,
+  "fired": false,
+  "statistic": "byBucket[30-60m] (WIDEST_BUCKET, matches TS evaluateRefutation)"
+ },
+ "assumed": "dedupe first leg per PaperTrade id, as the union artifact is keyed",
+ "checks": [
+  {
+   "name": "TS evaluateRefutation reads summary.total",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "TS total is the WIDEST_BUCKET cell",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "reader's widest mean reproduces recomputation",
+   "ok": true,
+   "detail": "-1.2552 vs -1.2552"
+  },
+  {
+   "name": "reader's first mean reproduces recomputation",
+   "ok": true,
+   "detail": "+0.2800 vs +0.2800"
+  },
+  {
+   "name": "merge unionRefutation equals the FIRST-snapshot cell (off-spec statistic)",
+   "ok": true,
+   "detail": "0.28 fired=True"
+  },
+  {
+   "name": "contradiction reproduced: merge fired != reader fired",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "12-01 booth's own refutation.block equals its widest total cell, not its first cell",
+   "ok": true,
+   "detail": "ref -1.3037 total -1.3037 first 0.3502"
+  },
+  {
+   "name": "median is 0.00c in BOTH windows -> fired_on_median true in both",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}
