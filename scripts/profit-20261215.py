@@ -249,7 +249,7 @@ def main():
               f"MTM=${o['upnl']:+8.2f} cash=${cash.get(o['botId'], 0):.2f}")
 
     # --- B. FILLED CELLS -------------------------------------------------------------
-    print("\n=== B. FILLED C-200 BY LANE x BAND (basis EXIT hit%; CI = market-clustered) ===")
+    print("\n=== B. FILLED C-200 BY LANE x BAND [basis EXIT: hit% = realizedPnl > 0, exit sign; CI = market-clustered] ===")
     for lane in ("short_ttr", "main"):
         for lo, hi in BANDS:
             bl = f"{lo:.2f}-{hi:.2f}"
@@ -333,7 +333,7 @@ def main():
 
     # --- F. FILLABILITY / BREAKEVEN SLIPPAGE -----------------------------------------
     print("\n=== F. OUTCOME-BASIS EXCESS & BREAKEVEN ENTRY SLIPPAGE (short-TTR C-200) ===")
-    print("  basis OUTCOME: hit = finalOutcome matches leg outcome; break-even hit rate = p;")
+    print("  [basis OUTCOME: hit = finalOutcome matches leg outcome; break-even hit rate = p]")
     print("  headroom_c = (hit% - mean_px*100) = how many cents the entry can worsen to zero edge")
     for scope, legs in (
         ("life all-intent", [r for r in rows if r["botId"] == "BANKROLL_200" and r["lane"] == "short_ttr"]),
