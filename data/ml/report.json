@@ -1,15 +1,15 @@
 {
-  "built_at": "2026-12-14T11:42:32Z",
+  "built_at": "2026-12-15T11:42:33Z",
   "power": {
-    "decisions": 93580,
-    "distinct_markets": 61077,
-    "distinct_wallets": 447,
+    "decisions": 93657,
+    "distinct_markets": 61149,
+    "distinct_wallets": 449,
     "note": "rows inside a market share one label -> effective n is the MARKET count, so every CI must cluster on market_id"
   },
   "y_side_win": {
-    "1": 53156,
-    "0": 14677,
-    "null": 25747
+    "1": 53165,
+    "0": 14696,
+    "null": 25796
   },
   "coverage_by_month": {
     "2026-07": {
@@ -38,25 +38,25 @@
       "win": 2997
     },
     "2026-12": {
-      "unlabeled": 1625,
-      "labeled": 410,
-      "win": 227
+      "unlabeled": 1674,
+      "labeled": 438,
+      "win": 236
     }
   },
   "database": "/Users/xsnyde2/polymarket-copybot/prisma/dev.db",
-  "markets": 57597,
-  "decisions": 93580,
+  "markets": 57669,
+  "decisions": 93657,
   "label_mix": {
-    "no": 54887,
-    "never_acted": 87613,
-    "has_snapshot": 89660,
-    "no_research_cat": 40947,
-    "yes": 12956,
-    "acted_any": 5967,
+    "no": 54900,
+    "never_acted": 87677,
+    "has_snapshot": 89737,
+    "no_research_cat": 41012,
+    "yes": 12971,
+    "acted_any": 5980,
     "no_market": 3838,
     "no_snapshot": 3920,
-    "abstain_open": 21899,
-    "research_cat": 52633
+    "abstain_open": 21948,
+    "research_cat": 52645
   },
   "label_provenance": {
     "method": "last Book snapshot yesPrice >= 0.90 -> YES, <= 0.10 -> NO, else abstain",
@@ -74,5 +74,5 @@
     "sentiment is joined as-of, see scripts/export-sentiment-features.ts"
   ],
   "purge_key": "resolved_at = first snapshot crossing 0.90/0.10; split must purge on this",
-  "elapsed_s": 26.0
+  "elapsed_s": 26.9
 }
