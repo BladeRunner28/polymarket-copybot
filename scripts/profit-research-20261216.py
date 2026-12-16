@@ -14,7 +14,11 @@ import json
 ROOT = '/Users/xsnyde2/polymarket-copybot'
 pp = json.load(open(ROOT + '/data/profit-path.json'))
 ledger = [json.loads(l) for l in open(ROOT + '/data/profit-research-ledger.jsonl') if l.strip()]
-prev = ledger[-1]
+# 2026-12-16 (Lane B): ledger[-1] is TODAY's own entry once the day's run has appended it,
+# so a re-run printed today's numbers under the label 'prev' and the delta self-check failed.
+# Pick the latest entry strictly before the newest date in the ledger instead.
+_last_date = max(e['date'] for e in ledger)
+prev = [e for e in ledger if e['date'] < _last_date][-1]
 pn = prev['numbers']
 
 f = pp['filled_ci'][0]
@@ -53,6 +57,7 @@ print('  forward clock: filled_settled=%d of 40, open=$100 legs=%s' % (
     pp['clip_100_forward_clock']['filled_settled'], pp['clip_100_forward_clock']['open']))
 
 print('\n=== VERTICAL SPLIT, FILL-CONFIRMED ===')
+print("[basis EXIT: win% = share of legs with realizedPnl > 0 (exit sign, NOT venue settlement); be% = abs(mean loss) / (mean win + abs(mean loss)) on the same realized-PnL basis, i.e. the hit rate at which realized PnL is zero, NOT an entry-price breakeven; population = fill-confirmed (fillStatus='filled', deduped first leg per botId/wallet/market/outcome) isDemo=0 closed+resolved legs, split by market-id vertical; clock = entry vintage openedAt; level = one deduped leg]")
 for k in ('question', 'sports', 'esports', 'other'):
     r = vert[k]
     print('  %-8s n=%3d cost=$%8.2f pnl=$%8.2f roi=%6.1f%% win=%4.1f%% be=%4.1f%% ex_top3_roi=%s' % (
