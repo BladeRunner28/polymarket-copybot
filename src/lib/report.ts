@@ -669,7 +669,7 @@ const usdBalance = (n: number) => `${n < 0 ? "−" : ""}$${Math.abs(n).toFixed(2
  */
 export type BankrollSnapshot = { cashBalance: number; principal: number };
 
-export function bankrollLine(b: BankrollSnapshot | undefined, totalPnl: number): string {
+export function bankrollLine(b: BankrollSnapshot | undefined, totalPnl: number, basisNote = ""): string {
   if (!b) {
     return (
       "• ⚠️ Available Cash: UNMEASURED — no BotBankroll row for BANKROLL_200 (this is NOT a $0.00 balance)" +
@@ -680,10 +680,10 @@ export function bankrollLine(b: BankrollSnapshot | undefined, totalPnl: number):
   if (b.cashBalance < 0) {
     return (
       `• ⚠️ Available Cash: ${usdBalance(b.cashBalance)} — NEGATIVE: the paper ledger is overdrawn (not a $0.00 balance)` +
-      ` | Current Net Worth: ${usdBalance(net)}`
+      ` | Current Net Worth: ${usdBalance(net)}${basisNote}`
     );
   }
-  return `• Available Cash: ${usdBalance(b.cashBalance)} | Current Net Worth: ${usdBalance(net)}`;
+  return `• Available Cash: ${usdBalance(b.cashBalance)} | Current Net Worth: ${usdBalance(net)}${basisNote}`;
 }
 
 /** Local calendar date (YYYY-MM-DD) — the label is the day the report covers. */
@@ -1030,6 +1030,19 @@ export async function generateDailyReport(
     cmpUnfilledLegs.length > 0 && Math.abs(cmpRawRealized - cmpRealized) >= 0.005
       ? ` — settled realized is FILL-AWARE: ${fmt(cmpUnfilledPnl)} booked on ${cmpUnfilledLegs.length.toLocaleString("en-US")} leg(s) the resolver proved never filled is NOT in it (raw ledger sum ${fmt(cmpRawRealized)} — the figure the edge block below quotes as lifetime PnL)`
       : "";
+  // 2026-12-16 self-audit (Lane B — basis/label only, no number or ledger write touched).
+  // The bankroll line printed `Available Cash: $7065.76 | Current Net Worth: $4800.41` — cash
+  // ABOVE net worth by $2,297.07, with no explanation. The stored cashBalance is the RAW ledger
+  // balance (principal 1900 + raw realized 5197.14 − open notional 58.90 = 7038.24, verified on
+  // live DB 2026-12-16), i.e. it carries the $2,297.07 booked on 987 settled legs the resolver
+  // proved never filled; Current Net Worth is principal + fill-aware totalPnl (excludes them).
+  // Both bases are legitimate; printing them side by side unlabelled reads as an impossible
+  // account. Name the basis the same way the PnL line above already does (cmpBasisNote).
+  const cmpCashBasisNote =
+    cmpUnfilledLegs.length > 0 && Math.abs(cmpRawRealized - cmpRealized) >= 0.005
+      ? ` — Available Cash is the stored ledger balance (RAW realized basis, carries ${fmt(cmpUnfilledPnl)} booked on ` +
+        `${cmpUnfilledLegs.length.toLocaleString("en-US")} leg(s) the resolver proved never filled); Current Net Worth is fill-aware`
+      : "";
   // Derived, not hardcoded (2026-10-21 self-audit — see observedSizingRanges).
   const sizingRanges = await observedSizingRanges(now);
   const walletScan = await walletScanLine(now);
@@ -1078,7 +1091,7 @@ export async function generateDailyReport(
     `• PnL Today: ${fmt(cmpPnlToday)} | Total PnL: ${fmt(cmpTotalPnl)} = settled realized ${fmt(cmpRealized)} + open MTM ${fmt(cmpOpenMtm)} (${compoundOpen.length} open legs)${cmpBasisNote}${dayCut}`,
     winRateLine(cmpPayoff, compoundOpen.length, cmpFinished.filter((t) => isUnfilledLeg(t)).length),
     sizingRangeLine("BANKROLL_200", sizingRanges),
-    bankrollLine(cmpBankroll, cmpTotalPnl),
+    bankrollLine(cmpBankroll, cmpTotalPnl, cmpCashBasisNote),
     ledgerNote,
     ...(edgeBlock.length ? [``, ...edgeBlock] : []),
     ``,

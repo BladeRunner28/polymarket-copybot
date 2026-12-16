@@ -43,4 +43,11 @@ describe("the C-200 cash line cannot print a missing or negative balance as $0.0
     expect(line).toBe("• Available Cash: $0.00 | Current Net Worth: $0.00");
     expect(line).not.toContain("⚠️");
   });
+
+  it("2026-12-16: an explicit basis note rides on the line without changing the figures", () => {
+    const note = " — Available Cash is the stored ledger balance (RAW realized basis); Current Net Worth is fill-aware";
+    expect(bankrollLine({ cashBalance: 7038.24, principal: 1900 }, 2900.07, note)).toBe(
+      "• Available Cash: $7038.24 | Current Net Worth: $4800.07" + note
+    );
+  });
 });
