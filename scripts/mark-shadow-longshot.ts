@@ -116,13 +116,24 @@ async function main() {
     rows.filter((r) => r.type === "resolve").map((r) => `${r.marketId}|${r.outcome}`)
   );
 
+  const candidateKeys = new Set<string>();
   const pending = new Map<string, { marketId: string; outcome: string }>();
   for (const c of candidates) {
     const key = `${c.marketId}|${c.outcome}`;
+    candidateKeys.add(key);
     if (!already.has(key)) pending.set(key, { marketId: String(c.marketId), outcome: String(c.outcome) });
   }
 
-  log(`shadow-longshot: ${candidates.length} admits, ${already.size} resolved, ${pending.size} pending.`);
+  // 2026-12-16 self-audit (Lane B, label only): this printed `195 admits, 93 resolved,
+  // 22 pending` — three counts on two different LEVELS. `candidates.length` counts TICKETS
+  // (wouldAdmit=true rows), while `already.size` and `pending.size` count distinct
+  // market|outcome KEYS, so 195 != 93+22 and the header implied 80 admits were unaccounted
+  // for. Live feed 2026-12-16: 195 ticket admits across 115 keys = 93 resolved + 22 pending
+  // (the summary line below already says the 169 resolved are TICKETS, 1.82/market).
+  log(
+    `shadow-longshot: ${candidates.length} ticket admits across ${candidateKeys.size} market|outcome keys, ` +
+      `${already.size} keys resolved, ${pending.size} keys pending.`
+  );
   let resolvedNow = 0;
 
   for (const { marketId, outcome } of capPending(pending).values()) {
