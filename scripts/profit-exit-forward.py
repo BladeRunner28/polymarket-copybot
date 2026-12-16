@@ -121,9 +121,10 @@ def main():
     print(f"\nEXIT FORWARD LEDGER — {len(legs)} filled exits with a resolved market, "
           f"{len({l['mkt'] for l in legs})} markets")
     print(f"  at risk ${cost:,.0f}")
+    print("[basis EXIT: actual exit wins = realizedPnl > 0 (exit sign)]")
     print(f"  actual exit            {act:+9.2f} ({100*act/cost:+.1f}%)   wins {wins_act}/{len(legs)}"
           f"   exit price vs entry {gap_c:+.2f}c/contract")
-    print(f"  held to resolution     {hold:+9.2f} ({100*hold/cost:+.1f}%)   wins {wins_hold}/{len(legs)}"
+    print(f"  held to resolution     {hold:+9.2f} ({100*hold/cost:+.1f}%)   outcome wins {wins_hold}/{len(legs)}"
           f"   fair                 {fair_c:+.2f}c/contract")
     print(f"  delta (hold - exit)    {hold-act:+9.2f}   CI {clustered(legs, lambda l: l['hold'] - l['pnl'])} % of risk")
     ordered = sorted(l["hold"] - l["pnl"] for l in legs)

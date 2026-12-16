@@ -251,7 +251,8 @@ def main():
     print("  (fillStatus x0 on every read path = the gate, the overview ladder, the analytics ladder")
     print("   and the EOD all credit a proven-unfilled leg; only src/lib/paper.ts applies bookedPnl)")
 
-    print("\nS7. THE PAYOFF FIGURES THAT MOVE WITH THE SAME COLUMN (win rate / ROI, settled rows)")
+    print("[basis EXIT: win = realizedPnl > 0 (exit sign, NOT venue settlement); 'settled' here = status closed/resolved] ")
+    print("\nS7. THE PAYOFF FIGURES THAT MOVE WITH THE SAME COLUMN (win rate = realizedPnl > 0 / ROI, settled-status rows)")
     def payoff(sub, key):
         pnl = [r[key] for r in sub]
         stake = sum(r["simulatedPositionSize"] for r in sub)

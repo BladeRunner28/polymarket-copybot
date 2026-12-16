@@ -276,6 +276,7 @@ def main():
         print("empty population")
         return 1
 
+    print("[basis EXIT: win = pnl_of(l) > 0 (realizedPnl sign, exit sign)]")
     hdr("1. POPULATION -- two bases, because they disagree")
     for name, ls in (("POSITIONS (fill!=unfilled, no dedupe)", pos),
                      ("BOOKED (all settled, ppi.dedupe)", booked)):

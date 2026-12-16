@@ -320,6 +320,7 @@ def main() -> int:
     if lead:
         print(LINE)
         print("ACTION mix (leading arm; realised net PnL/stake):")
+        print("[basis OUTCOME: win = resolved label s['label'] (venue outcome)]")
         for act in ("copy", "watch", "skip", None):
             sub = [s for s in lead if (s["action"] or None) == act]
             if not sub:

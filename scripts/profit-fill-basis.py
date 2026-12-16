@@ -581,6 +581,7 @@ def sec_lag(legs):
     ok = [l for l in legs if l.get("cov") == "ok"]
     if not ok:
         return
+    print("[basis EXIT: win = realizedPnl > 0 (exit sign)]")
     print("\n## S6b time-to-touch: the fill WINDOW is a policy lever nobody prices")
     print("      (counterfactual: the order rests, the leg fills when the tape reaches it; pnl = realized)")
     buck = [("<=15m", 0, 900), ("15-60m", 900, 3600), ("1-6h", 3600, 21600),
@@ -864,7 +865,8 @@ def main():
         sys.exit(0 if selftest() else 1)
 
     era = a.era or 0
-    print("[basis] cost = simulatedPositionSize (DOLLARS AT RISK); pnl = realizedPnl vs "
+    print("[basis EXIT: win flags are booked(l) > 0 / realizedPnl > 0 (exit sign); cost = "
+          "simulatedPositionSize (DOLLARS AT RISK); pnl = realizedPnl vs "
           "bookedPnl(fillStatus); dedupe first leg per (bot|wallet|market|outcome); "
           f"era = ruleSetVersion>={era}")
     legs = load_legs(a.limit or None, era=era)

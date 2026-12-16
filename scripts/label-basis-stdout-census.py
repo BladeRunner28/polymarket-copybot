@@ -61,7 +61,7 @@ TOKEN_RE = re.compile(r"basis|outcome|(?:^|[^a-z])exit(?:$|[^a-z])|(?:^|[^a-z])m
 # `OOS {f4(auc)}` with no `AUC` word on the line, so the arm was INVISIBLE -- measured on the
 # tree at 2026-12-12T02:1xZ: 4 such lines in 1 file (scripts/fill-toxicity-read.py L726/730/797
 # and the section-4 split rows), 3 of them unnamed and one printing an EXIT-basis AUC.
-METRIC = re.compile(r"win[ _-]?rate|winrate|win%|\bwin(?:%?\[[A-Za-z_]+\]|%)?\s*=|AUC|Brier|brier|hit rate|hit%|(?<![A-Za-z0-9_])OOS\s*(?:AUC\s*)?\{")
+METRIC = re.compile(r"win[ _-]?rate|winrate|win%|\bwin(?:%?\[[A-Za-z_]+\]|%)?\s*=|AUC|Brier|brier|hit rate|hit%|(?<![A-Za-z0-9_])OOS\s*(?:AUC\s*)?\{|(?<![A-Za-z0-9_])wins?\s+\{")
 EMIT = re.compile("print[(]|console[.]log|console[.]warn|console[.]error")
 
 # 2026-11-26 (Lane B): the profit-* family prints its win rate as `hit {s['hit']:.1f}%` and its
@@ -96,7 +96,8 @@ METRIC_STRICT = re.compile(
     r"|(?<![A-Za-z0-9])[Bb]rier(?![A-Za-z0-9_])"
     r"|(?<![A-Za-z0-9_])hit rate(?![A-Za-z0-9_])"
     r"|(?<![A-Za-z0-9_])hit%(?![A-Za-z0-9_])"
-    r"|(?<![A-Za-z0-9_])OOS\s*(?:AUC\s*)?\{")
+    r"|(?<![A-Za-z0-9_])OOS\s*(?:AUC\s*)?\{"
+    r"|(?<![A-Za-z0-9_])wins?\s+\{")
 HITARM_STRICT = re.compile(r"(?<![A-Za-z0-9_])(?:hit|hits|wins?)(?![A-Za-z0-9_])", re.I)
 PATHLIKE = re.compile(r"[A-Za-z0-9_./-]*(?:winrate|win-rate|win_rate)[A-Za-z0-9_./-]*"
                       r"\.(?:json|jsonl|ts|js|py|sh|csv|md)\b", re.I)
@@ -586,6 +587,13 @@ def self_test():
         len(oss) == 1 and len(osu) == 1)
     oos2, osu2 = classify(['print("  OOS: the split is described elsewhere in this report")'])
     arm("prose OOS with no rendered value is NOT an arm", not oos2 and not osu2)
+    # 2026-12-15 (Lane B, ITEM 95): the `win {n} ({pct}%)` form -- ladder-credit S7 and six
+    # other files printed a win rate / win count in this shape and the detector scored ZERO.
+    wf, wfu = classify(['print(f"  {label:<14} legs {n:>5}  win {w:>4} ({p:>5.1f}%)  PnL {x:+.2f}")'])
+    arm("win {n} ({pct}%) form (invisible before 2026-12-15) is counted AND fails unnamed",
+        len(wf) == 1 and len(wfu) == 1)
+    wfn, wfnu = classify(['print(f"  win {w:>4} ({p:>5.1f}%) [EXIT: realizedPnl>0]")'])
+    arm("...and is clean once the line names its basis", len(wfn) == 1 and not wfnu)
     import tempfile
     with tempfile.TemporaryDirectory() as td:
         os.makedirs(os.path.join(td, "scripts"))

@@ -519,7 +519,7 @@ def run(args):
         if v:
             t = one_sample_t(v)
             print(f"  {nm}  n={len(v):>6,}  edge {statistics.mean(v):+7.2f}pp  "
-                  f"median {statistics.median(v):+7.2f}pp  win {100.0 * sum(1 for x in v if x > 0) / len(v):5.1f}%")
+                  f"median {statistics.median(v):+7.2f}pp  edge>0 {100.0 * sum(1 for x in v if x > 0) / len(v):5.1f}%")
 
     # ---- B. BH-FDR over the screened population
     tested = [w for w, r in wallets.items()

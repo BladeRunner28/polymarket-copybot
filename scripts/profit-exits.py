@@ -888,6 +888,7 @@ def live_close_alpha(c, rules, ver, since="2026-10-27"):
     print(f"   closeReason column): tier1 = age 24-168h AND move <= staleExitAdverseMove;")
     print(f"   hard = age >= staleExitHardHours ({rules.get('staleExitHardHours')}h); "
           f"other = everything else")
+    print("[basis OUTCOME: win = venue settlement s_clob == 1.0 (winner flag), not the exit sign]")
     for nm, pred in (("tier1 adverse", lambda l: 24 <= l["age_h"] < (rules.get("staleExitHardHours") or 168)
                       and l["move"] <= (rules.get("staleExitAdverseMove") or -0.15)),
                      ("hard max-age", lambda l: l["age_h"] >= (rules.get("staleExitHardHours") or 168)),
