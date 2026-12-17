@@ -506,6 +506,18 @@ export class PolymarketAdapter implements DataAdapter {
     const pageSize = 500;
     let offset = 0;
     let cursor: string | null = null;
+    // v78 (operator-approved bundle, apr-rec-56c66eb1afcd option (b), decided 2026-12-14
+    // 15:46Z and confirmed 2026-12-16 19:37Z on apr-rec-f22cc0090772): the page budget is
+    // no longer a hard 4. When the 4th page comes back FULL (a cursor is still pending) the
+    // walk continues to 8 pages; otherwise it stops at 4 exactly as before. Priced by
+    // tuning #110 on the 10 capped wallets: +~1,050 requests/day for 2,993 rows recovered
+    // per 8.6 h interval, 93% of it on one wallet (0xa0e72d55), 8 of 10 wallets losing zero.
+    // The page-cap ALARM now means "8 x 500 exhausted and still pending" — the observation
+    // lane's residual loss — and fires on the same flag as before. Revert = set
+    // EXTENDED_PAGES = BASE_PAGES.
+    const BASE_PAGES = 4;
+    const EXTENDED_PAGES = 8;
+    let pageLimit = BASE_PAGES;
     // Print-type guard accounting (audit §P6, approved + wired 2026-09-28).
     let dropped = 0;
     const droppedByType: Record<string, number> = {};
@@ -515,7 +527,7 @@ export class PolymarketAdapter implements DataAdapter {
     // NOT returned, and before this flag that was indistinguishable from a quiet wallet.
     let rowsFetched = 0;
     let pending = false;
-    for (let page = 0; page < 4; page++) {
+    for (let page = 0; page < pageLimit; page++) {
       const url = apiV2()
         ? `${DATA_API}/v2/activity?user=${address}&type=TRADE&limit=${pageSize}&start=${since}` +
           (cursor ? `&cursor=${encodeURIComponent(cursor)}` : "")
@@ -581,6 +593,8 @@ export class PolymarketAdapter implements DataAdapter {
         if (!pending) break;
         offset += pageSize;
       }
+      // choice (b): a FULL 4th page buys pages 5-8 (v78).
+      if (page === BASE_PAGES - 1 && pending) pageLimit = EXTENDED_PAGES;
       await sleep(DELAY_MS);
     }
     if (onPrintFilter && (dropped > 0 || uncatalogued.size > 0 || pending)) {

@@ -134,13 +134,16 @@
       }
     },
     "ladder-credit-positions-only": {
-      "state": "NOT-APPLIED",
+      "state": "APPLIED",
       "change": "advance the rung on positions-only credit (drop the 182 legs that never filled)",
-      "evidence": "query_bankroll.js - the advance gate - sums realizedPnl over every settled row: its Prisma WHERE clause carries no fillStatus filter (fillStatus is selected only to LABEL booked legs vs positions, 97815419); ladder-credit-basis-audit.py is read-only",
+      "evidence": "APPLIED 2026-12-17 (v78 Lane A bundle, apr-rec-f6500cb0a38fe via apr-rec-f22cc0090772 option (a), decided 2026-12-16 19:37:00Z): query_bankroll.js now sums the settled rolling 7d window over `dailyPnlPos = pnl - unfilledPnl` (the positions-only arm) for BOTH gate arms (goalIdx and gateSumSettled / gateSumT0) and prints the raw booked sum beside it on the gate line; the streak instruments stay raw and reported-only. Measured 2026-12-17: both arms read -$99.67 today because the gate window carries $0.00 of unfilled PnL (52/114 positions), so no published figure moved. Prior state: the gate summed realizedPnl over every settled row (fillStatus selected only to LABEL booked legs vs positions, 97815419).",
       "probe": {
-        "kind": "js_where_not_contains",
+        "kind": "file_contains",
         "path": "query_bankroll.js",
-        "field": "fillStatus"
+        "contains": [
+          "const dailyPnlPos = series.map((s) => s.pnl - s.unfilledPnl)",
+          "gateSumSettledRaw"
+        ]
       }
     },
     "ml-feed-bookmaker-odds-recording": {
@@ -370,13 +373,15 @@
       }
     },
     "profit-lambda-owned-population": {
-      "state": "NOT-APPLIED",
+      "state": "APPLIED",
       "change": "refit the premium-calibration lambdas on the population we own",
-      "evidence": "MEASURED 2026-12-15 06:00 CT: the scheduled biweekly refit ran and rewrote data/premium-calibration.json (calibratedAt 2026-12-15T12:00:57Z, N=3376 Polymarket booked) but finished_trades() still has no fillStatus filter, so it fitted 983 never-filled legs -- 0.20-0.40 lambda +0.1599 (was -0.0632; positions-only read -0.0991) is the sign flip apr-rec-78aa76dd216f was raised on 12-13 to prevent. THE OLD PROBE was `json calibratedAt == 2026-11-15...`, which the scheduled refit invalidated without the change being applied: the audit exited 1 and its vitest arm went red on 2026-12-15. Now probes the actual change: the population filter in the script's own SQL WHERE.",
+      "evidence": "APPLIED 2026-12-17 07:06 UTC (v78 Lane A bundle, apr-rec-f22cc0090772 option (a), decided 2026-12-16 19:37:00Z): finished_trades() now filters `(fillStatus IS NULL OR fillStatus <> 'unfilled')` and the refit ran fill-aware on 2,505 finished trades (Poly N=2,409) -> 0.20-0.40 lambda -0.0928 (was +0.1599 on the 12-15 booked fit, the sign flip this ask was raised to prevent); 0.00-0.20 -0.6058, 0.40-0.60 +0.0271, 0.60-0.80 +0.1708, 0.80-1.01 +0.2554; venueOffsetKalshi +0.197 (was -0.0081). Kelly is inert (kellyEnabled=0). Prior evidence 2026-12-15: the scheduled biweekly refit rewrote data/premium-calibration.json (calibratedAt 2026-12-15T12:00:57Z) with no fillStatus filter, fitting 983 never-filled legs.",
       "probe": {
-        "kind": "sql_where_not_contains",
+        "kind": "file_contains",
         "path": "scripts/calibrate-premium.py",
-        "field": "fillStatus"
+        "contains": [
+          "fillStatus <> 'unfilled'"
+        ]
       }
     },
     "profit-mainpath-short-tenor-block": {

@@ -1147,9 +1147,17 @@ async function main() {
           // -42.9% on the last 14d) and the earlier placement would block a small superset.
           // Field 0 = OFF: nothing is skipped, and the candidate is journaled to
           // data/mainpath-ttr-block-shadow.jsonl so the approval stays falsifiable forward.
-          // Keys on the SIZER BRANCH (kellySized), never on price: STANDARD and the $10
-          // short-TTR channel are excluded by construction (score-trades.ts:921).
-          if (kellySized && positionSize) {
+          // v78 (operator-approved bundle, apr-rec-4db86f2b58ba option (a), decided 2026-12-16
+          // 19:37Z on apr-rec-f22cc0090772): RE-KEYED to the BOOKED clip. Until now this block
+          // sat inside `if (kellySized && positionSize)` and kellySized is only ever true inside
+          // the Kelly branch, which v76 disabled via kellyEnabled: 0 — so from 2026-12-12 16:54
+          // CT the gate could not fire AND its forward falsifier could not record (0
+          // [MAINPATH-TTR] lines, shadow file last written 2026-12-01). Dropping the kellySized
+          // conjunct makes the predicate `positionSize >= skipClipUsd && 2h <= ttr < 24h`, so it
+          // governs whatever lane books the leg (the booked clip is the size every gate above
+          // has already measured; the field is 0 = OFF by default, so nothing changes while it
+          // is 0). It never keys on price.
+          if (positionSize) {
             const verdict = classifyMainPathShortTtr({
               clipUsd: positionSize,
               ttrHours: ttr,

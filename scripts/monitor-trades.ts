@@ -125,7 +125,7 @@ async function main() {
           if (r.cappedAtPageLimit) {
             logError(
               `[monitor] ALERT page cap: ${r.address.slice(0, 10)}… read ${r.rowsFetched} activity rows ` +
-                `(4 x 500) and the venue still had more — prints inside the ${MONITOR_HOURS} h window were ` +
+                `(8 x 500 — 4, then 5-8 only when the 4th page came back full, v78) and the venue still had more — prints inside the ${MONITOR_HOURS} h window were ` +
                 `NOT seen this cycle; raise the page budget only after pricing it (Lane A, t_4c9847c9)`
             );
           }

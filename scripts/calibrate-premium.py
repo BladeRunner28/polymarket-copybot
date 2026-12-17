@@ -35,10 +35,18 @@ BANDS = [(0.0, 0.2), (0.2, 0.4), (0.4, 0.6), (0.6, 0.8), (0.8, 1.01)]
 
 def finished_trades(bot="BANKROLL_200"):
     con = sqlite3.connect(DB)
+    # v78 (operator-approved bundle, apr-rec-78aa76dd216f, decided 2026-12-16 19:37Z on
+    # apr-rec-f22cc0090772): FILL-AWARE. `unfilled` legs are ones the fill resolver proved
+    # were never positions, and their booked PnL labels an outcome on a leg that never
+    # existed — fitted on all rows the 0.20-0.40 band flips CHEAP (+0.1547, z=+3.40) to
+    # EXPENSIVE (-0.1000, z=-1.78) purely on 974 phantom legs (143 wins / 831 losses, 361
+    # of them in 0.20-0.40). Kelly is inert today (kellyEnabled=0); this is what the table
+    # will hold when it is re-opened. Revert = drop the fillStatus clause.
     rows = con.execute(
         """SELECT entryPrice, realizedPnl, venue FROM PaperTrade
            WHERE botId=? AND status IN ('resolved','closed')
-             AND realizedPnl IS NOT NULL AND isDemo=0""",
+             AND realizedPnl IS NOT NULL AND isDemo=0
+             AND (fillStatus IS NULL OR fillStatus <> 'unfilled')""",
         (bot,),
     ).fetchall()
     con.close()

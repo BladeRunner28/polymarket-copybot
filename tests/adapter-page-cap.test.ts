@@ -53,22 +53,34 @@ function stubPagedActivity(pages: number) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("activity read — page cap", () => {
-  it("reports a capped read instead of passing it off as a quiet wallet", async () => {
-    const fetchMock = stubPagedActivity(4);
+  it("a FULL 4th page buys pages 5-8; the alarm only fires when 8 x 500 is exhausted", async () => {
+    const fetchMock = stubPagedActivity(8);
     const reports: PrintFilterReport[] = [];
 
     const trades = await new PolymarketAdapter().fetchWalletActivity(ADDR, 1, (r) => reports.push(r));
 
-    // The budget is 4 pages: 2,000 rows is the ceiling on what a sweep can see.
-    expect(fetchMock).toHaveBeenCalledTimes(4);
-    expect(trades).toHaveLength(2000);
+    // v78 choice (b): 4 pages, then 4 more only because the 4th came back full.
+    expect(fetchMock).toHaveBeenCalledTimes(8);
+    expect(trades).toHaveLength(4000);
     expect(reports).toHaveLength(1);
     expect(reports[0].cappedAtPageLimit).toBe(true);
-    expect(reports[0].rowsFetched).toBe(2000);
+    expect(reports[0].rowsFetched).toBe(4000);
     expect(reports[0].address).toBe(ADDR);
     // A capped read is not a print-type finding.
     expect(reports[0].dropped).toBe(0);
     expect(reports[0].uncataloguedTypes).toEqual([]);
+  });
+
+  it("reads 5 pages fully when the 4th page was full but the 5th ends the tape — no alarm", async () => {
+    const fetchMock = stubPagedActivity(5);
+    const reports: PrintFilterReport[] = [];
+
+    const trades = await new PolymarketAdapter().fetchWalletActivity(ADDR, 1, (r) => reports.push(r));
+
+    // 4 full pages trigger the extension; the 5th returns a null cursor and the walk stops.
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(trades).toHaveLength(2500);
+    expect(reports).toEqual([]);
   });
 
   it("stays silent when the venue runs out of rows inside the budget", async () => {

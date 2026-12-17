@@ -151,6 +151,16 @@ async function main() {
   }
   const dailyPnl = series.map((s) => s.pnl);
 
+  // v78 (operator-approved bundle, apr-rec-6500cb0a38fe, decided 2026-12-16 19:37Z on
+  // apr-rec-f22cc0090772): THE ADVANCE GATE READS THE POSITIONS-ONLY ARM. An `unfilled`
+  // leg is one the fill resolver proved was never a position, so the +$2,297.07 booked on
+  // them (974 legs book-wide) was never money anyone could have made. The per-day bucket
+  // above already carries `unfilledPnl`; this is the one predicate the item asked for.
+  // The raw (booked) arm is still summed and PRINTED beside the positions-only arm so the
+  // change is visible, not silent; revert = point the gate back at `dailyPnl`.
+  const dailyPnlPos = series.map((s) => s.pnl - s.unfilledPnl);
+  const dailyPnlRaw = dailyPnl;
+
   // Current goal (GOAL_POLICY v2): a phase is CLEARED when the settled rolling
   // GATE_WINDOW_DAYS-day SUM is >= target x GATE_WINDOW_DAYS; the goal advances
   // accordingly. Judged on the SETTLED window (the 7 days ending SETTLE_DAYS back) — the
@@ -166,15 +176,17 @@ async function main() {
     return Math.min(idx, PHASES.length - 1);
   };
   const settledStart = SETTLE_DAYS; // index of the youngest settled day
-  const settledWindow = dailyPnl.slice(settledStart, settledStart + GATE_WINDOW_DAYS);
+  const settledWindow = dailyPnlPos.slice(settledStart, settledStart + GATE_WINDOW_DAYS);
+  const settledWindowRaw = dailyPnlRaw.slice(settledStart, settledStart + GATE_WINDOW_DAYS);
   const goalIdx = gateFrom(settledWindow);
-  const goalIdxT0 = gateFrom(dailyPnl.slice(0, GATE_WINDOW_DAYS));
+  const goalIdxT0 = gateFrom(dailyPnlPos.slice(0, GATE_WINDOW_DAYS));
   const goal = PHASES[goalIdx];
 
   // The gate, printed: the settled rolling sum vs what the CURRENT goal needs.
   const gateNeed = goal.target * GATE_WINDOW_DAYS;
   const gateSumSettled = sumOf(settledWindow);
-  const gateSumT0 = sumOf(dailyPnl.slice(0, GATE_WINDOW_DAYS));
+  const gateSumSettledRaw = sumOf(settledWindowRaw);
+  const gateSumT0 = sumOf(dailyPnlPos.slice(0, GATE_WINDOW_DAYS));
   const gatePctSettled = gateNeed > 0 ? (gateSumSettled / gateNeed) * 100 : 0;
   const gatePctT0 = gateNeed > 0 ? (gateSumT0 / gateNeed) * 100 : 0;
   const gateWindowLabel = `${series[settledStart + GATE_WINDOW_DAYS - 1].day} .. ${series[settledStart].day}`;
@@ -381,7 +393,7 @@ async function main() {
   console.log(`**C-200 Daily Progress Report**
 - **Goal:** $${goal.target}/day (${goal.name}${goalIdx > 0 ? " — CLEARED" : ""})${goalIdx !== goalIdxT0 ? ` — ⚠️ T+0 window would read ${PHASES[goalIdxT0].name}` : ""}
 - **Goal policy:** ${GOAL_POLICY} — advance basis = trailing ${GATE_WINDOW_DAYS} SETTLED days SUM >= $${gateNeed.toLocaleString()} (target × ${GATE_WINDOW_DAYS}). Changed 2026-10-12 from "7 consecutive days each >= target": that test was structurally unsatisfiable here (median settled day $0.15; best consecutive run ever 2 days at either $250 or $500; rolling 7d windows clearing $3,500 = 0 of 61).
-- **Phase gate (settled rolling ${GATE_WINDOW_DAYS}d SUM — THE ADVANCE BASIS):** $${gateSumSettled.toFixed(2)} vs $${gateNeed.toLocaleString()} needed for $${goal.target}/day (${gatePctSettled.toFixed(1)}%) — ${gateSumSettled >= gateNeed ? "[✅ MET]" : `[❌ SHORT by $${(gateNeed - gateSumSettled).toFixed(2)}]`} — window ${gateWindowLabel}
+- **Phase gate (settled rolling ${GATE_WINDOW_DAYS}d SUM — THE ADVANCE BASIS):** $${gateSumSettled.toFixed(2)} vs $${gateNeed.toLocaleString()} needed for $${goal.target}/day (${gatePctSettled.toFixed(1)}%) — ${gateSumSettled >= gateNeed ? "[✅ MET]" : `[❌ SHORT by $${(gateNeed - gateSumSettled).toFixed(2)}]`} — window ${gateWindowLabel} — **positions-only** (fillStatus <> 'unfilled'; raw booked basis $${gateSumSettledRaw.toFixed(2)}, $${(gateSumSettledRaw - gateSumSettled).toFixed(2)} of it booked on legs the resolver proved never filled) — v78 / apr-rec-6500cb0a38fe
 - **Today's realized PnL:** $${realizedToday.pnl.toFixed(2)} (${realizedToday.positions} positions / ${realizedToday.legs} booked legs, PROVISIONAL — settles over ~${SETTLE_DAYS} days)
 - **Open unrealized (book mark-to-market):** $${openUnrealized.toFixed(2)}
 - **Status:** ${realizedToday.pnl >= goal.target ? '[✅ ON TRACK]' : '[❌ BEHIND]'}
@@ -389,7 +401,7 @@ async function main() {
 - **Phase stability (T+0):** ${streakT0}/${STABILITY_DAYS} consecutive days at $${goal.target}/day — convention: closedAt ?? resolvedAt, read NOW, today provisional
 - **Phase gate (T+0 rolling ${GATE_WINDOW_DAYS}d sum, provisional):** $${gateSumT0.toFixed(2)} vs $${gateNeed.toLocaleString()} (${gatePctT0.toFixed(1)}%) — today's bucket still settles
 - **Daily realized (T+0 read, most recent first):** ${series.map((s) => `${s.day.slice(5)} ${s.pnl >= 0 ? '+' : ''}${s.pnl.toFixed(2)} (${s.positions}p/${s.legs})`).join(" · ")}
-- **Fill basis:** population = PaperTrade botId=BANKROLL_200 · isDemo=0 · status closed/resolved · clock closedAt??resolvedAt, America/Chicago day. \`Np/M\` = N legs the fill resolver has NOT stamped unfilled / M booked rows (NULL fillStatus = unresolved, counted as a position). Last 14d: ${win14.pos}/${win14.legs} positions, ${win14.unf} unfilled carrying $${win14.phantom.toFixed(2)} booked PnL. Settled gate window: ${gateLegs - gateUnf}/${gateLegs} positions, ${gateUnf} unfilled ($${gatePhantom.toFixed(2)}) — **the gate SUM above is booked, not positions-only** (correcting the ledger is an open Lane A ask).
+- **Fill basis:** population = PaperTrade botId=BANKROLL_200 · isDemo=0 · status closed/resolved · clock closedAt??resolvedAt, America/Chicago day. \`Np/M\` = N legs the fill resolver has NOT stamped unfilled / M booked rows (NULL fillStatus = unresolved, counted as a position). Last 14d: ${win14.pos}/${win14.legs} positions, ${win14.unf} unfilled carrying $${win14.phantom.toFixed(2)} booked PnL. Settled gate window: ${gateLegs - gateUnf}/${gateLegs} positions, ${gateUnf} unfilled ($${gatePhantom.toFixed(2)}) — the gate SUM above now reads the POSITIONS-ONLY arm (v78 / apr-rec-6500cb0a38fe); the raw booked sum is printed beside it on the gate line.
 ${drift.length ? `- **Settlement drift (recorded T+0 → settled now):** ${drift.join(" · ")}` : ''}${historyNote}
 - **As-recorded vs now (baseline = that day's LAST read while it was still that day — not a post-settlement read; immutable \`data/phase-streak-log.jsonl\`):** ${asRecorded}${logNote}
 - **Cross-check, UTC basis (what an ad-hoc \`date(ts/1000,'unixepoch')\` returns — do NOT compare it to the line above):** ${utcCrossCheck}
