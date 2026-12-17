@@ -2,8 +2,9 @@
 
 **Verdict: ⚪ WATCH — read the post-mortem, adopt no code.** Real, substantial, production-shaped
 (24,813 Python LOC, real Kalshi RSA-PSS signing, real `py_clob_client`), and its incident write-up is
-worth reading — but it is **unlicensed**, it is a **Kalshi** system on a lane we closed, and its core
-bet (multi-LLM consensus) is the hypothesis our ML lane already took to null.
+worth reading — but it is **unlicensed**, its core bet (multi-LLM consensus) is the hypothesis our ML
+lane already took to null, and the only Kalshi thing we retired was the **copy-routing leg**
+(user decision, option A, 2026-09-13) — Kalshi research is live and was never closed.
 
 Dashboard: http://192.168.1.10:3013/drafts/asset-audit-kalshi-trading-bot-20261216
 
@@ -37,8 +38,14 @@ Dashboard: http://192.168.1.10:3013/drafts/asset-audit-kalshi-trading-bot-202612
 ## Why it is not our tool
 
 1. **Unlicensed** → the code is all-rights-reserved by default; we cannot lift a line of it.
-2. **Kalshi execution** is the lane we closed (keyless market data only; parity infeasible without
-   live keys). Nothing here changes that.
+2. **Kalshi order entry is not open to us keyless** — what the user retired on 2026-09-13 (option A,
+   `retire-kalshi-copy-routing`) is the **copy-routing leg only**: the venue gate
+   (`scripts/score-trades.ts:579-586`) tested `copyScore >= 80 && confidence >= 0.75` where
+   `confidence = (pre-boost composite − 35)/65`, i.e. two stages of the same score that rules could
+   no longer both clear; 0 Kalshi trades since 2026-08-30 23:44 and 0 of 335 C-200 copies. The rest
+   of the Kalshi programme is NOT closed and never was: 7 Kalshi crons green (`kalshi-shadow`,
+   `kalshi-shadow-report`, `kalshi-venue-shadow`, `kalshi-tape`, `kalshi-macro`, `kalshi-pm-pair`,
+   `kalshi-1c-queue`) plus `kalshi-repo-watch`. A live Kalshi order path would still need a key.
 3. **Its edge thesis is the one we falsified.** Five parallel LLM agents → weighted consensus → Kelly
    is exactly the "LLM has edge on prediction markets" hypothesis; our own measurement is ~coin-flip
    discrimination (JEV AUC 0.5109 vs 0.6247 price-only, gate `improves: false`).
