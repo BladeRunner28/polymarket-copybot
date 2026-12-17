@@ -42,7 +42,9 @@ Dashboard: http://192.168.1.10:3013/drafts/asset-audit-kalshi-trading-bot-202612
    `retire-kalshi-copy-routing`) is the **copy-routing leg only**: the venue gate
    (`scripts/score-trades.ts:579-586`) tested `copyScore >= 80 && confidence >= 0.75` where
    `confidence = (pre-boost composite − 35)/65`, i.e. two stages of the same score that rules could
-   no longer both clear; 0 Kalshi trades since 2026-08-30 23:44 and 0 of 335 C-200 copies. The rest
+   no longer both clear; 0 Kalshi trades as of that review (the leg has since fired four times on
+   2026-12-13/14, and the blocker was the −$50 venue breaker at −$50.44 — see
+   `drafts/kalshi-copy-routing-reopen-20261216.md`). The rest
    of the Kalshi programme is NOT closed and never was: 7 Kalshi crons green (`kalshi-shadow`,
    `kalshi-shadow-report`, `kalshi-venue-shadow`, `kalshi-tape`, `kalshi-macro`, `kalshi-pm-pair`,
    `kalshi-1c-queue`) plus `kalshi-repo-watch`. A live Kalshi order path would still need a key.

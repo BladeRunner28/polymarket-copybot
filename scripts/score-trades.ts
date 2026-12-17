@@ -65,9 +65,30 @@ async function main() {
   // leg is the biggest loss center (closed −$223.80 over Aug 29–31). Computed
   // once per run; when the venue's realized PnL is below the breaker floor,
   // Kalshi routing is paused (stays Polymarket).
+  //
+  // v78 (user decision 2026-12-16, "reopen the copy-routing leg"): the breaker
+  // is a ROLLING 30-day sum, not an all-time cumulative. An all-time sum against
+  // a fixed floor is a ratchet: the venue's cumulative carried the 2026-11-03
+  // $100-era leg (−$75.45, a size the current caps no longer allow), so the sum
+  // sat at −$50.44 against the −$50 floor and routing toggled on single-dollar
+  // moves — it traded 12-13/12-14 and tripped again on 12-16. Measured
+  // 2026-12-16: all-time −$50.44 over 97 legs, trailing 30d −$2.81 over 4 legs,
+  // largest current Kalshi clip $2.25. The window keeps the kill-switch meaning
+  // (a venue losing >$50 in 30 days pauses routing) without permanently burying
+  // a venue that has since been re-sized. `kalshiCircuitBreakerPnl` is unchanged.
+  const kalshiBreakerSince = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const kalshiRealized =
     (await prisma.paperTrade.aggregate({
-      where: { botId: "BANKROLL_200", venue: "Kalshi", status: { in: ["closed", "resolved"] } },
+      where: {
+        botId: "BANKROLL_200",
+        venue: "Kalshi",
+        status: { in: ["closed", "resolved"] },
+        OR: [
+          { resolvedAt: { gte: kalshiBreakerSince } },
+          { resolvedAt: null, closedAt: { gte: kalshiBreakerSince } },
+          { resolvedAt: null, closedAt: null, openedAt: { gte: kalshiBreakerSince } },
+        ],
+      },
       _sum: { realizedPnl: true },
     }))._sum.realizedPnl ?? 0;
 
