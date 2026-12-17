@@ -32,6 +32,9 @@ BASIS (stated on every line)
   dedupe : first leg per (bot|wallet|market|outcome), oldest openedAt first.
   era    : DecisionJournal.ruleSetVersion >= 68 = live era (started 2026-10-27).
   CI     : market-clustered bootstrap of notional-weighted ROI, 3000 draws; n/a below 6 clusters.
+  hit%   : realizedPnl > 0 on EVERY decided leg = the EXIT sign, NOT venue settlement.  A leg that
+           settled a win but booked realizedPnl == 0 (void / refund) counts as a LOSS here.  S1b
+           prints the OutcomeReview venue label beside it on the resolved population.
 
 READ-ONLY: sqlite file:...?mode=ro. No RuleSet read/write, no prisma write, nothing applied.
 
@@ -39,6 +42,7 @@ RUN
   python3 scripts/profit-truth-basis.py
   python3 scripts/profit-truth-basis.py --selftest
 """
+import re
 import sqlite3
 import sys
 import time
@@ -56,6 +60,10 @@ def band_of(p):
         if lo <= p < hi:
             return BAND_NAMES[i]
     return None
+
+
+def dnorm(s):
+    return re.sub(r"[^a-z0-9]", "", (s or "").lower())
 
 
 def _con():
@@ -86,6 +94,12 @@ def load_decided(days=None, bot=None):
         params.append(bot)
     sql += " ORDER BY p.openedAt ASC"
     rows = con.execute(sql, params).fetchall()
+    labels = {}
+    for lr in con.execute(
+        "SELECT paperTradeId, finalOutcome FROM OutcomeReview WHERE finalOutcome IS NOT NULL"
+    ):
+        if lr["paperTradeId"]:
+            labels[lr["paperTradeId"]] = lr["finalOutcome"]
     seen, out = set(), []
     for r in rows:
         if not r["entryPrice"] or r["entryPrice"] <= 0:
@@ -104,6 +118,8 @@ def load_decided(days=None, bot=None):
             "ver": r["ruleSetVersion"], "ms": r["openedAt"],
             "wpx": r["walletEntryPrice"], "band": band_of(r["entryPrice"]),
             "won": 1 if r["realizedPnl"] > 0 else 0,
+            "won_out": (1 if dnorm(labels.get(r["id"])) == dnorm(r["outcome"]) else 0)
+                       if labels.get(r["id"]) else None,
             "win_px": r["entryPrice"] if r["realizedPnl"] > 0 else None,
         })
     con.close()
@@ -223,6 +239,38 @@ def sec1_basis(legs):
     print("  sign of a band verdict from the exit policy, not from the entry.")
 
 
+def sec1b_labels(resolved):
+    print("\n" + "=" * 98)
+    print("S1b. THE VENUE LABEL ON THE RESOLVED POPULATION -- is `hit% = realizedPnl>0` settlement?")
+    print("=" * 98)
+    print("  [basis OUTCOME: won_out = OutcomeReview.finalOutcome matches the leg's outcome token;"
+          " unlabelled legs EXCLUDED; coverage printed per row]")
+    lab = [l for l in resolved if l["won_out"] is not None]
+    if not lab:
+        print("  no labelled resolved legs")
+        return
+    agree = sum(1 for l in lab if l["won"] == l["won_out"])
+    dis = [l for l in lab if l["won"] != l["won_out"]]
+    zero = sum(1 for l in resolved if l["pnl"] == 0.0)
+    print(f"  resolved legs {len(resolved)}  labelled {len(lab)} ({100.0*len(lab)/len(resolved):.1f}%)"
+          f"  realizedPnl==0 (void/refund): {zero} ({100.0*zero/len(resolved):.1f}%)")
+    print(f"  realizedPnl>0 AGREES with the venue label on {agree}/{len(lab)} ="
+          f" {100.0*agree/len(lab):.2f}%  DISAGREES {len(dis)} = {100.0*len(dis)/len(lab):.2f}%"
+          f"  (exit=0/outcome=1 {sum(1 for l in dis if l['won'] == 0)};"
+          f" exit=1/outcome=0 {sum(1 for l in dis if l['won'] == 1)})")
+    rows = []
+    for b in BAND_NAMES:
+        s = [l for l in resolved if l["band"] == b]
+        sl = [l for l in s if l["won_out"] is not None]
+        if not s or not sl:
+            continue
+        ex = 100.0 * sum(l["won"] for l in s) / len(s)
+        ou = 100.0 * sum(l["won_out"] for l in sl) / len(sl)
+        rows.append([b, len(s), len(sl), f"{100.0*len(sl)/len(s):.1f}%",
+                     f"{ex:.1f}", f"{ou:.1f}", f"{ex-ou:+.1f}"])
+    table(["band", "resolved n", "labelled", "cov", "hit% EXIT", "hit% OUTCOME", "delta pp"], rows)
+
+
 def sec2_weighting(legs):
     print("\n" + "=" * 98)
     print("S2. THE HEADROOM STATISTIC -- count-weighted break-even vs the measured ROI")
@@ -244,7 +292,8 @@ def sec2_weighting(legs):
 
 def sec3_fine(legs, min_n=15):
     print("\n" + "=" * 98)
-    print("S3. RESOLVED ONLY, 0.05 PRICE BUCKETS -- outcome truth where it is dense enough to read")
+    print("S3. RESOLVED ONLY, 0.05 PRICE BUCKETS -- resolved (venue-decided) legs; hit% is the"
+          " EXIT sign (S1b has the label basis)")
     print("=" * 98)
     rows = []
     for k in range(0, 20):
@@ -260,7 +309,7 @@ def sec3_fine(legs, min_n=15):
 
 def sec4_era(legs):
     print("\n" + "=" * 98)
-    print("S4. ERA CUT ON OUTCOME TRUTH -- resolved legs only, deduped")
+    print("S4. ERA CUT ON RESOLVED LEGS -- resolved legs only, deduped; hit% is the EXIT sign")
     print("=" * 98)
     rows = []
     for era, pred in (("pre-v68", lambda v: v is not None and v < LIVE_RULE),
@@ -450,9 +499,12 @@ def sec9_slippage(legs):
 def main():
     legs = load_decided()
     opens = load_open()
-    print("[basis] cost = simulatedPositionSize = dollars at risk; pnl = realizedPnl; deduped per")
-    print("        (bot|wallet|market|outcome); DB mode=ro. decided legs read:", len(legs))
+    print("[basis EXIT: hit% = realizedPnl > 0 (realized-PnL sign, NOT venue outcome); cost ="
+          " simulatedPositionSize = dollars at risk; pnl = realizedPnl; population = deduped"
+          " isDemo=0 closed+resolved legs; clock = openedAt; level = one leg; DB mode=ro]")
+    print("  decided legs read:", len(legs))
     sec1_basis(legs)
+    sec1b_labels([l for l in legs if l["status"] == "resolved"])
     sec2_weighting(legs)
     sec3_fine(legs)
     sec4_era(legs)

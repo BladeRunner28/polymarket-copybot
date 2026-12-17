@@ -293,6 +293,43 @@ SHAPE = re.compile(r"(?:=\s*\[\s*|\.\s*(?:append|extend)\(\s*)f?[\"']")
 BUILD = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=|\s*([A-Za-z_][A-Za-z0-9_]*)\s*\.\s*(?:append|extend)\(")
 
 
+# 2026-12-16 (Lane B, ITEM 97): a report that prints its metric table through a file-local
+# helper -- `table(["lane", "legs", "hit%", ...], rows)`, where `table` calls print -- emits no
+# `print` NAME in the call statement, so classify() scored the file ZERO arms and a zero-arm file
+# read PASS. Measured on scripts/profit-truth-basis.py: 7 metric word-lines, 0 arms, six hit%
+# tables invisible. Two shapes are now separated: a CALL to a locally defined printing helper
+# carrying a COLUMN LAYOUT (>=3 quoted labels in a list/tuple) is an arm; a single descriptive
+# string passed to a printing test helper (`arm("hit% header arm is counted", cond)`) is NOT --
+# without LAYOUT the census counted its own five self-test arms as printed metrics.
+LAYOUT = re.compile(r"\[\s*(?:[rbf]{0,2}[\"'][^\"']*[\"']\s*,\s*){2,}[rbf]{0,2}[\"']")
+DEFUN = re.compile(r"^(\s*)def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+
+
+def printing_helpers(lines):
+    """Names of functions defined in THIS file whose own indented body calls print().
+
+    An imported name is not proven to print; a local def is proven only by a print NAME token
+    inside its body.
+    """
+    out, cur, ind = set(), None, 0
+    skip = string_lines(lines)
+    for i, l in enumerate(lines, 1):
+        if i in skip:
+            continue
+        m = DEFUN.match(l)
+        if m:
+            cur, ind = m.group(2), len(m.group(1))
+            continue
+        if cur is None:
+            continue
+        if l.strip() and not l.lstrip().startswith("#") and (len(l) - len(l.lstrip())) <= ind:
+            cur = None
+            continue
+        if re.search(r"(?<![A-Za-z0-9_])print\s*\(", l):
+            out.add(cur)
+    return out
+
+
 def classify(lines, skip=None, join=False):
     """Arms in one file: (line, text, named?) for every printed probability metric."""
     metric, last, banner = [], -1000, None
@@ -303,6 +340,7 @@ def classify(lines, skip=None, join=False):
         for (_i, _s, _e, _n) in seq:
             if _n and "print" in _n:
                 printed |= set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", _s))
+    helpers = printing_helpers(lines) if join else set()
     for i, l, _end, names in seq:
         s = l.strip()
         if not s or s[0] in ("#", "*"):
@@ -310,6 +348,12 @@ def classify(lines, skip=None, join=False):
         # A joined .py statement emits only when `print` is a real NAME token: a triple-quoted
         # string that happens to CONTAIN the text of a print call is not one (2026-11-27).
         emits = ("print" in names) if names is not None else bool(EMIT.search(s))
+        # 2026-12-16 (Lane B, ITEM 97): a call to a local printing helper with a column layout.
+        if not emits and helpers and names is not None and LAYOUT.search(s):
+            for h in helpers:
+                if h in names and re.search(r"(?<![A-Za-z0-9_])%s\s*\(" % re.escape(h), s):
+                    emits = True
+                    break
         if not emits and join and names is not None and SHAPE.search(s):
             b = BUILD.search(s)
             built = (b.group(1) or b.group(2)) if b else None
@@ -594,6 +638,18 @@ def self_test():
         len(wf) == 1 and len(wfu) == 1)
     wfn, wfnu = classify(['print(f"  win {w:>4} ({p:>5.1f}%) [EXIT: realizedPnl>0]")'])
     arm("...and is clean once the line names its basis", len(wfn) == 1 and not wfnu)
+    # 2026-12-16 (Lane B, ITEM 97): the table() helper-header class.
+    th, thu = classify(['def table(headers, rows):', '    print(" | ".join(headers))', '',
+                        'table(["band", "legs", "hit%"], rows)'], join=True)
+    arm("a table() helper call (invisible before 2026-12-16) is counted AND fails unnamed",
+        len(th) == 1 and len(thu) == 1)
+    thn, thnu = classify(['def table(headers, rows):', '    print(" | ".join(headers))', '',
+                          'print("[basis EXIT: realizedPnl>0]")',
+                          'table(["band", "legs", "hit%"], rows)'], join=True)
+    arm("...and is clean once a banner names the file", len(thn) == 1 and not thnu)
+    desc, _desu = classify(['def arm(name, cond):', '    print(name, cond)', '',
+                            'arm("hit% header arm is counted", cond)'], join=True)
+    arm("a descriptive string passed to a printing helper is NOT a layout arm", not desc)
     import tempfile
     with tempfile.TemporaryDirectory() as td:
         os.makedirs(os.path.join(td, "scripts"))
