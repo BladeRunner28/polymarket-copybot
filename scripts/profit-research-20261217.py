@@ -55,6 +55,10 @@ for r in pp['filled_by_band_ci']:
         r['band'], r['n'], r['roi_pct'], r['ci95'][0], r['ci95'][1], r['ex_top3_roi_pct']))
 
 print('\n=== VERTICAL SPLIT, FILL-CONFIRMED ===')
+print('  [basis EXIT: win = realizedPnl > 0 (exit sign, NOT venue settlement); '
+      'be = abs(mean loss)/(mean win+abs(mean loss)) on realized PnL; '
+      'population = fill-confirmed filled deduped isDemo=0 closed+resolved legs '
+      'split by market-id vertical; clock = openedAt; level = one deduped leg]')
 for k in ('question', 'sports', 'esports', 'other'):
     r = vert[k]
     print('  %-8s n=%3d cost=$%8.2f pnl=$%8.2f roi=%6.1f%% win=%4.1f%% be=%4.1f%% ex_top3=%s' % (

@@ -274,6 +274,9 @@ def main():
 
     # --- B. WATCH CELLS ---------------------------------------------------------------
     print("\n=== B. WATCH CELLS: today vs the 12-16 07:40 CST read; legs settled since ===")
+    print("  [basis EXIT: hit% = realizedPnl > 0 (exit sign, NOT venue outcome); "
+          "population = fillStatus='filled' deduped isDemo=0 closed+resolved legs; "
+          "clock = openedAt; level = one deduped leg]")
     for bl in ("0.40-0.60", "0.60-0.80"):
         cell = [r for r in filled if r["botId"] == "BANKROLL_200"
                 and r["lane"] == "short_ttr" and r["band"] == bl]
@@ -450,6 +453,10 @@ def main():
 
     # --- F. SIZING: BAND CLIP MAP vs FILLED EXCESS / f* / CAPITAL-DAYS ----------------
     print("\n=== F. SIZING vs EDGE (short-TTR C-200 filled; basis OUTCOME for excess) ===")
+    print("  [basis OUTCOME: hit% = OutcomeReview.finalOutcome matches the leg's outcome; "
+          "excess = hit - mean entryPrice in pp; break-even hit rate = entry price; "
+          "population = short-TTR C-200 (all-intent and filled subsets); clock = openedAt; "
+          "level = one deduped leg]")
     print("  band       n    hit%   px     excess   CI95            f*%   live$/leg  roi%   pnl/cap-day")
     ss = [r for r in rows if r["botId"] == "BANKROLL_200" and r["lane"] == "short_ttr"]
     sf = [r for r in ss if r["fillStatus"] == "filled"]
