@@ -582,10 +582,20 @@
    "audited": "2026-11-16 08:22 CST",
    "claimed": "2026-11-16 08:20 CST",
    "claimed_ts": 1794838846.298321,
+   "decay": {
+    "action": "expired",
+    "at": "2026-12-16 12:20 CST",
+    "clause": "abandoned-approved",
+    "days": 30,
+    "rule": "asset-queue-decay-v1",
+    "since": "2026-11-16 08:22",
+    "since_event": "audited",
+    "ttl": 30
+   },
    "discovered": "2026-11-16 07:18 CST",
    "id": "polyrank/PolyRank-MCP",
    "license": "MIT",
-   "note": "MCP over a paid SaaS that ranks Polymarket traders by Brier/calibration/edge-vs-price \u2014 a possible external cross-check for the wallet-rank shadow arm (hard_q v",
+   "note": "MCP over a paid SaaS that ranks Polymarket traders by Brier/calibration/edge-vs-price \u2014 a possible external cross-check for the wallet-rank shadow arm (hard_q v \u00b7 EXPIRED 2026-12-16 12:20 CST by asset-queue-decay-v1: abandoned-approved: 30d >= 30d since audited; re-open with `asset-queue.py add --id polyrank/PolyRank-MCP --force`, never silently \u2014 the verdict was 'watch'",
    "pushed": "",
    "recommendation": {
     "decision_rule": "At the >=200-forward-bet shadow read: Spearman rho >= 0.5 with market-clustered bootstrap 95% CI excluding 0 => keep Polyrank as a standing corroboration source and cite it in the shadow verdict; rho < 0.5 or CI straddles 0 => record 'no external agreement' and drop the source. Neither branch changes a rule, size or lane.",
@@ -596,7 +606,7 @@
    "report": "drafts/asset-audit-polyrank-mcp-20261116.md",
    "source": "agent",
    "stars": 2,
-   "status": "audited",
+   "status": "expired",
    "url": "https://github.com/polyrank/PolyRank-MCP",
    "verdict": "watch"
   },
