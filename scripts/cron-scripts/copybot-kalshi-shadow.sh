@@ -135,7 +135,14 @@ for k, v in s["variants"].items():
     sel = v["selected"]
     print("  %-18s n=%4d settled=%4d share=%5.1f%% pnl=$%+8.2f roi=%+7.1f%% win[EXIT]=%3.0f%%"
           % (k, sel["n"], sel.get("n_settled", sel["n"]), v["share_of_book_pct"], sel["pnl"], sel["roi_pct"], sel["win_rate_pct"]))
-print("series days=%d last=%s live_cum=$%.2f shadow_cum=$%.2f pm_only_cum=$%.2f"
+# 2026-12-17 self-audit (Lane B, label only): this printed `pm_only_cum=$91.70` beside
+# `live_cum` and `shadow_cum` — `pm_only` reads as "Polymarket-only", but the series is
+# liveCum - kalshiShadowCum, i.e. the shadow-REJECTED remainder (kalshi + remainder == live).
+# Measured live 2026-12-17T06:51-0600 from data/kalshi-shadow-summary.json: remainder
+# $91.70 (= shadowScoreSplit.rejected pnl $91.70) vs the actual Polymarket-only venue slice
+# liveByVenue.Polymarket.pnl $5256.67 — a $5,165 gap on the same word. The JSON key
+# `pmOnlyCum` and the dashboard's "shadow + remainder = live" card are unchanged.
+print("series days=%d last=%s live_cum=$%.2f shadow_selected_cum=$%.2f shadow_rejected_remainder_cum=$%.2f"
       % (len(s["series"]["dates"]), s["series"]["dates"][-1] if s["series"]["dates"] else "-",
          s["series"]["liveCum"][-1] if s["series"]["liveCum"] else 0.0,
          s["series"]["kalshiShadowCum"][-1] if s["series"]["kalshiShadowCum"] else 0.0,

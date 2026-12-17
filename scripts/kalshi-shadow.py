@@ -252,6 +252,10 @@ def main():
     live_series = series_for(lambda d: True)
     kalshi_series = series_for(lambda d: gate_flags(d)["shadow_model"])
     # PM-only remainder keeps the attribution additive: kalshi + pm_only == live
+    # 2026-12-17: the legacy key name `pmOnlyCum` is a MISNOMER (the dashboard labels it
+    # "shadow + remainder = live"): it is the shadow-REJECTED remainder, not Polymarket-only.
+    # Current Polymarket-only venue pnl lives in liveByVenue["Polymarket"]. Key kept for
+    # wire compatibility with src/components/kalshi-shadow.tsx; the CLI label was renamed.
     pm_only_series = [round(a - b, 2) for a, b in zip(live_series, kalshi_series)]
 
     def window_stats(since_ms, pred=lambda d: True, ex_top1=False):

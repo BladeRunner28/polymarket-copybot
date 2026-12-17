@@ -97,6 +97,21 @@ grep -E "reconciliation:|UNTRACED \(nothing names it" "$AUD_TMP" \
   || echo "[EOD] approval-apply-audit printed no reconciliation/UNTRACED line — treat the approved-vs-applied read as UNVERIFIED"
 [ "$AUD_RC" -eq 0 ] || echo "[EOD] approval-apply-audit rc=$AUD_RC (1=bad rows, 2=decomposition shortfall) — full run appended to logs/cron/approval-apply-audit.log"
 rm -f "$AUD_TMP"
+# 2026-12-17 self-audit (Lane B, executing approved rec-339eeccb04f3 — "SCHEDULE the
+# deflated-Sharpe read daily"). No cron entry anywhere ran scripts/deflated-sharpe-read.py,
+# so data/deflated-sharpe-read.json froze at 2026-12-05T13:05Z and the EOD's own
+# multiple-testing line (src/lib/selection-caveat.ts, stale past 48h) printed
+# "STALE (11.6d old) ... re-run scripts/deflated-sharpe-read.py" on 2026-12-16 — a caveat
+# certifying the book with a read taken before the settlements it is read against, and a
+# rule-variant count N=75 against a book already at v77. The read is 0.33s, stdlib-only,
+# read-only (writes the one artifact) and idempotent; this EOD chain is the report that
+# quotes it, so it runs immediately before report:daily. Non-fatal — a failed read leaves
+# the previous artifact and the 48h STALE flag in the report, loud here and in failure_deliver.
+DSR_TMP=$(mktemp "${TMPDIR:-/tmp}/copybot-eod-deflated-sharpe.XXXXXX")
+if $BOUNDED --timeout 120 --label "deflated-sharpe-read" -- python3 scripts/deflated-sharpe-read.py >"$DSR_TMP" 2>&1; then DSR_RC=0; else DSR_RC=$?; fi
+grep -E "^= deflated-sharpe-read |^legs " "$DSR_TMP" | head -2 || echo "[EOD] deflated-sharpe-read printed no header line — multiple-testing caveat stays on its previous artifact"
+[ "$DSR_RC" -eq 0 ] || echo "[EOD] deflated-sharpe-read failed (rc=$DSR_RC) — the EOD's multiple-testing line stays on its previous artifact and will read STALE past 48h"
+rm -f "$DSR_TMP"
 # polycopy-edge-cost-pair (2026-09-23): the report body grew 23 → 28 lines when
 # the edge/copy-cost block landed, so `tail -20` would have dropped the report
 # HEADER and the whole STANDARD block from the log (the report itself is
