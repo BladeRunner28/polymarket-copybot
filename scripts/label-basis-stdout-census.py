@@ -61,6 +61,10 @@ TOKEN_RE = re.compile(r"basis|outcome|(?:^|[^a-z])exit(?:$|[^a-z])|(?:^|[^a-z])m
 # `OOS {f4(auc)}` with no `AUC` word on the line, so the arm was INVISIBLE -- measured on the
 # tree at 2026-12-12T02:1xZ: 4 such lines in 1 file (scripts/fill-toxicity-read.py L726/730/797
 # and the section-4 split rows), 3 of them unnamed and one printing an EXIT-basis AUC.
+# 2026-12-18 (Lane B, ITEM 100): profit-20261214.py renders its hit rate INSIDE a file-local
+# format helper (`fmt_ex()` returns `... hit={hit:5.1f}% ...`), so the print statement that calls
+# it carries no metric word and the file scored ZERO arms. Recall: a print() calling a local
+# helper whose RETURN line renders a metric word is an arm. Measured: 1 file gains arms.
 # 2026-12-17 (Lane B, ITEM 99): profit-maker-credit.py prints its hit rate as `hitR={x:>4.1f}%`
 # (share of legs L['pnl']>0), a shape neither METRIC nor HITARM matched, so the file scored
 # ZERO arms and a zero-arm file read PASS. Measured: 1 metric word-line, 0 arms.
@@ -334,6 +338,51 @@ def printing_helpers(lines):
     return out
 
 
+# 2026-12-18 (Lane B): a FORMAT helper's return line must name the metric with its LABEL, not
+# carry a bare local variable called `hit` (`return f"tag:{hit[0]}"` in approvals-intake.py is a
+# tag string, and profit-cheap-ask.py's fmt_arm renders `{hit:6.1f}` under a header printed
+# elsewhere -- neither is a printed metric arm).
+FMTROW = re.compile(r"(?<![A-Za-z0-9_])(?:hit|win)\s*[:=]\s*[\{%.]|(?<![A-Za-z0-9_])hitR\s*="
+                    r"|win\s*rate|hit\s*rate|hit%|win%")
+
+
+def formatting_helpers(lines):
+    """Local functions that RETURN a formatted string carrying a metric word.
+
+    2026-12-18 (Lane B): scripts/profit-20261214.py prints every outcome-basis row as
+    `print(f"  {bl}  {fmt_ex(excess_ci(s))}")`, where `hit=` is rendered inside fmt_ex()'s own
+    return f-string. The print statement carries no metric word of its own, so the file scored
+    ZERO arms and a zero-arm file read PASS -- the same class ITEM 97 closed for table().
+    Only a RETURN line that renders a value ([f]string field, %-format, fmt()) counts; a helper
+    returning prose or a bare number is not an arm.
+    """
+    out, cur, ind, hit = set(), None, 0, False
+    skip = string_lines(lines)
+    for i, l in enumerate(lines, 1):
+        if i in skip:
+            continue
+        m = DEFUN.match(l)
+        if m:
+            if cur and hit:
+                out.add(cur)
+            cur, ind, hit = m.group(2), len(m.group(1)), False
+            continue
+        if cur is None:
+            continue
+        if l.strip() and not l.lstrip().startswith("#") and (len(l) - len(l.lstrip())) <= ind:
+            if hit:
+                out.add(cur)
+            cur = None
+            continue
+        if (re.search(r"\breturn\b", l) and (METRIC.search(l) or FMTROW.search(l))
+                and (RENDERS.search(l) or VALUE.search(l))
+                and not (NOT_ARM.search(l) or NOT_ARM2.search(l) or BREAKEVEN_ARITH.search(l))):
+            hit = True
+    if cur and hit:
+        out.add(cur)
+    return out
+
+
 def classify(lines, skip=None, join=False):
     """Arms in one file: (line, text, named?) for every printed probability metric."""
     metric, last, banner = [], -1000, None
@@ -345,6 +394,7 @@ def classify(lines, skip=None, join=False):
             if _n and "print" in _n:
                 printed |= set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", _s))
     helpers = printing_helpers(lines) if join else set()
+    fmthelp = formatting_helpers(lines) if join else set()
     for i, l, _end, names in seq:
         s = l.strip()
         if not s or s[0] in ("#", "*"):
@@ -370,6 +420,15 @@ def classify(lines, skip=None, join=False):
         if emits and TOKEN_RE.search(s):
             last = i
         if not emits:
+            continue
+        # 2026-12-18 (Lane B): an emit that CALLS a local format helper which itself renders the
+        # metric word (`hit=` lives inside fmt_ex's return f-string, not on the emitting line).
+        if fmthelp and any(re.search(r"(?<![A-Za-z0-9_])%s\s*\(" % re.escape(h), s)
+                           for h in fmthelp):
+            if NOT_ARM.search(s) or NOT_ARM2.search(s) or BREAKEVEN_ARITH.search(s):
+                continue
+            named = (i - last <= 12) or banner is not None
+            metric.append((i, s, named))
             continue
         header = HEADER_HIT.search(s)
         if not header and not (VALUE.search(s) or RENDERS.search(s)
@@ -651,6 +710,26 @@ def self_test():
                           'print("[basis EXIT: realizedPnl>0]")',
                           'table(["band", "legs", "hit%"], rows)'], join=True)
     arm("...and is clean once a banner names the file", len(thn) == 1 and not thnu)
+    # 2026-12-18 (Lane B): the format-helper class -- a metric word rendered inside a local
+    # helper's return f-string, printed via `print(f"...{fmt_ex(...)}")`.
+    fh, fhu = classify(['def fmt_ex(r):',
+                        '    return f"n={n:4d} hit={hit:5.1f}% px={px:.3f}"', '',
+                        'print(f"  {bl}  {fmt_ex(excess_ci(s))}")'], join=True)
+    arm("a format-helper row (invisible before 2026-12-18) is counted AND fails unnamed",
+        len(fh) == 1 and len(fhu) == 1)
+    fhn, fhnu = classify(['def fmt_ex(r):',
+                          '    return f"n={n:4d} hit={hit:5.1f}% px={px:.3f}"', '',
+                          'print("[basis OUTCOME: venue label]")',
+                          'print(f"  {bl}  {fmt_ex(excess_ci(s))}")'], join=True)
+    arm("...and is clean once a banner names the file", len(fhn) == 1 and not fhnu)
+    fhx, _ = classify(['def fmt_ex(r):',
+                       '    return f"n={n:4d} hit={hit:5.1f}% px={px:.3f}"', '',
+                       'rows.append(fmt_ex(s))'], join=True)
+    arm("...while a format helper NOT called from a print is not an arm", not fhx)
+    fhp, _ = classify(['def note(r):',
+                       '    return "the hit rate is described in prose above"', '',
+                       'print(f"  {note(s)}")'], join=True)
+    arm("a helper returning PROSE about a metric is not an arm", not fhp)
     desc, _desu = classify(['def arm(name, cond):', '    print(name, cond)', '',
                             'arm("hit% header arm is counted", cond)'], join=True)
     arm("a descriptive string passed to a printing helper is NOT a layout arm", not desc)

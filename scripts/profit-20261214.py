@@ -217,6 +217,11 @@ def main():
     print("=" * 96)
     print("B. ACTIVE LANE = C-200 short-TTR, outcome-basis excess by band (hit - mean entry price)")
     print(f"   clock = openedAt relative to max(openedAt) {time.strftime('%Y-%m-%d', time.gmtime(c200_now/1000))}")
+    print("[basis OUTCOME: hit = share of legs whose OutcomeReview.finalOutcome matches the leg's "
+          "outcome (venue label, NOT the realizedPnl sign); px = mean entryPrice; excess = hit - px "
+          "in pp; CI = market-clustered bootstrap, 2,000 draws; population = deduped (wallet, "
+          "market, outcome) isDemo=0 closed/resolved legs carrying a finalOutcome label "
+          "(unlabelled excluded); clock = openedAt relative to max(openedAt); level = one deduped leg]")
     print("=" * 96)
     st = [b for b in c200 if b["lane"] == "short_ttr"]
     for wname, days in (("life", None), ("90d", 90), ("30d", 30)):
