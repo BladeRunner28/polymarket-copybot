@@ -782,7 +782,7 @@ export function payoffStats(
  * The win rate WITH its clock, population, level and payoff companions, on ONE line (prereg Part C).
  * A caller cannot print the rate without them, because this is the only thing that renders one.
  */
-export function winRateLine(p: Payoff, openCount: number, excludedUnfilled = 0): string {
+export function winRateLine(p: Payoff, openCount: number, excludedUnfilled = 0, openUnfilled = 0): string {
   const rate = p.n ? `• Win Rate: ${(p.winRate * 100).toFixed(1)}%` : "• Win Rate: undefined";
   const basis = payoffCompanionText(p, localDate);
   // 2026-12-07: a fill-aware population is not the whole settled book, so say which legs are absent
@@ -790,8 +790,16 @@ export function winRateLine(p: Payoff, openCount: number, excludedUnfilled = 0):
   const excl = excludedUnfilled > 0
     ? ` | ${excludedUnfilled.toLocaleString("en-US")} settled leg(s) EXCLUDED — resolved as never filled, so not a position and not an outcome`
     : "";
+  // 2026-12-18 self-audit (Lane B — printed population only, no number hidden): `openCount` is now
+  // POSITIONS (fillStatus <> 'unfilled'), because this very line calls an unfilled leg "not a
+  // position". The unfilled open legs are still printed beside it so the booked open book stays
+  // visible: live 2026-12-18 06:5x C-200 read 10 status='open' rows of which 6 ($42.17 of $59.33
+  // open notional, incl. the $20 dota2 leg) were proven never filled.
+  const openExcl = openUnfilled > 0
+    ? ` (+${openUnfilled} open leg(s) proven never filled — NOT positions)`
+    : "";
   return (
-    `${rate} (${basis})${excl} | Open Positions: ${openCount}` +
+    `${rate} (${basis})${excl} | Open Positions: ${openCount}${openExcl}` +
     ` — win rate alone cannot separate payoff from decay; the three beside it can`
   );
 }
@@ -897,6 +905,16 @@ export async function generateDailyReport(
   const stdRealized = stdFinished.reduce((a, t) => a + bookedPnl(t, t.realizedPnl ?? 0), 0);
   const stdOpenMtm = standardOpen.reduce((a, t) => a + t.unrealizedPnl, 0);
   const stdTotalPnl = stdRealized + stdOpenMtm;
+  // 2026-12-18 self-audit (Lane B): the open-book COUNTS below were `standardOpen.length` /
+  // `compoundOpen.length` = every status='open' row, while the same report calls a leg the
+  // resolver stamped fillStatus='unfilled' "not a position and not an outcome" (settled side).
+  // Split positions from never-filled legs so "Open Positions" cannot count a leg it just said
+  // is not one. Live 2026-12-18 06:5x: C-200 10 open rows = 4 positions ($17.16) + 6 unfilled
+  // ($42.17); STANDARD 291 = 291 positions + 0 unfilled.
+  const stdOpenUnfilled = standardOpen.filter((t) => isUnfilledLeg(t)).length;
+  const cmpOpenUnfilled = compoundOpen.filter((t) => isUnfilledLeg(t)).length;
+  const stdOpenPositions = standardOpen.length - stdOpenUnfilled;
+  const cmpOpenPositions = compoundOpen.length - cmpOpenUnfilled;
   const stdPayoff = payoffStats(stdFinished);
   const cmpPayoff = payoffStats(cmpFinished);
   // Win rate and its companions now share one source, so the printed rate cannot drift from the
@@ -1080,7 +1098,7 @@ export async function generateDailyReport(
     ``, 
     `**🤖 STANDARD Bot (Infinite Pool):**`,
     `• PnL Today: ${fmt(stdPnlToday)} | Total PnL: ${fmt(stdTotalPnl)} = settled realized ${fmt(stdRealized)} + open MTM ${fmt(stdOpenMtm)} (${standardOpen.length} open legs; the ROI below is realized-only, so Total PnL is NOT ROI x cost)${dayCut}`,
-    winRateLine(stdPayoff, standardOpen.length, stdFinished.filter((t) => isUnfilledLeg(t)).length),
+    winRateLine(stdPayoff, stdOpenPositions, stdFinished.filter((t) => isUnfilledLeg(t)).length, stdOpenUnfilled),
     sizingRangeLine("STANDARD", sizingRanges),
     `• Net of legacy duplicate stacks: ${fmt(stdNetOfStacks)} (day ${fmt(stdPnlToday)} − ${fmtSub(stackedDayPnl)} from ${stackedDayRows.length} stacked row${stackedDayRows.length === 1 ? "" : "s"}; stack = key with >1 row in the book)`,
     largestStack && largestStackShare > 0.5
@@ -1088,8 +1106,8 @@ export async function generateDailyReport(
       : undefined,
     ``,
     `**⚖️ BANKROLL_200 Bot (Compounding Pool):**`,
-    `• PnL Today: ${fmt(cmpPnlToday)} | Total PnL: ${fmt(cmpTotalPnl)} = settled realized ${fmt(cmpRealized)} + open MTM ${fmt(cmpOpenMtm)} (${compoundOpen.length} open legs)${cmpBasisNote}${dayCut}`,
-    winRateLine(cmpPayoff, compoundOpen.length, cmpFinished.filter((t) => isUnfilledLeg(t)).length),
+    `• PnL Today: ${fmt(cmpPnlToday)} | Total PnL: ${fmt(cmpTotalPnl)} = settled realized ${fmt(cmpRealized)} + open MTM ${fmt(cmpOpenMtm)} (${compoundOpen.length} open leg(s): ${cmpOpenPositions} position(s) + ${cmpOpenUnfilled} unfilled, proven never filled)${cmpBasisNote}${dayCut}`,
+    winRateLine(cmpPayoff, cmpOpenPositions, cmpFinished.filter((t) => isUnfilledLeg(t)).length, cmpOpenUnfilled),
     sizingRangeLine("BANKROLL_200", sizingRanges),
     bankrollLine(cmpBankroll, cmpTotalPnl, cmpCashBasisNote),
     ledgerNote,

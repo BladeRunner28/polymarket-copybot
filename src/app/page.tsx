@@ -171,6 +171,14 @@ export default async function Overview() {
   // dashboard shows the same numbers the scorer enforces on the next cycle.
   const riskRules = activeRules.rules;
   const c200OpenNotional = openTradesC200._sum.simulatedPositionSize ?? 0;
+  // 2026-12-18 self-audit (Lane B): "Open Positions" counts POSITIONS, not rows the fill resolver
+  // stamped fillStatus='unfilled' (legs the EOD calls "not a position and not an outcome"). The
+  // booked-row count is kept for the gate mirror below, because score-trades' cap counts
+  // status='open' rows as booked — changing that cap input is Lane A, not this card.
+  const stdOpenUnfilled = stdOpen.filter(t => isUnfilledLeg(t)).length;
+  const cmpOpenUnfilled = cmpOpen.filter(t => isUnfilledLeg(t)).length;
+  const stdOpenPositions = stdOpen.length - stdOpenUnfilled;
+  const cmpOpenPositions = cmpOpen.length - cmpOpenUnfilled;
   const c200OpenCount = cmpOpen.length;
   const c200RealizedToday = todayC200.realized;
   const c200NetWorth =
@@ -192,7 +200,7 @@ export default async function Overview() {
   const ddPct = (c200DrawdownPct / ddCap) * 100;
   const gates = [
     { label: "Gross exposure", usage: exposurePct, note: `$${c200OpenNotional.toFixed(0)} / $${c200ExposureCapEff.toFixed(0)} eff` },
-    { label: "Open positions", usage: countPct, note: `${c200OpenCount} / ${riskRules.maxOpenPositions}` },
+    { label: "Open positions (booked rows)", usage: countPct, note: `${c200OpenCount} booked rows (incl. unfilled) / ${riskRules.maxOpenPositions}` },
     { label: "Drawdown", usage: ddPct, note: `${(c200DrawdownPct * 100).toFixed(1)}% / ${(ddCap * 100).toFixed(0)}%` },
   ];
   const nearestGate = gates.reduce((a, b) => (b.usage > a.usage ? b : a), gates[0]);
@@ -858,7 +866,7 @@ export default async function Overview() {
           tone={stdTotalPnl > 0 ? "pos" : stdTotalPnl < 0 ? "neg" : "neutral"}
         />
         <Stat label="Win Rate" value={`${(stdPayoff.winRate * 100).toFixed(1)}%`} sub={`${payoffCompanionText(stdPayoff)} — win rate alone cannot separate payoff from decay`} tone={stdPayoff.winRate >= 0.5 ? "pos" : "neg"} />
-        <Stat label="Open Positions" value={String(stdOpen.length)} sub="standard bot ($0.25 - $20)" />
+        <Stat label="Open Positions" value={String(stdOpenPositions)} sub={`standard bot ($0.25 - $20)${stdOpenUnfilled ? ` · +${stdOpenUnfilled} unfilled leg(s) proven never filled` : ""}`} />
         <Stat label="Tracked Wallets" value={String(tracked)} sub={`${today} copy candidates today`} />
         
         <Stat
@@ -868,7 +876,7 @@ export default async function Overview() {
           tone={cmpTotalPnl > 0 ? "pos" : cmpTotalPnl < 0 ? "neg" : "neutral"}
         />
         <Stat label="Win Rate (C-200)" value={`${(cmpPayoff.winRate * 100).toFixed(1)}%`} sub={`${payoffCompanionText(cmpPayoff)} — win rate alone cannot separate payoff from decay`} tone={cmpPayoff.winRate >= 0.5 ? "pos" : "neg"} />
-        <Stat label="Open Positions" value={String(cmpOpen.length)} sub="compounding bot ($0.10 - $45)" />
+        <Stat label="Open Positions" value={String(cmpOpenPositions)} sub={`compounding bot ($0.10 - $45)${cmpOpenUnfilled ? ` · +${cmpOpenUnfilled} unfilled leg(s) proven never filled` : ""}`} />
         <Stat label="Total Capital" value={`$${(c200Bankroll.principal + cmpTotalPnl).toFixed(2)}`} sub={`starting principal: $${c200Bankroll.principal.toFixed(2)}`} tone="neutral" />
       </div>
 
