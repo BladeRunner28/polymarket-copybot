@@ -143,6 +143,11 @@ def main():
     print("=" * 104)
     print("MC. MAKER CREDIT -- what the 2c is worth, where, and why the lanes are not comparable")
     print("=" * 104)
+    print("[basis EXIT: hitR = share of legs booked at a POSITIVE realized PnL (the exit sign, "
+          "NOT venue settlement); ROI = realizedPnL / simulatedPositionSize (dollars at risk, "
+          "never shares); population = deduped (wallet, market, outcome) first leg, isDemo=0, "
+          "status closed/resolved, realizedPnL not null; MC.6-MC.8 drop fillStatus='unfilled' "
+          "legs; clock = leg open time, 30d/90d windows from run time; level = one deduped leg]")
     selftest(c)
 
     print("\nMC.1 CREDIT DISTRIBUTION by month (C-200 only; STANDARD has no intent price at all)")

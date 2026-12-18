@@ -61,7 +61,10 @@ TOKEN_RE = re.compile(r"basis|outcome|(?:^|[^a-z])exit(?:$|[^a-z])|(?:^|[^a-z])m
 # `OOS {f4(auc)}` with no `AUC` word on the line, so the arm was INVISIBLE -- measured on the
 # tree at 2026-12-12T02:1xZ: 4 such lines in 1 file (scripts/fill-toxicity-read.py L726/730/797
 # and the section-4 split rows), 3 of them unnamed and one printing an EXIT-basis AUC.
-METRIC = re.compile(r"win[ _-]?rate|winrate|win%|\bwin(?:%?\[[A-Za-z_]+\]|%)?\s*=|AUC|Brier|brier|hit rate|hit%|(?<![A-Za-z0-9_])OOS\s*(?:AUC\s*)?\{|(?<![A-Za-z0-9_])wins?\s+\{")
+# 2026-12-17 (Lane B, ITEM 99): profit-maker-credit.py prints its hit rate as `hitR={x:>4.1f}%`
+# (share of legs L['pnl']>0), a shape neither METRIC nor HITARM matched, so the file scored
+# ZERO arms and a zero-arm file read PASS. Measured: 1 metric word-line, 0 arms.
+METRIC = re.compile(r"win[ _-]?rate|winrate|win%|\bwin(?:%?\[[A-Za-z_]+\]|%)?\s*=|AUC|Brier|brier|hit rate|hit%|(?<![A-Za-z0-9_])hitR\s*=|(?<![A-Za-z0-9_])OOS\s*(?:AUC\s*)?\{|(?<![A-Za-z0-9_])wins?\s+\{")
 EMIT = re.compile("print[(]|console[.]log|console[.]warn|console[.]error")
 
 # 2026-11-26 (Lane B): the profit-* family prints its win rate as `hit {s['hit']:.1f}%` and its
@@ -96,6 +99,7 @@ METRIC_STRICT = re.compile(
     r"|(?<![A-Za-z0-9])[Bb]rier(?![A-Za-z0-9_])"
     r"|(?<![A-Za-z0-9_])hit rate(?![A-Za-z0-9_])"
     r"|(?<![A-Za-z0-9_])hit%(?![A-Za-z0-9_])"
+    r"|(?<![A-Za-z0-9_])hitR\s*="
     r"|(?<![A-Za-z0-9_])OOS\s*(?:AUC\s*)?\{"
     r"|(?<![A-Za-z0-9_])wins?\s+\{")
 HITARM_STRICT = re.compile(r"(?<![A-Za-z0-9_])(?:hit|hits|wins?)(?![A-Za-z0-9_])", re.I)
@@ -135,7 +139,7 @@ DERIV = {
     # from a PnL comparison; OUTCOME accepts a flag constructed from the resolve value.
     "EXIT": re.compile(r"realizedPnl[^\n]{0,24}>\s*0|\[\"pnl\"\][^\n]{0,12}>\s*0|roi_net\s*>\s*0|"
                        r"implied_exit\(|[\"\']won[\"\']\s*[:=][^\n]{0,20}\bpnl\b\s*[<>]|"
-                       r"r\[.pnl.\] > 0", re.I),
+                       r"\[[\"']pnl[\"']\][^\n]{0,12}>\s*0", re.I),  # 2026-12-17: was literal-spaces double-quote only
     "OUTCOME": re.compile(r"y_side_win|finalOutcome|didOutcomeWin|tokens\[\]\.winner|"
                           r"\[\"winner\"\]|winning_outcome_label|\.upper\(\)\s*==\s*win|"
                           r"resn\[[^\]]*\]\s*==|\by_win\b|_payout\b", re.I),
@@ -650,6 +654,16 @@ def self_test():
     desc, _desu = classify(['def arm(name, cond):', '    print(name, cond)', '',
                             'arm("hit% header arm is counted", cond)'], join=True)
     arm("a descriptive string passed to a printing helper is NOT a layout arm", not desc)
+    # 2026-12-17 (Lane B, ITEM 99): the `hitR={x}%` form (invisible before today) and the
+    # single-quoted, unspaced pnl comparison that made derive() blind to an EXIT derivation.
+    hr, hru = classify(['print(f"   <0.20 n= 111 ROI= +20.9% hitR={h:>4.1f}% avgPx=0.113")'])
+    arm("hitR= form (invisible before 2026-12-17) is counted AND fails unnamed",
+        len(hr) == 1 and len(hru) == 1)
+    hrn, hrnu = classify(['print("[basis EXIT: realizedPnl sign]")',
+                          'print(f"   <0.20 n= 111 ROI= +20.9% hitR={h:>4.1f}% avgPx=0.113")'])
+    arm("...and is clean once a banner names it", len(hrn) == 1 and not hrnu)
+    arm("derive sees a single-quoted unspaced pnl comparison as EXIT",
+        derive(["hit = sum(1 for l in b if l['pnl']>0)"]) == ["EXIT"])
     import tempfile
     with tempfile.TemporaryDirectory() as td:
         os.makedirs(os.path.join(td, "scripts"))
