@@ -387,8 +387,9 @@ def main():
         f"{d}:{100.0 * v[1] / max(1, v[0]):.0f}%" for d, v in sorted(byday.items())))
     print("  cohort filled legs:")
     for r in sorted([r for r in cohort if r["fillStatus"] == "filled"], key=lambda x: x["openedAt"]):
+        pnl_s = f"{r['realizedPnl']:+.2f}" if r["realizedPnl"] is not None else "None"
         print(f"    {m(r['openedAt'])} {r['marketId'][:40]:40s} px={r['entryPrice']:.3f} "
-              f"clip=${r['simulatedPositionSize']:.2f} pnl={r['realizedPnl']:+.2f} {r['status']}")
+              f"clip=${r['simulatedPositionSize']:.2f} pnl={pnl_s:>7s} {r['status']}")
 
     # --- D. VERTICAL ATTRIBUTION + ESPORTS UNLOCK CHECK -------------------------------
     print("\n=== D. FILLED BY VERTICAL (all lanes) + FLOW MIGRATION ===")
