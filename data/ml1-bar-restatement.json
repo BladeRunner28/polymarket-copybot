@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T11:42:16.710Z",
+  "generatedAt": "2026-12-18T11:42:19.596Z",
   "enforcement": {
     "form": "relative",
     "comparator": "price-only (entry_price)",
@@ -186,18 +186,18 @@
   "fitPopulation": {
     "label": "training_data.csv",
     "role": "the file the ML-1 fit actually uses — this is where the retired absolute form turns unreachable",
-    "provenance": "training_data.csv | boundary 2026-08-21T00:00:00.000Z | train n=2300 | test n=3896 | eras train [pre-kelly-v1-48:2300] test [exposure-v58plus:2067,pre-kelly-v1-48:983,kelly-window-v49-57:846] | eras on both sides: pre-kelly-v1-48 | purged 500 train rows labelled after the boundary",
+    "provenance": "training_data.csv | boundary 2026-08-21T00:00:00.000Z | train n=2300 | test n=3918 | eras train [pre-kelly-v1-48:2300] test [exposure-v58plus:2089,pre-kelly-v1-48:983,kelly-window-v49-57:846] | eras on both sides: pre-kelly-v1-48 | purged 500 train rows labelled after the boundary",
     "priceOnly": {
-      "auc": 0.725978140367053,
-      "brier": 0.2129619055107826
+      "auc": 0.726316364157868,
+      "brier": 0.21275819127361123
     },
     "inForceBar": {
       "form": "relative",
       "comparator": "price-only (entry_price)",
       "margin": 0.0005,
       "onThisPopulation": {
-        "auc": 0.7264781403670529,
-        "brier": 0.2134619055107826
+        "auc": 0.726816364157868,
+        "brier": 0.21325819127361123
       }
     },
     "retiredAbsoluteBar": {
@@ -205,15 +205,15 @@
       "brier": 0.212,
       "measuredOn": "data/decision-dataset.csv 2026-09-13 (price 0.7285 / 0.2115)",
       "demandedMargin": {
-        "auc": 0.0030218596329469882,
-        "brier": -0.0009619055107825958
+        "auc": 0.0026836358421319373,
+        "brier": -0.0007581912736112362
       }
     },
     "eras": [
       {
         "era": "exposure-v58plus",
-        "n": 2067,
-        "priceAuc": 0.6916482025210922
+        "n": 2089,
+        "priceAuc": 0.6919636405676465
       },
       {
         "era": "kelly-window-v49-57",
@@ -229,11 +229,11 @@
     "arms": [
       {
         "arm": "entry_price",
-        "auc": 0.725978140367053,
-        "brier": 0.2129619055107826,
+        "auc": 0.726316364157868,
+        "brier": 0.21275819127361123,
         "comparatorHere": {
-          "auc": 0.725978140367053,
-          "brier": 0.2129619055107826
+          "auc": 0.726316364157868,
+          "brier": 0.21275819127361123
         },
         "inForce": {
           "auc": false,
@@ -248,11 +248,11 @@
       },
       {
         "arm": "detected_price",
-        "auc": 0.7123890004829645,
-        "brier": 0.21764075243840103,
+        "auc": 0.7127375561432138,
+        "brier": 0.21741799298111542,
         "comparatorHere": {
-          "auc": 0.725978140367053,
-          "brier": 0.2129619055107826
+          "auc": 0.726316364157868,
+          "brier": 0.21275819127361123
         },
         "inForce": {
           "auc": false,
@@ -267,11 +267,11 @@
       },
       {
         "arm": "copy_score",
-        "auc": 0.5573716576659642,
+        "auc": 0.5576907511185184,
         "brier": null,
         "comparatorHere": {
-          "auc": 0.725978140367053,
-          "brier": 0.2129619055107826
+          "auc": 0.726316364157868,
+          "brier": 0.21275819127361123
         },
         "inForce": {
           "auc": false,
@@ -286,11 +286,11 @@
       },
       {
         "arm": "wallet_quality_score",
-        "auc": 0.5101282600105375,
+        "auc": 0.5101682503742881,
         "brier": null,
         "comparatorHere": {
-          "auc": 0.725978140367053,
-          "brier": 0.2129619055107826
+          "auc": 0.726316364157868,
+          "brier": 0.21275819127361123
         },
         "inForce": {
           "auc": false,
@@ -305,11 +305,11 @@
       },
       {
         "arm": "entry_timing_score",
-        "auc": 0.5438402814365999,
+        "auc": 0.5441418209631753,
         "brier": null,
         "comparatorHere": {
-          "auc": 0.725978140367053,
-          "brier": 0.2129619055107826
+          "auc": 0.726316364157868,
+          "brier": 0.21275819127361123
         },
         "inForce": {
           "auc": false,
@@ -324,11 +324,11 @@
       },
       {
         "arm": "thesis_score",
-        "auc": 0.5107566627151388,
+        "auc": 0.5102558468254503,
         "brier": null,
         "comparatorHere": {
-          "auc": 0.725978140367053,
-          "brier": 0.2129619055107826
+          "auc": 0.726316364157868,
+          "brier": 0.21275819127361123
         },
         "inForce": {
           "auc": false,

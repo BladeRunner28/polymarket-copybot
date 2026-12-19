@@ -1,31 +1,31 @@
 {
-  "built_at": "2026-12-17T11:42:43Z",
+  "built_at": "2026-12-18T11:42:46Z",
   "power": {
-    "decisions": 93793,
-    "distinct_markets": 61275,
+    "decisions": 93893,
+    "distinct_markets": 61364,
     "distinct_wallets": 449,
     "note": "rows inside a market share one label -> effective n is the MARKET count, so every CI must cluster on market_id"
   },
   "y_side_win": {
-    "1": 53174,
-    "0": 14708,
-    "null": 25911
+    "1": 53170,
+    "0": 14716,
+    "null": 26007
   },
   "coverage_by_month": {
     "2026-07": {
-      "unlabeled": 1675,
-      "labeled": 4309,
-      "win": 3121
+      "unlabeled": 1676,
+      "labeled": 4308,
+      "win": 3120
     },
     "2026-08": {
-      "labeled": 27968,
-      "win": 21886,
-      "unlabeled": 6307
+      "labeled": 27961,
+      "win": 21879,
+      "unlabeled": 6314
     },
     "2026-09": {
-      "labeled": 30752,
-      "win": 24691,
-      "unlabeled": 5921
+      "labeled": 30748,
+      "win": 24687,
+      "unlabeled": 5925
     },
     "2026-10": {
       "unlabeled": 4158,
@@ -38,25 +38,25 @@
       "win": 2997
     },
     "2026-12": {
-      "unlabeled": 1793,
-      "labeled": 455,
-      "win": 241
+      "unlabeled": 1877,
+      "labeled": 471,
+      "win": 249
     }
   },
   "database": "/Users/xsnyde2/polymarket-copybot/prisma/dev.db",
-  "markets": 57795,
-  "decisions": 93793,
+  "markets": 57884,
+  "decisions": 93893,
   "label_mix": {
-    "no": 54911,
-    "never_acted": 87773,
-    "has_snapshot": 89873,
-    "no_research_cat": 41129,
-    "yes": 12981,
-    "acted_any": 6020,
+    "no": 54909,
+    "never_acted": 87850,
+    "has_snapshot": 89973,
+    "no_research_cat": 41210,
+    "yes": 12987,
+    "acted_any": 6043,
     "no_market": 3838,
     "no_snapshot": 3920,
-    "abstain_open": 22063,
-    "research_cat": 52664
+    "abstain_open": 22159,
+    "research_cat": 52683
   },
   "label_provenance": {
     "method": "last Book snapshot yesPrice >= 0.90 -> YES, <= 0.10 -> NO, else abstain",
@@ -74,5 +74,5 @@
     "sentiment is joined as-of, see scripts/export-sentiment-features.ts"
   ],
   "purge_key": "resolved_at = first snapshot crossing 0.90/0.10; split must purge on this",
-  "elapsed_s": 26.8
+  "elapsed_s": 27.2
 }
