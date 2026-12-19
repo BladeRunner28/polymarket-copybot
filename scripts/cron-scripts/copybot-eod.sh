@@ -91,7 +91,7 @@ $BOUNDED --timeout 120 --label "verify:bankroll-limits" -- npm run --silent veri
 # Non-fatal — a red audit must not cost the day's report — but rc is echoed and named, and the
 # full run is kept at logs/cron/approval-apply-audit.log so the default-only capture cannot hide it.
 AUD_TMP=$(mktemp "${TMPDIR:-/tmp}/copybot-eod-apply-audit.XXXXXX")
-if python3 scripts/approval-apply-audit.py --json data/approval-apply-state.json >"$AUD_TMP" 2>&1; then AUD_RC=0; else AUD_RC=$?; fi
+if $BOUNDED --timeout 180 --label "approval-apply-audit" -- python3 scripts/approval-apply-audit.py --json data/approval-apply-state.json >"$AUD_TMP" 2>&1; then AUD_RC=0; else AUD_RC=$?; fi
 cat "$AUD_TMP" >> logs/cron/approval-apply-audit.log
 grep -E "reconciliation:|UNTRACED \(nothing names it" "$AUD_TMP" \
   || echo "[EOD] approval-apply-audit printed no reconciliation/UNTRACED line — treat the approved-vs-applied read as UNVERIFIED"
@@ -122,7 +122,7 @@ rm -f "$DSR_TMP"
 # (see the NON-POSITIONAL CAPTURE note above); the exit code still fails the EOD, but only
 # after the body is in the log.
 RPT_TMP=$(mktemp "${TMPDIR:-/tmp}/copybot-eod-report.XXXXXX")
-if npm run --silent report:daily >"$RPT_TMP" 2>&1; then RPT_RC=0; else RPT_RC=$?; fi
+if $BOUNDED --timeout 900 --label "report:daily" -- npm run --silent report:daily >"$RPT_TMP" 2>&1; then RPT_RC=0; else RPT_RC=$?; fi
 show_run "report:daily" "$RPT_TMP"
 rm -f "$RPT_TMP"
 [ "$RPT_RC" -eq 0 ] || { echo "[EOD] report:daily FAILED (rc=$RPT_RC) — body above, EOD marked failed"; exit "$RPT_RC"; }
@@ -130,13 +130,28 @@ rm -f "$RPT_TMP"
 # the dashboard Performance page + the 18:00 Discord report next day.
 # 2026-11-22: 43 lines vs `tail -30` — whole price-band block was being cut (see above).
 CAL_TMP=$(mktemp "${TMPDIR:-/tmp}/copybot-eod-calibration.XXXXXX")
-if python3 scripts/analyze-calibration.py >"$CAL_TMP" 2>&1; then CAL_RC=0; else CAL_RC=$?; fi
+if $BOUNDED --timeout 300 --label "analyze-calibration" -- python3 scripts/analyze-calibration.py >"$CAL_TMP" 2>&1; then CAL_RC=0; else CAL_RC=$?; fi
 show_run "analyze-calibration" "$CAL_TMP"
 rm -f "$CAL_TMP"
 [ "$CAL_RC" -eq 0 ] || { echo "[EOD] analyze-calibration FAILED (rc=$CAL_RC) — body above"; exit "$CAL_RC"; }
 # Insider/anomaly wallet scoring (v40, Homerun audit) — stores scores, alerts
 # Discord when a tracked wallet trips the flagged/watch thresholds.
-npx tsx scripts/score-insiders.ts 2>&1 | tail -15
+# 2026-12-19 self-audit (Lane B): this line and six other steps (approval-apply-audit,
+# report:daily, analyze-calibration, wallet-status-split, edge-copy-cost,
+# event-family-concentration) were the pre-report steps NOT wrapped in $BOUNDED, so the header's
+# "EVERY pre-report step is BOUNDED" claim was false for 7 of the chain's 14 external commands:
+# a step hanging on the SQLite lock here would again consume the harness ceiling and take
+# report:daily with it, the exact 2026-11-13 mode. Measured 2026-12-19 06:5x CST: all four tail
+# steps finish in 0.3-1.0 s (score-insiders 0.72 s, wallet-status-split 0.28 s, edge-copy-cost
+# 0.40 s, event-family-concentration 0.25 s), so the deadlines are hang guards, not runtime
+# limits. score-insiders is FATAL on error (it raises alerts of its own — a silent WARN would be
+# an alert path that delivers nowhere), so its rc is recorded here and re-raised AFTER
+# report:daily below: a dead scorer costs the alert, not the day.
+if $BOUNDED --timeout 300 --label "score-insiders" -- npx tsx scripts/score-insiders.ts 2>&1 | tail -15; then
+  INSIDER_RC=0
+else
+  INSIDER_RC=$?
+fi
 
 # tuning review #33 rec 2 (user-approved 2026-09-22): READ-ONLY C-200 realized-PnL
 # split across the wallet's CURRENT status. One greppable line per EOD run so the
@@ -144,7 +159,7 @@ npx tsx scripts/score-insiders.ts 2>&1 | tail -15
 # same-day SQL re-run instead of being re-derived from a fresh ad-hoc query each
 # cycle. Measurement only — it gates nothing, so a failure here is a warning, not
 # an EOD failure.
-npx tsx scripts/wallet-status-split.ts 2>&1 | tail -2 || echo "WARN: wallet-status-split failed (measurement only, EOD unaffected)"
+$BOUNDED --timeout 120 --label "wallet-status-split" -- npx tsx scripts/wallet-status-split.ts 2>&1 | tail -2 || echo "WARN: wallet-status-split failed or was bounded out (measurement only, EOD unaffected)"
 
 # polycopy-edge-cost-pair (2026-09-23): the daily report now carries the EDGE /
 # COPY-COST pair (src/lib/copy-cost.ts → src/lib/report.ts). This READ-ONLY
@@ -154,7 +169,7 @@ npx tsx scripts/wallet-status-split.ts 2>&1 | tail -2 || echo "WARN: wallet-stat
 # warning, not an EOD failure. The script prints 8 lines (one-liner, window,
 # report block, ALL-LEGS reconciliation, reproduce) — tail -10 keeps all of them,
 # including the greppable first line.
-npx tsx scripts/edge-copy-cost.ts 2>&1 | tail -10 || echo "WARN: edge-copy-cost failed (measurement only, EOD unaffected)"
+$BOUNDED --timeout 120 --label "edge-copy-cost" -- npx tsx scripts/edge-copy-cost.ts 2>&1 | tail -10 || echo "WARN: edge-copy-cost failed or was bounded out (measurement only, EOD unaffected)"
 
 # tuning review #38 rec 2 (user-approved 2026-09-28; carried from #36 R1 for a 3rd
 # cycle): READ-ONLY concentration of the C-200 OPEN book by EVENT FAMILY. Why: the
@@ -166,4 +181,8 @@ npx tsx scripts/edge-copy-cost.ts 2>&1 | tail -10 || echo "WARN: edge-copy-cost 
 # concentration (tuning #48 rec 1, approved 2026-10-07: a family can be eight city bets or
 # ONE wallet's weather book); tail -8 keeps all six lines. Measurement only (no rule,
 # size or cap reads it), so a failure is a warning, not an EOD failure.
-npx tsx scripts/event-family-concentration.ts 2>&1 | tail -8 || echo "WARN: event-family-concentration failed (measurement only, EOD unaffected)"
+$BOUNDED --timeout 120 --label "event-family-concentration" -- npx tsx scripts/event-family-concentration.ts 2>&1 | tail -8 || echo "WARN: event-family-concentration failed or was bounded out (measurement only, EOD unaffected)"
+
+# 2026-12-19 self-audit: re-raise a score-insiders failure only now, after report:daily has run
+# and written its DailyReport row (it is the only pre-report step whose rc is carried here).
+[ "${INSIDER_RC:-0}" -eq 0 ] || { echo "[EOD] score-insiders FAILED (rc=$INSIDER_RC) — insider scores/alerts did NOT run this cycle; the report above still went out"; exit "$INSIDER_RC"; }
