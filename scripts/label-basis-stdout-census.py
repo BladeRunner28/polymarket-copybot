@@ -398,6 +398,32 @@ def formatting_helpers(lines):
     return out
 
 
+# 2026-12-19 (Lane B, ITEM 102): scripts/profit-outcome-basis-remark.py builds its section-2
+# column header into a VARIABLE (`hdr = (f"\n  {'lane':13}...{'labHit':>7}...{'tokHit':>7}...")`)
+# and prints it as `print(hdr)`, while its row prints carry only dict lookups
+# (`d['hit_lab']:7.1f`) -- no statement in the file carries a metric WORD beside a rendered value,
+# so it scored ZERO arms and a zero-arm file read PASS. Recall: an assignment whose string renders
+# >=3 quoted column labels and >=1 hit/win metric label is a header layout; the `print(<var>)`
+# statement that prints it is the table-header arm (the same arm HEADER_HIT counts when the
+# layout is printed inline).
+LABELQ = re.compile(r"\{\s*['\"]([^'\"]{1,24})['\"]\s*:")
+METRIC_LABEL = re.compile(r"(?i)(?:^hits?%?$|hit$|hit%|hit rate|^wins?%?$|win%|win rate|^auc$|auc$|brier)")
+HDR_ASSIGN = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*\(?\s*[rbfu]{0,2}[\"']")
+
+
+def header_layout_vars(lines, skip=None):
+    """Names of variables holding a printed COLUMN-HEADER layout that names a hit/win metric."""
+    out = set()
+    for _i, s, _e, _n in logical_py(lines, skip):
+        m = HDR_ASSIGN.match(s)
+        if not m:
+            continue
+        labels = LABELQ.findall(s)
+        if len(labels) >= 3 and any(METRIC_LABEL.search(x.strip()) for x in labels):
+            out.add(m.group(1))
+    return out
+
+
 def classify(lines, skip=None, join=False):
     """Arms in one file: (line, text, named?) for every printed probability metric."""
     metric, last, banner = [], -1000, None
@@ -410,6 +436,7 @@ def classify(lines, skip=None, join=False):
                 printed |= set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", _s))
     helpers = printing_helpers(lines) if join else set()
     fmthelp = formatting_helpers(lines) if join else set()
+    hvars = header_layout_vars(lines, skip) if join else set()
     for i, l, _end, names in seq:
         s = l.strip()
         if not s or s[0] in ("#", "*"):
@@ -446,6 +473,10 @@ def classify(lines, skip=None, join=False):
             metric.append((i, s, named))
             continue
         header = HEADER_HIT.search(s)
+        if not header and hvars and names is not None and any(
+                re.search(r"(?<![A-Za-z0-9_])print\s*\(\s*%s\s*\)" % re.escape(v), s)
+                for v in hvars):
+            header = True
         if not header and not (VALUE.search(s) or RENDERS.search(s)
                                or (RENDERS_ARG.search(s) and has_metric_word(s))):
             continue
@@ -776,6 +807,26 @@ def self_test():
     arm("...and is clean once a banner names it", len(hrn) == 1 and not hrnu)
     arm("derive sees a single-quoted unspaced pnl comparison as EXIT",
         derive(["hit = sum(1 for l in b if l['pnl']>0)"]) == ["EXIT"])
+    # 2026-12-19 (Lane B, ITEM 102): the header-VARIABLE class -- a column header built into a
+    # variable (`hdr = f"  {'lane':13}...{'labHit':>7}...{'tokHit':>7}..."`) and printed as
+    # `print(hdr)`, while the rows render only dict lookups (`d['hit_lab']:7.1f`). Invisible
+    # before today: profit-outcome-basis-remark.py scored ZERO arms.
+    hv, hvu = classify(["def bands(legs):",
+                        "    hdr = f\"  {'lane':13}{'labHit':>7}{'tokHit':>7}\"",
+                        "    print(hdr)",
+                        "    print(f\"  {'x':13}{'1':>7}\")"], join=True)
+    arm("a header-variable table (invisible before 2026-12-19) is counted AND fails unnamed",
+        len(hv) == 1 and len(hvu) == 1)
+    hvn, hvnu = classify(['print("[basis OUTCOME: venue winner]")',
+                          "def bands(legs):",
+                          "    hdr = f\"  {'lane':13}{'labHit':>7}{'tokHit':>7}\"",
+                          "    print(hdr)"], join=True)
+    arm("...and is clean once a banner names the file", len(hvn) == 1 and not hvnu)
+    hvp, _ = classify(['hdr = "  the hit rate is described in prose above"',
+                       "print(hdr)"], join=True)
+    arm("a header variable holding PROSE about a metric is not an arm", not hvp)
+    hvs, _ = classify(["hdr = f\"  {'a':4}{'b':4}\"", "print(hdr)"], join=True)
+    arm("a header variable with no hit/win metric label is not an arm", not hvs)
     import tempfile
     with tempfile.TemporaryDirectory() as td:
         os.makedirs(os.path.join(td, "scripts"))

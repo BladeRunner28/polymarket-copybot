@@ -134,6 +134,11 @@ def hit_excess(L):
     return 100.0 * (sum(1 for x in L if x["booked"] > 0) / len(L) - sum(x["px"] for x in L) / len(L))
 
 
+print("[basis EXIT: table() columns 'EXIT%' and 'hit' count legs with booked > 0, where booked IS "
+      "PaperTrade.realizedPnl (the exit sign), NOT the venue winner; 'excess' = hit% - mean entry "
+      "price; 'OUTCOME%' reads the venue label via OutcomeReview.finalOutcome; cost = "
+      "simulatedPositionSize; population = settled status='resolved' legs, isDemo=0, deduped; "
+      "clock = openedAt; level = one deduped leg]")
 def table(title, L, show_outcome=True):
     print(f"\n{title}  (n={len(L)}, cost=${sum(x['cost'] for x in L):,.2f})")
     hdr = f"  {'band':10s} {'n':>4s} {'cost':>9s} {'EXIT%':>8s} {'CI95':>18s} {'hit':>6s} {'meanP':>6s} {'excess':>7s}"

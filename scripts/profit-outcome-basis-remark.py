@@ -468,6 +468,14 @@ def section_bands(legs):
     print("  ROI = notional-weighted on dollars at risk. restated re-prices ONLY resolved legs, so a")
     print("  cell can move at most by its resolved share (res%ntl). CI is market-clustered on the")
     print("  token-basis arm over the re-marked legs.")
+    print("[basis OUTCOME: 'tokHit' = share of re-marked legs where the HELD token is the venue "
+          "winner (tokens[].winner, keyless CLOB archive) -- the OUTCOME basis; 'labHit' = share of "
+          "the same legs where the FILED outcome label names the winning token (the LABEL basis the "
+          "ledger booked, NOT settlement of the held token); 'be' = mean entry price (breakeven "
+          "arithmetic, not an observed rate); population = settled PaperTrade legs status IN "
+          "('closed','resolved'), isDemo=0, realizedPnl not null, deduped first per "
+          "(bot|wallet|market|outcome); re-marking covers resolved legs only; clock = openedAt; "
+          "level = one deduped leg]")
     hdr = (f"\n  {'lane':13}{'band':9}{'n':>5}{'ntl':>8}{'filed':>8}{'restated':>9}{'delta':>7}"
            f"{'res%':>6}{'mark%':>6}{'named%':>7}{'labHit':>7}{'be':>6}{'tokHit':>7}"
            f"{'tokROI':>8}{'dis':>5}  {'CI tok':>16}")
