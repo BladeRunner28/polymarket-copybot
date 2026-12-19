@@ -28,7 +28,9 @@ BASIS (same as the committed predecessors profit-20261215/16/17.py):
   hit%   = realizedPnl > 0 (EXIT sign); outcome basis (hit = OutcomeReview.finalOutcome
            matches the leg's outcome token, break-even hit rate = entry price) is
            labelled wherever used.
-Read-only: prisma/dev.db mode=ro&immutable=1. Writes nothing.
+Read-only: prisma/dev.db mode=ro. Writes nothing.
+(2026-12-19 Lane B: was mode=ro&immutable=1, which ignores the -wal and reads the last
+checkpoint -- measured on 12-19 it missed 3 settlements incl. a cohort leg.)
 """
 from __future__ import annotations
 
@@ -221,7 +223,7 @@ def kelly_f(excess_pp, mean_px):
 
 def main():
     print(f"READ_1217_MS = {READ_1217_MS} -> {m(READ_1217_MS)} UTC (12-17 review)")
-    con = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro&immutable=1", uri=True)
+    con = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
     rows = [dict(r) for r in con.execute(BASE)]
 
