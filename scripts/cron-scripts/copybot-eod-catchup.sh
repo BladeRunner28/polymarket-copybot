@@ -31,6 +31,34 @@ set -a; source .env; set +a
 
 step() { echo; echo "--- $1 ---"; }
 
+# NON-POSITIONAL CAPTURE (2026-12-19 self-audit, Lane B — same repair the scheduled chain got
+# on 2026-11-22 in copybot-eod.sh, never mirrored into this recovery variant). Measured against
+# the live scripts today (DATA_MODE=live, 06:5x CST):
+#   report:daily        prints 35 lines -> `tail -30` dropped lines 1-5: the title line, the
+#                       calendar-day (closedAt ?? resolvedAt) clock/basis line, the
+#                       "**🤖 STANDARD Bot (Infinite Pool):**" heading, and that lane's PnL and
+#                       Win Rate lines. A catch-up log therefore began mid-book with an
+#                       unlabelled STANDARD Win Rate.
+#   analyze-calibration prints 45 lines -> `tail -30` dropped the header
+#                       ("Calibration analysis (BANKROLL_200, ...)"), the basis/reconciliation
+#                       lines and the WHOLE price-band block; the first surviving row was a bare
+#                       hour line.
+# Print the body whole; only a runaway (>RUN_SHOW_MAX lines) is cut, HEAD + TAIL with the real
+# line count printed so the truncation is visible in the log instead of inferred.
+RUN_SHOW_MAX=400
+show_run() {   # show_run <label> <file>
+  local label=$1 f=$2 n
+  n=$(wc -l < "$f" 2>/dev/null | tr -d ' '); n=${n:-0}
+  if [ "$n" -le "$RUN_SHOW_MAX" ]; then
+    cat "$f"
+  else
+    head -20 "$f"
+    echo "[EOD] $label: body is $n lines, over the $RUN_SHOW_MAX-line log cap — HEAD 20 + TAIL $((RUN_SHOW_MAX - 20)) shown here; the run's full output was NOT written to this log."
+    tail -n $((RUN_SHOW_MAX - 20)) "$f"
+  fi
+  return 0
+}
+
 step "scan:leaderboard"
 npm run --silent scan:leaderboard 2>&1 | tail -1
 
@@ -47,10 +75,16 @@ echo "No read-only preview exists: runRuleUpdate() calls collectSamples()/applyR
 echo "and neither is exposed for a proposal-only probe, so the alternative is running it or not."
 
 step "report:daily"
-npm run --silent report:daily 2>&1 | tail -30
+RPT_TMP=$(mktemp "${TMPDIR:-/tmp}/copybot-eod-catchup-report.XXXXXX")
+npm run --silent report:daily >"$RPT_TMP" 2>&1
+show_run "report:daily" "$RPT_TMP"
+rm -f "$RPT_TMP"
 
 step "analyze-calibration.py (band z / excess return)"
-python3 scripts/analyze-calibration.py 2>&1 | tail -30
+CAL_TMP=$(mktemp "${TMPDIR:-/tmp}/copybot-eod-catchup-calibration.XXXXXX")
+python3 scripts/analyze-calibration.py >"$CAL_TMP" 2>&1
+show_run "analyze-calibration" "$CAL_TMP"
+rm -f "$CAL_TMP"
 
 step "score-insiders.ts"
 npx tsx scripts/score-insiders.ts 2>&1 | tail -15
