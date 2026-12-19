@@ -338,6 +338,12 @@ def main():
     rs = reasons()
     for l in legs:
         l["reason"] = rs.get(l["id"], "")
+    print("[basis OUTCOME: S5's 'actual venue-outcome' hit = share of legs whose venue token winner "
+          "matches our side (pres == 1.0, CLOB tokens[].winner); it is the venue-OUTCOME share, NOT "
+          "realizedPnl>0; every ROI column elsewhere in this script is on the booked realizedPnl basis "
+          "(actual = booked realizedPnl, hold_24h/hold_7d/resolve = the same dollars at risk at the tape "
+          "mark or the venue outcome); population = v68+ early-closed non-demo legs, one per market; "
+          "clock = settlement; level = one leg]")
     print(f"\nEXIT COUNTERFACTUAL — {len(legs)} early-closed legs, {len(set(l['market'] for l in legs))} markets, v{a.min_rule}+")
     print("  fetching the venue tape after each exit (cached) ...")
     with ThreadPoolExecutor(max_workers=6) as ex:
@@ -439,7 +445,7 @@ def main():
               f"(held outcome won {won}/{len(res)})")
         hit_bk = sum(l["px"] for l in res) / len(res)
         print(f"  break-even hit rate on this cohort = mean price {hit_bk*100:.1f}%; "
-              f"actual {won/len(res)*100:.1f}%")
+              f"actual venue-outcome {won/len(res)*100:.1f}%")
     print()
 
     # ---------------------------------------------------------------- S6

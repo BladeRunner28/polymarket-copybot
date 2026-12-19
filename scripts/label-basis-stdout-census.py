@@ -68,7 +68,7 @@ TOKEN_RE = re.compile(r"basis|outcome|(?:^|[^a-z])exit(?:$|[^a-z])|(?:^|[^a-z])m
 # 2026-12-17 (Lane B, ITEM 99): profit-maker-credit.py prints its hit rate as `hitR={x:>4.1f}%`
 # (share of legs L['pnl']>0), a shape neither METRIC nor HITARM matched, so the file scored
 # ZERO arms and a zero-arm file read PASS. Measured: 1 metric word-line, 0 arms.
-METRIC = re.compile(r"win[ _-]?rate|winrate|win%|\bwin(?:%?\[[A-Za-z_]+\]|%)?\s*=|AUC|Brier|brier|hit rate|hit%|(?<![A-Za-z0-9_])hitR\s*=|(?<![A-Za-z0-9_])OOS\s*(?:AUC\s*)?\{|(?<![A-Za-z0-9_])wins?\s+\{")
+METRIC = re.compile(r"win[ _-]?rate|winrate|win%|\bwin(?:%?\[[A-Za-z_]+\]|%)?\s*=|AUC|Brier|brier|hit rate|hit%|(?<![A-Za-z0-9_])hitR\s*=|(?<![A-Za-z0-9_])OOS\s*(?:AUC\s*)?\{|(?<![A-Za-z0-9_])wins?\s+\{|(?<![A-Za-z0-9_])winning legs\s+\{")
 EMIT = re.compile("print[(]|console[.]log|console[.]warn|console[.]error")
 
 # 2026-11-26 (Lane B): the profit-* family prints its win rate as `hit {s['hit']:.1f}%` and its
@@ -90,6 +90,18 @@ NOT_ARM2 = re.compile(r"\bBAR\.|BAR_SLACK|\bin-force bar\b|absolute bar|slack ch
 BREAKEVEN_ARITH = re.compile(
     r"(?:break[- ]?even|breakeven|hurdle)\s+(?:entry\s+)?(?:hit\s+rate|hit\b)|"
     r"breakeven entry|break[- ]?even hit|bnr\s*=", re.I)
+# 2026-12-18 (Lane B, ITEM 101): a breakeven headline that ALSO prints the observed rate is an
+# ARM -- profit-exit-counterfactual.py L441 prints "break-even hit rate on this cohort = mean price
+# 82.1%; actual 66.2%" (the actual = the venue-winner share) and BREAKEVEN_ARITH excluded the WHOLE
+# statement, so the file scored ZERO arms and the printed hit rate read unnamed. Only the literal
+# word `actual` next to a rendered value re-qualifies a breakeven statement: allowing `realised` /
+# `observed` would also pull in profit-velocity.py L1446, whose hit rate is already censused.
+ACTUAL_RATE = re.compile(r"(?<![A-Za-z0-9_])actual\b[^\n]{0,24}?(?:\{|\d+(?:\.\d+)?\s*%)", re.I)
+
+
+def be_only(s):
+    """A statement whose ONLY rate claim is breakeven arithmetic (not an arm)."""
+    return bool(BREAKEVEN_ARITH.search(s)) and not bool(ACTUAL_RATE.search(s))
 # An explicit declaration banner: names the basis for every arm below it in the same file.
 # 2026-11-27 (Lane B, card label-basis-census-blind-join): deciding BLIND needs to see a metric
 # WORD, not a substring of a slug or a filename. `band_winrate` is a variable and
@@ -105,7 +117,8 @@ METRIC_STRICT = re.compile(
     r"|(?<![A-Za-z0-9_])hit%(?![A-Za-z0-9_])"
     r"|(?<![A-Za-z0-9_])hitR\s*="
     r"|(?<![A-Za-z0-9_])OOS\s*(?:AUC\s*)?\{"
-    r"|(?<![A-Za-z0-9_])wins?\s+\{")
+    r"|(?<![A-Za-z0-9_])wins?\s+\{"
+    r"|(?<![A-Za-z0-9_])winning legs\s+\{")
 HITARM_STRICT = re.compile(r"(?<![A-Za-z0-9_])(?:hit|hits|wins?)(?![A-Za-z0-9_])", re.I)
 PATHLIKE = re.compile(r"[A-Za-z0-9_./-]*(?:winrate|win-rate|win_rate)[A-Za-z0-9_./-]*"
                       r"\.(?:json|jsonl|ts|js|py|sh|csv|md)\b", re.I)
@@ -143,10 +156,12 @@ DERIV = {
     # from a PnL comparison; OUTCOME accepts a flag constructed from the resolve value.
     "EXIT": re.compile(r"realizedPnl[^\n]{0,24}>\s*0|\[\"pnl\"\][^\n]{0,12}>\s*0|roi_net\s*>\s*0|"
                        r"implied_exit\(|[\"\']won[\"\']\s*[:=][^\n]{0,20}\bpnl\b\s*[<>]|"
-                       r"\[[\"']pnl[\"']\][^\n]{0,12}>\s*0", re.I),  # 2026-12-17: was literal-spaces double-quote only
+                       r"\[[\"']pnl[\"']\][^\n]{0,12}>\s*0|"
+                       r"pnl_at\([^\n]{0,30}>\s*0|true_pnl\([^\n]{0,30}>\s*0", re.I),  # 2026-12-18: counterfactual-PnL signs
     "OUTCOME": re.compile(r"y_side_win|finalOutcome|didOutcomeWin|tokens\[\]\.winner|"
                           r"\[\"winner\"\]|winning_outcome_label|\.upper\(\)\s*==\s*win|"
-                          r"resn\[[^\]]*\]\s*==|\by_win\b|_payout\b", re.I),
+                          r"resn\[[^\]]*\]\s*==|\by_win\b|_payout\b|"
+                          r"\.get\(\s*[\"']winner[\"']\s*\)", re.I),
 }
 
 # Files whose basis text is documented here. This list is DESCRIPTIVE, not the population:
@@ -376,7 +391,7 @@ def formatting_helpers(lines):
             continue
         if (re.search(r"\breturn\b", l) and (METRIC.search(l) or FMTROW.search(l))
                 and (RENDERS.search(l) or VALUE.search(l))
-                and not (NOT_ARM.search(l) or NOT_ARM2.search(l) or BREAKEVEN_ARITH.search(l))):
+                and not (NOT_ARM.search(l) or NOT_ARM2.search(l) or be_only(l))):
             hit = True
     if cur and hit:
         out.add(cur)
@@ -425,7 +440,7 @@ def classify(lines, skip=None, join=False):
         # metric word (`hit=` lives inside fmt_ex's return f-string, not on the emitting line).
         if fmthelp and any(re.search(r"(?<![A-Za-z0-9_])%s\s*\(" % re.escape(h), s)
                            for h in fmthelp):
-            if NOT_ARM.search(s) or NOT_ARM2.search(s) or BREAKEVEN_ARITH.search(s):
+            if NOT_ARM.search(s) or NOT_ARM2.search(s) or be_only(s):
                 continue
             named = (i - last <= 12) or banner is not None
             metric.append((i, s, named))
@@ -434,7 +449,7 @@ def classify(lines, skip=None, join=False):
         if not header and not (VALUE.search(s) or RENDERS.search(s)
                                or (RENDERS_ARG.search(s) and has_metric_word(s))):
             continue
-        if NOT_ARM.search(s) or NOT_ARM2.search(s) or BREAKEVEN_ARITH.search(s):
+        if NOT_ARM.search(s) or NOT_ARM2.search(s) or be_only(s):
             continue
         if not (METRIC.search(s) or HITARM.search(s) or header):
             continue
@@ -490,7 +505,7 @@ def explain(lines, skip, py, metric):
             why = "NOT_ARM (%s)" % m.group(0)[:26]
         elif NOT_ARM2.search(s):
             why = "BAR CONSTANT"
-        elif BREAKEVEN_ARITH.search(s):
+        elif be_only(s):
             why = "BREAKEVEN ARITHMETIC"
         elif not has_metric_word(s):
             why = "SLUG/PATH, not a metric word"
@@ -561,7 +576,7 @@ def table_header_rows(lines, skip, join=True):
             continue
         if VALUE.search(s) or RENDERS.search(s):
             continue
-        if NOT_ARM.search(s) or NOT_ARM2.search(s) or BREAKEVEN_ARITH.search(s):
+        if NOT_ARM.search(s) or NOT_ARM2.search(s) or be_only(s):
             continue
         if len(COLS.findall(s)) < 3:   # a column layout, not a sentence
             continue
@@ -730,6 +745,24 @@ def self_test():
                        '    return "the hit rate is described in prose above"', '',
                        'print(f"  {note(s)}")'], join=True)
     arm("a helper returning PROSE about a metric is not an arm", not fhp)
+    # 2026-12-18 (Lane B, ITEM 101): a breakeven statement that ALSO prints the observed rate, and
+    # the `winning legs {n}` win-count shape (profit-taker-entry.py L456, unseen before today).
+    ac, acu = classify(['print(f"  break-even hit rate on this cohort = mean price {bk*100:.1f}%; "',
+                        '      f"actual {won/len(res)*100:.1f}%")'], join=True)
+    arm("a breakeven line that ALSO prints the ACTUAL rate is counted AND fails unnamed",
+        len(ac) == 1 and len(acu) == 1)
+    acn, acnu = classify(['print("[basis OUTCOME: venue winner]")',
+                          'print(f"  break-even hit rate = mean price {bk*100:.1f}%; actual {w*100:.1f}%")'],
+                         join=True)
+    arm("...and is clean once a banner names it", len(acn) == 1 and not acnu)
+    bonly, _ = classify(['print(f"  break-even hit rate on this cohort = mean price {bk*100:.1f}%")'])
+    arm("a breakeven-ONLY statement is still NOT an arm", not bonly)
+    wlg, wlgu = classify(['print(f"  distinct markets {len(mks)}, legs {len(fav)}, winning legs {wins}")'])
+    arm("a `winning legs {{n}}` win COUNT is counted AND fails unnamed",
+        len(wlg) == 1 and len(wlgu) == 1)
+    arm("derive sees a pnl_at(...) comparison as EXIT",
+        derive(['wins = sum(1 for l in fav if pnl_at(l, l["mkt_ask"]) > 0)']) == ["EXIT"])
+    arm("derive sees a .get(\"winner\") read as OUTCOME", derive(['w = tk.get("winner")']) == ["OUTCOME"])
     desc, _desu = classify(['def arm(name, cond):', '    print(name, cond)', '',
                             'arm("hit% header arm is counted", cond)'], join=True)
     arm("a descriptive string passed to a printing helper is NOT a layout arm", not desc)

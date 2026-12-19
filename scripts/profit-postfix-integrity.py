@@ -54,7 +54,12 @@ MIRROR_TOL = 0.06
 SEP_TOL = 0.10
 
 
-print("[basis EXIT: realizedPnl>0 on the closed leg (true-price rows use true_pnl) -- every hit/win-rate column this script prints]")
+# 2026-12-18 (Lane B, ITEM 101): this banner used to be printed AT IMPORT, so every script that
+# `_mod()`-imports this file (19 of them) opened its own stdout with an EXIT basis line claiming
+# "every hit/win-rate column this script prints" -- a claim about ANOTHER script's columns. It is
+# now printed only when this file is run itself, and importers state their own basis.
+if __name__ == "__main__":
+    print("[basis EXIT: realizedPnl>0 on the closed leg (true-price rows use true_pnl) -- every hit/win-rate column this script prints]")
 
 def band_name(lo, hi):
     return "0.8-1.0" if hi > 1 else f"{lo:.1f}-{hi:.1f}"

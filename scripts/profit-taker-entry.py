@@ -221,6 +221,12 @@ def main():
     ap.add_argument("--min-rule", type=int, default=MIN_RULE)
     a = ap.parse_args()
 
+    print("[basis EXIT: 'winning legs' = legs whose PnL re-priced at the QUOTED ASK entry is > 0 "
+          "(pnl_at(l, mkt_ask) > 0: an exit sign on a counterfactual entry the book never paid -- NOT "
+          "booked realizedPnl and NOT venue settlement); ROI columns = pnl_at(price)/simulatedPositionSize "
+          "on the same exit, dollars at risk rescaled; the bid arm IS the booked realizedPnl; "
+          "population = regime >= v68 settled legs, first per bot|wallet|market|outcome, mapped to a "
+          "snapshot; clock = dispatch (openedAt); level = one deduped leg]")
     print("=" * 94)
     print("TAKER-ENTRY VALUATION — one exit, three entry prices: our bid / the mid / the quoted ask")
     print("=" * 94)

@@ -230,6 +230,10 @@ def hdr(t):
 
 
 def main():
+    print("[basis EXIT: hit = share of legs whose true-price PnL is > 0 (ppi.true_pnl at the leg's true "
+          "price -- a PnL sign, NOT venue settlement); avgP = mean true entry price; edge pp = "
+          "(hit - avgP)*100; f* = kelly fraction; population = non-demo deduped risk legs (rows labelled "
+          "finished / resolved); clock = openedAt; level = one deduped leg]")
     print(f"instrument: profit-band-clip-preflight.py  (imports profit-postfix-integrity)")
     print(f"DB: {ppi.DB}")
     legs = ppi.load_legs()
