@@ -164,6 +164,7 @@ def stats(rows):
     clips = sorted(r["simulatedPositionSize"] or 0 for r in rows)
     return {
         "n": n, "cost": round(cost, 2), "pnl": round(pnl, 2),
+        "cost_raw": cost, "pnl_raw": pnl,
         "roi_pct": round(100.0 * pnl / cost, 1) if cost else None,
         "win_pct": round(100.0 * wins / n, 1),
         "wins": wins,
@@ -732,9 +733,9 @@ def main():
           abs(stats(sub100)["cost"] + stats(w100)["cost"] - stats(filled)["cost"]) < 0.01
           and abs(stats(sub100)["pnl"] + stats(w100)["pnl"] - stats(filled)["pnl"]) < 0.01)
     check("v77 created before v78 created", v77_ms < rs_v[78]["createdAt"])
-    check("post-v77 band partition reconciles to the post-v77 book",
-          abs(sum(stats(v)["cost"] for v in byfol_b.values()) - tot_cost) < 0.01
-          and abs(sum(stats(v)["pnl"] for v in byfol_b.values()) - tot_pnl) < 0.01)
+    check("post-v77 band partition reconciles to the post-v77 book (unrounded)",
+          abs(sum(stats(v)["cost_raw"] for v in byfol_b.values()) - tot_cost) < 1e-6
+          and abs(sum(stats(v)["pnl_raw"] for v in byfol_b.values()) - tot_pnl) < 1e-6)
     check("v78 is active and doubles shortTtrPremiumBandFactor",
           v78_rules.get("shortTtrPremiumBandFactor") == 4
           and v77_rules.get("shortTtrPremiumBandFactor") == 2)
