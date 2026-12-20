@@ -153,7 +153,8 @@ for (const cand of candidates) {
         ` | features ${cand.usedKeys.length}${cand.droppedKeys.length ? ` (unavailable here: ${cand.droppedKeys.join(", ")})` : ""}` +
         ` | l2=${picked.l2} on an inner time-ordered holdout (n=${picked.innerN}; ` +
         `${Object.entries(picked.innerAuc).map(([k, v]) => `${k}:${fmt(v, 3)}`).join(" ")})` +
-        ` | in-sample AUC ${fmt(model.aucInsample)} logloss ${fmt(model.logLoss)} iters ${model.iters}`
+        ` | in-sample AUC ${fmt(model.aucInsample)} logloss ${fmt(model.logLoss)} iters ${model.iters}` +
+        ` | label basis EXIT (pnl_net_entry>0)`
     );
 
     return (l: Leg) => {

@@ -92,7 +92,8 @@ function main() {
   const winLabels = yWinSplit.test.map((l) => ((l as Leg & { yWin: number }).yWin === 1 ? 1 : 0));
   console.log(
     `\n  cross-check label y_win (realizedPnl>0): price-only AUC ${fmt(auc(yWinSplit.test.map((l) => l.price), winLabels))}` +
-      ` Brier ${fmt(brier(yWinSplit.test.map((l) => l.price), winLabels))} (recorded: 0.7331 / 0.2079)`
+      ` Brier ${fmt(brier(yWinSplit.test.map((l) => l.price), winLabels))} (recorded: 0.7331 / 0.2079)` +
+      ` | label basis EXIT (realizedPnl>0)`
   );
   (artifact as Record<string, unknown>)["decision-dataset y_win cross-check"] = {
     auc: auc(yWinSplit.test.map((l) => l.price), winLabels),

@@ -598,7 +598,7 @@ async function main() {
   console.log(
     `  top-5 winners carry ${pct(head.top5ShareOfWins)} of all positive return; win rate ${pct(
       head.winRate
-    )} vs breakeven ${pct(head.breakevenWinRate)}`
+    )} vs breakeven ${pct(head.breakevenWinRate)} — basis OUTCOME (venue settlement via didOutcomeWin, not a PnL sign)`
   );
 
   fs.writeFileSync(

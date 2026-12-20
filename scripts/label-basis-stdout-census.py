@@ -29,12 +29,20 @@ BLIND CLASS CLOSED (2026-11-27, Lane B, card label-basis-census-blind-join): 18 
 BLIND because the detector read ONE PHYSICAL LINE, and a `.py` print split as
 `print(f"  hit rate ...: " f"{x:.1f}%")` puts the word and its value on different lines. Python is
 now joined on tokenize's LOGICAL statements (NL vs NEWLINE), which is exact; the depth-counter
-joiner is kept above only as the record of a measured rejection. `.ts/.js/.sh` are deliberately NOT
-joined -- a line that visibly continues is reported BLIND instead. And every line that carries a
+joiner is kept above only as the record of a measured rejection. `.ts/.js/.sh` are NOT statement-
+joined EXCEPT for an emit CALL whose brackets span lines (2026-12-19, ITEM 103: the word sat on the
+continuation line, so the whole file was invisible); the rest of a continued line is still BLIND.
+And every line that carries a
 metric word and is NOT an arm now prints the RULE that excluded it (no rendered value, breakeven
 arithmetic, SQL table `hit`, slug/path, bar constant), so removing a file from BLIND can never be a
 silent edit. BLIND is a FAILURE, not a footnote: printing the list under RESULT: PASS is exactly how
 18 files sat unexplained.
+
+2026-12-19 (Lane B, ITEM 103): a .ts/.js/.sh emit CALL that spans physical lines was invisible to
+both passes (the metric word on line 2, the console.log on line 1): join_emits() joins it into its
+start line; a metric word that lives ONLY inside a SLUG or a PATH is not a metric word; the prose
+phrase "hit hard page cap" is not an arm. Measured: population 122 -> 128 files, arms 355 -> 371,
+all 371 named, 0 unnamed.
 """
 import io
 import os
@@ -82,7 +90,7 @@ NOT_ARM = re.compile(r"FROM\s+hit\b|hit\s+table|hit-px\s*==|100%-hit|\bhit\s+(?:
                     # 2026-12-10 (Lane B): three prose shapes that read as arms only once discovery
                     # starts joining .py statements -- "cap hit" / "hit its deadline" / a date list
                     # assigned to a variable literally named win.
-                    r"|\bcap hit\b|\bhit\s+(?:its|a|an|on|that)\b|\bwin\s*=\s*\[?\s*[\"\']", re.I)
+                    r"|\bcap hit\b|\bhit\s+(?:its|a|an|on|that|hard)\b|\bwin\s*=\s*\[?\s*[\"\']", re.I)
 # Precision: a printed BAR (threshold constant) is not a measured arm -- ml1-bar-restatement
 # prints "AUC >= ${BAR.margin}" as a definition and would otherwise read as three unnamed arms.
 NOT_ARM2 = re.compile(r"\bBAR\.|BAR_SLACK|\bin-force bar\b|absolute bar|slack check|beats_bar_", re.I)
@@ -219,6 +227,43 @@ def depth_delta(s):
         elif ch in ")]}":
             d -= 1
     return d
+
+
+# 2026-12-19 (Lane B, ITEM 103): a .ts/.js/.sh EMIT call that SPANS PHYSICAL LINES was
+# INVISIBLE to both passes. `console.log(` opens the call on line 1; the metric WORD and the
+# rendered value land on lines 2..n. EMIT is on line 1 only and the word is on line 2 only, so
+# classify() scored ZERO arms and discover() found no word either -- the file did not even enter
+# the population (measured on the tree today: 122 -> 135 files once joined, 13 files were
+# silently outside the gate; 24 arms, 11 of them UNNAMED). This joins an emit statement whose
+# brackets close into its START line: physical line numbers are preserved (continuation lines
+# become empty strings), so every line number the report prints still points at the real source
+# line. A statement that never closes is LEFT ALONE -- the existing BLIND rule still fails it.
+def join_emits(lines, skip=None):
+    """Join a bracket-spanning emit statement into its first physical line (numbering kept)."""
+    skip = skip or set()
+    out = list(lines)
+    i = 0
+    while i < len(lines):
+        l = lines[i]
+        if (i + 1) not in skip and EMIT.search(l.strip()) and depth_delta(l) > 0:
+            buf = [l]
+            depth = depth_delta(l)
+            j = i + 1
+            while j < len(lines) and depth > 0:
+                if (j + 1) in skip:
+                    buf.append("")
+                else:
+                    buf.append(lines[j])
+                    depth += depth_delta(lines[j])
+                j += 1
+            if depth <= 0:
+                out[i] = " ".join(x.strip() for x in buf if x.strip())
+                for k in range(i + 1, j):
+                    out[k] = ""
+                i = j
+                continue
+        i += 1
+    return out
 
 
 def logical(lines, skip=None):
@@ -484,6 +529,12 @@ def classify(lines, skip=None, join=False):
             continue
         if not (METRIC.search(s) or HITARM.search(s) or header):
             continue
+        # 2026-12-19 (Lane B, ITEM 103): a metric word that lives ONLY inside a SLUG or a PATH
+        # (`winrate-companion-read | DB prisma/dev.db | ...`) is a NAME, not a printed rate.
+        # Measured on the tree after the emit join: drops exactly one statement (that header).
+        if not header and not (METRIC.search(SLUG.sub(" ", PATHLIKE.sub(" ", s)))
+                               or HITARM.search(SLUG.sub(" ", PATHLIKE.sub(" ", s)))):
+            continue
         named = (i - last <= 12) or banner is not None
         metric.append((i, s, named))
     unnamed = [(i, s) for i, s, named in metric if not named]
@@ -639,7 +690,9 @@ def discover(root, extra=None, dirs=None, exts=None):
             # 2026-12-10 (Lane B): audit() joins .py statements but discovery did not, so a file
             # whose ONLY arm is the continuation line of a multi-line print could never enter the
             # population: measured nothing read as clean. One join rule for both passes.
-            metric, unnamed = classify(lines, string_lines(lines), join=fn.endswith(".py"))
+            skipd = string_lines(lines)
+            lines = join_emits(lines, skipd) if not fn.endswith(".py") else lines
+            metric, unnamed = classify(lines, skipd, join=fn.endswith(".py"))
             # A file that PRINTS a metric word but yields no arm is still in scope -- otherwise
             # the one class the detector cannot join (word and value on different physical lines)
             # would also be the one class discovery never reports.
@@ -667,6 +720,8 @@ def audit(root):
         lines = open(p, errors="replace").read().split("\n")
         skip = string_lines(lines)
         py = rel.endswith(".py")
+        if not py:
+            lines = join_emits(lines, skip)
         metric, unnamed = classify(lines, skip, join=py)
         banner = None
         for i, l in enumerate(lines, 1):
@@ -883,13 +938,22 @@ def self_test():
         _r5, fails5, _t5, blind5, _e5 = audit(td)
         arm("a .ts call split after its comma is caught (arm, unnamed)",
             any(f[0] == "src/lib/zz-blind.ts" for f in fails5))
-        # BLIND itself: a word and a concatenation that carries the value below, no console.log
-        # on the value line, so nothing can attach a basis to it.
+        # 2026-12-19 (Lane B, ITEM 103): a CLOSED .ts emit call split across lines is now joined
+        # into one statement, so it is COUNTABLE (unnamed -> FAIL) instead of BLIND. The BLIND rule
+        # still owns a call that never closes: join_emits leaves it split and nothing can attach a
+        # basis to the word.
+        with open(os.path.join(td, "src", "lib", "zz-blind.ts"), "w") as fh:
+            fh.write("console.log(`  hit rate ${pct(w)}` +\n")
+            fh.write("  `  n=${n}`);\n")
+        _r5c, fails5c, t5c, blind5c, _e5c = audit(td)
+        arm("a CLOSED .ts call split across lines is COUNTED (was BLIND before 2026-12-19)",
+            t5c[0] == 1 and not blind5c)
+        arm("...and FAILS unnamed", any(f[0] == "src/lib/zz-blind.ts" for f in fails5c))
         with open(os.path.join(td, "src", "lib", "zz-blind.ts"), "w") as fh:
             fh.write('console.log("  hit rate " +\n')
-            fh.write("            x.toFixed(3));\n")
+            fh.write("            x.toFixed(3)\n")
         _r5b, fails5b, _t5b, blind5b, _e5b = audit(td)
-        arm("a .ts line that visibly continues with no value is BLIND",
+        arm("a .ts call that NEVER CLOSES is still BLIND",
             any(b[0] == "src/lib/zz-blind.ts" for b in blind5b))
         arm("...and BLIND FAILS the gate (a footnote in a PASS run shipped 18 files)",
             any(f[0] == "src/lib/zz-blind.ts" for f in fails5b))
@@ -903,6 +967,34 @@ def self_test():
         _r7, fails7, _t7, blind7, _e7 = audit(td)
         arm("a .ts column header prints no figure, so it is not blind",
             not blind7 and not any(f[0] == "src/lib/zz-blind.ts" for f in fails7))
+        # 2026-12-19 (Lane B, ITEM 103): a .ts emit call that SPANS LINES was invisible -- the
+        # metric word sits on the continuation line and the console.log on the first. Measured:
+        # 13 files in scope were outside the population (122 -> 135 once joined; net +6 after the
+        # precision rules), 24 arms gained, 11 of them unnamed.
+        with open(os.path.join(td, "src", "lib", "zz-split3.ts"), "w") as fh:
+            fh.write("console.log(\n")
+            fh.write("  `  AUC ${fmt(a)} Brier ${fmt(b)}`\n")
+            fh.write(");\n")
+        _r8, fails8, t8, _b8, _e8 = audit(td)
+        arm("a .ts emit call split across lines (invisible before 2026-12-19) is discovered",
+            t8[0] == 1)
+        arm("...and FAILS the gate while it names no basis",
+            any(f[0] == "src/lib/zz-split3.ts" for f in fails8))
+        with open(os.path.join(td, "src", "lib", "zz-split3.ts"), "w") as fh:
+            fh.write('console.log("[basis EXIT: pnl>0]")\n')
+            fh.write("console.log(\n")
+            fh.write("  `  AUC ${fmt(a)} Brier ${fmt(b)}`\n")
+            fh.write(");\n")
+        _r8b, fails8b, _t8b, _b8b, _e8b = audit(td)
+        arm("...and PASSES once a banner names it",
+            not any(f[0] == "src/lib/zz-split3.ts" for f in fails8b))
+        with open(os.path.join(td, "src", "lib", "zz-split3.ts"), "w") as fh:
+            fh.write("console.log(\n")
+            fh.write("  `  ${name} carries the pool`\n")
+            fh.write(");\n")
+        _r8c, fails8c, t8c, _b8c, _e8c = audit(td)
+        arm("...while a split line with NO metric word is not an arm",
+            t8c[0] == 0 and not any(f[0] == "src/lib/zz-split3.ts" for f in fails8c))
     # ---- 2026-12-10 arms: discovery joins .py like the audit does, prose is not an arm, and a
     # dict KEY named `won` is not evidence of how the win flag was derived.
     with tempfile.TemporaryDirectory() as td:

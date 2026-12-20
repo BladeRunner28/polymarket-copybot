@@ -357,7 +357,7 @@ export function readArms(
   if (trainMix.length === 1 && testUnseen.length > 0) {
     console.log(
       `  ^ TRAIN IS SINGLE-ERA (${trainMix[0].era} only). Fitted arms below saw NO row from ` +
-        `${testUnseen.length} of ${test.length} test legs: their pooled AUC is extrapolation across eras,` +
+        `${testUnseen.length} of ${test.length} test legs: their pooled AUC (label basis EXIT: pnl_net_entry>0) is extrapolation across eras,` +
         ` and the 'forward-era' number on each arm is that read isolated.`
     );
   }
@@ -442,11 +442,12 @@ export function readArms(
       `  ${name.padEnd(22)} n=${String(scored.length).padStart(4)} AUC ${fmt(a)}` +
         (probability ? ` Brier ${fmt(b)}` : ` Brier n/a (not a probability)`) +
         ` | ΔAUC vs price ${fmt(delta.point, 4)} CI [${fmt(delta.low)}, ${fmt(delta.high)}] P(>) ${fmt(delta.pGreater, 3)}` +
-        ` | topTercile $/leg ${fmt(money.point, 2)} vs copy-all, CI [${fmt(money.low, 2)}, ${fmt(money.high, 2)}]`
+        ` | topTercile $/leg ${fmt(money.point, 2)} vs copy-all, CI [${fmt(money.low, 2)}, ${fmt(money.high, 2)}]` +
+        ` | label basis EXIT (pnl_net_entry>0)`
     );
     if (perEra.length > 1) {
       console.log(
-        `  ${"".padEnd(22)} AUC by era: ` +
+        `  ${"".padEnd(22)} AUC by era [label basis EXIT: pnl_net_entry>0]: ` +
           perEra
             .map((e) => `${e.seenInTrain ? "" : "*"}${e.era} ${fmt(e.auc)} (n=${e.n})`)
             .join(" | ") +
@@ -455,7 +456,7 @@ export function readArms(
     }
     if (unseenUsable) {
       console.log(
-        `  ${"".padEnd(22)} forward-era (unseen in train) n=${unseenScored.length} AUC ${fmt(unseenAuc)}` +
+        `  ${"".padEnd(22)} forward-era (unseen in train) n=${unseenScored.length} AUC ${fmt(unseenAuc)} (label basis EXIT: pnl_net_entry>0)` +
           ` vs price ${fmt(unseenPriceAuc)} (Δ ${fmt(unseenAuc - unseenPriceAuc, 4)})`
       );
     }

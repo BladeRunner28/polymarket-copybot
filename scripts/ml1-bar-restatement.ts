@@ -109,7 +109,7 @@ function readPopulation(label: string, role: string, legs: Leg[]) {
     console.log(
       `    ${a.name.padEnd(20)} AUC ${fmt(read.auc)}` +
         (read.brier === null ? ` Brier    n/a` : ` Brier ${fmt(read.brier)}`) +
-        ` | price here ${fmt(comp.auc)}/${fmt(comp.brier)}` +
+        ` | price here ${fmt(comp.auc)}/${fmt(comp.brier)}` + ` | label basis EXIT (pnl_net_entry>0)` +
         ` | IN FORCE: ${inForce.both === null ? "AUC only " + (inForce.auc ? "pass" : "fail") : inForce.both ? "PASSES" : "fails"}` +
         ` | retired abs: ${retiredVerdict.both === null ? "AUC only " + (retiredVerdict.auc ? "pass" : "fail") : retiredVerdict.both ? "clears" : "fails"}`
     );
