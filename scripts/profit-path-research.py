@@ -44,7 +44,7 @@ SELECT * FROM dedup WHERE rn=1
 
 
 def load():
-    con = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro&immutable=1", uri=True)
+    con = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
     rows = [dict(r) for r in con.execute(BASE)]
     con.close()
@@ -321,7 +321,7 @@ def main():
 
     # Coverage by lane, and by entry vintage -- the number that decides whether a lane's
     # headline PnL is admissible at all. Read straight from PaperTrade, dedupe-free.
-    con = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro&immutable=1", uri=True)
+    con = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro", uri=True)
     cov = [{"botId": r[0], "n": r[1], "adj": r[2], "filled": r[3]} for r in con.execute("""
         SELECT botId, COUNT(*), SUM(fillStatus IS NOT NULL), SUM(fillStatus='filled')
         FROM PaperTrade WHERE isDemo=0 AND status IN ('closed','resolved')
@@ -437,7 +437,7 @@ def main():
     # vintage since the approval, all statuses, so "how many of the 40 exist yet" is a
     # count of decisions made, not of settlements received.
     APPROVAL_MS = 1794422460000  # 2026-11-11T18:41:00Z (verify: date -u -r 1794422460)
-    con2 = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro&immutable=1", uri=True)
+    con2 = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro", uri=True)
     fwd = [dict(zip(("botId", "status", "fillStatus", "n", "cost", "pnl"), r)) for r in con2.execute("""
         SELECT botId, status, COALESCE(fillStatus,'none'), COUNT(*),
                ROUND(SUM(simulatedPositionSize),2),
@@ -463,7 +463,7 @@ def main():
     # Two fixes are approved: the 2->24h TTR floor (minTimeToResolutionHours, GLOBAL gate,
     # live value 2) and the $25 clip cap (withdrawn as a second fix on 11-21: its residual
     # after the floor was profitable). So the tenor of these legs decides which one binds.
-    con3 = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro&immutable=1", uri=True)
+    con3 = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro", uri=True)
     con3.row_factory = sqlite3.Row
     legs100 = [dict(r) for r in con3.execute("""
         SELECT id, marketId, status, fillStatus, entryPrice, simulatedPositionSize,
@@ -550,7 +550,7 @@ def main():
     # class were DECIDED in the last 7/30 days, regardless of settlement status -- because a
     # class with no forward flow cannot accrue the evidence a gate needs. Read from PaperTrade
     # directly (no dedupe: this is a decision counter, not a position book).
-    con4 = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro&immutable=1", uri=True)
+    con4 = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro", uri=True)
     con4.row_factory = sqlite3.Row
     flow_rows = [dict(r) for r in con4.execute("""
         SELECT id, botId, marketId, openedAt, simulatedPositionSize, status, fillStatus
@@ -595,7 +595,7 @@ def main():
     # rate that collapses on the newer cohort, not as an error.
     V2_EPOCH_MS = 1796151600000  # 2026-12-01T19:00:00Z = 14:00 EST, the V2 cutover
     print("\n=== VENUE CHANGE PROBE: Polymarket Protocol V2 cutover (2026-12-01T19:00Z) ===")
-    con5 = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro&immutable=1", uri=True)
+    con5 = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro", uri=True)
     con5.row_factory = sqlite3.Row
     v2rows = [dict(r) for r in con5.execute("""
         SELECT id, marketId, status, fillStatus, openedAt, resolvedAt
@@ -675,7 +675,7 @@ def main():
                       "what-price-will-xrp-hit")),
     ]
     HR_ANNUAL = 0.05
-    con6 = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro&immutable=1", uri=True)
+    con6 = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro", uri=True)
     open_rows = [dict(zip(("marketId", "size", "px", "botId"), r)) for r in con6.execute(
         "SELECT marketId, simulatedPositionSize, entryPrice, botId FROM PaperTrade "
         "WHERE isDemo=0 AND status='open'")]
@@ -724,7 +724,7 @@ def main():
         return sum((r["simulatedPositionSize"] or 0) * fee_rate(r) * (1.0 - (r["entryPrice"] or 0))
                    for r in legs if r["entryPrice"] and 0 < r["entryPrice"] < 1)
 
-    con7 = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro&immutable=1", uri=True)
+    con7 = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro", uri=True)
     con7.row_factory = sqlite3.Row
     rows30 = [dict(r) for r in con7.execute("""
         SELECT botId, marketId, simulatedPositionSize, entryPrice, COALESCE(fillStatus,'none') fs
