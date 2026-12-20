@@ -1,0 +1,74 @@
+# Capital report — daily deposits into Total Capital (2026-12-19)
+
+**Definitions.** *Total Capital (live)* = principal $1900.00 + realized $5142.70 + open mark-to-market $1.90 = **$7044.60** — the Overview's own stat, so it moves with marks and can fall without a trade closing. *Daily deposit* = the capital added on a local calendar day = that day's **booked** PnL (finished trades, booked at `closedAt ?? resolvedAt`) + any **ledger injection**. This report and the chart on `/capital` are the same `src/lib/capital.ts` series.
+
+## Window
+
+- Window: **2026-11-20 → 2026-12-19** (30 local days)
+- Opening booked capital: **$7003.94** (`opening` ledger entry $1900.00 dated 2026-07-22)
+- Deposits in window: **+$38.76** = booked +$38.76 + injected +$0.00
+- Closing booked capital: **$7042.70** · peak close $7327.88 on 2026-11-27
+- Up days 11 · down days 19 · flat 0 · longest up-run 2 (current 0)
+- Open positions excluded from every row: notional $49.72, unrealized +$1.90
+
+## Daily deposits (same numbers as the /capital chart)
+
+| day | deposit | booked | closing |
+|---|---|---|---|
+| 2026-12-19 | -$52.90 | -$52.90 | $7042.70 |
+| 2026-12-18 | +$10.51 | +$10.51 | $7095.60 |
+| 2026-12-17 | -$19.19 | -$19.19 | $7085.09 |
+| 2026-12-16 | +$6.80 | +$6.80 | $7104.28 |
+| 2026-12-15 | +$92.37 | +$92.37 | $7097.48 |
+| 2026-12-14 | -$29.21 | -$29.21 | $7005.11 |
+| 2026-12-13 | -$26.70 | -$26.70 | $7034.32 |
+| 2026-12-12 | -$58.86 | -$58.86 | $7061.02 |
+| 2026-12-11 | +$32.55 | +$32.55 | $7119.88 |
+| 2026-12-10 | -$11.77 | -$11.77 | $7087.33 |
+| 2026-12-09 | +$11.81 | +$11.81 | $7099.10 |
+| 2026-12-08 | -$17.49 | -$17.49 | $7087.29 |
+| 2026-12-07 | +$4.03 | +$4.03 | $7104.78 |
+| 2026-12-06 | -$69.13 | -$69.13 | $7100.75 |
+| 2026-12-05 | +$9.70 | +$9.70 | $7169.88 |
+| 2026-12-04 | -$17.22 | -$17.22 | $7160.18 |
+| 2026-12-03 | -$17.99 | -$17.99 | $7177.40 |
+| 2026-12-02 | -$59.74 | -$59.74 | $7195.39 |
+| 2026-12-01 | -$20.00 | -$20.00 | $7255.13 |
+| 2026-11-30 | -$41.50 | -$41.50 | $7275.13 |
+| 2026-11-29 | -$1.33 | -$1.33 | $7316.63 |
+| 2026-11-28 | -$9.92 | -$9.92 | $7317.96 |
+| 2026-11-27 | +$127.20 | +$127.20 | $7327.88 |
+| 2026-11-26 | +$104.28 | +$104.28 | $7200.68 |
+| 2026-11-25 | -$49.80 | -$49.80 | $7096.40 |
+| 2026-11-24 | -$59.69 | -$59.69 | $7146.20 |
+| 2026-11-23 | -$40.00 | -$40.00 | $7205.89 |
+| 2026-11-22 | +$156.04 | +$156.04 | $7245.89 |
+| 2026-11-21 | -$87.79 | -$87.79 | $7089.85 |
+| 2026-11-20 | +$173.70 | +$173.70 | $7177.64 |
+| **total** | **+$38.76** | **+$38.76** | **$7042.70** |
+
+## Best / worst days
+
+- Best: 2026-11-20 +$173.70 · 2026-11-22 +$156.04 · 2026-11-27 +$127.20 · 2026-11-26 +$104.28 · 2026-12-15 +$92.37
+- Worst: 2026-11-21 -$87.79 · 2026-12-06 -$69.13 · 2026-12-02 -$59.74 · 2026-11-24 -$59.69 · 2026-12-12 -$58.86
+
+## Capital ledger (injections)
+
+- `opening` 2026-07-22 **$1900.00** — Standing principal as of the ledger opening (bot's first C-200 trade 2026-07-22). Date is the bot's start, not a documented funding date — the real funding dates predate any recording and are unrecoverable.
+
+- Ledger reconciliation: principal $1900.00 − (seed $1900.00 + net flows $0.00) = **$0.00** ✓
+
+## Caveats
+
+- **Pre-ledger funding is unrecoverable.** `BotBankroll.principal` has no history (`prisma/dev.db` is gitignored, nothing logs a principal change). The ledger seeds the standing principal once as an `opening` entry dated to the bot's first trade — that date is the bot's start, NOT a documented funding date. Real injections are recorded from 2026-09-20 forward; an unlogged principal move surfaces as the ledger gap above.
+- **Booked, not marked.** The rows use booked PnL only (paper trades pay out at 1/0 on resolution; early exits book at `closedAt`). The live Total Capital figure includes open mark-to-market, so it will differ from the closing column — by design, and both are labelled on `/capital`.
+- **Local-day boundary.** Days are local (America/Chicago) calendar days, the same boundary the Overview's startOfDay and the EOD report use. A finished trade is immutable once booked, so past rows never change.
+- Fees/slippage are not modelled in the paper ledger (see the paper-ledger fee-fidelity card), so a deposit is gross of execution costs.
+
+## Reproduce
+
+```bash
+npx tsx scripts/capital-deposits-report.ts --days=30          # print, writes nothing
+npx tsx scripts/capital-deposits-report.ts --days=30 --write  # + drafts/capital-deposits-2026-12-19.md
+npx vitest run tests/capital.test.ts
+```
