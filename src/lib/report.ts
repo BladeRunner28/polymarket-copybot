@@ -1148,7 +1148,11 @@ export async function generateDailyReport(
     // 2026-11-24 self-audit: this arm used to be ONE ARBITRARY LEG PER DECISION printed as
     // "settled legs" (11,778 / $129,230.07 / 8.85%) while the book's own census is
     // 13,055 legs / $147,011.65 / 9.88%. Level is now stated on the line (src/lib/decision-aggregates.ts copyLegs).
-    `• Book on its own basis (EXIT: early exits count; level=leg, isDemo=0, clock=settled): ${(bench.botFiltered.roi * 100).toFixed(2)}% of ${usd(bench.botFiltered.totalCost)} staked, n=${bench.botFiltered.resolvedCount} settled legs — NOT comparable to the blind arm above`,
+    // 2026-12-20 self-audit: the population was still RAW — it included the 1,027 never-filled
+    // legs (+$2,303.39 phantom, $15,330.76 stake) the same report calls "not a position and not
+    // an outcome". copyLegs() now returns POSITIONS only; the line says so (13,841 -> 12,814 legs,
+    // 9.51% -> 8.92%).
+    `• Book on its own basis (EXIT: early exits count; level=leg, isDemo=0, clock=settled, fill-aware: fillStatus<>'unfilled'): ${(bench.botFiltered.roi * 100).toFixed(2)}% of ${usd(bench.botFiltered.totalCost)} staked, n=${bench.botFiltered.resolvedCount} settled legs — NOT comparable to the blind arm above`,
     // tradememory-deflated-sharpe (APPROVED 2026-10-21, Lane B): the pre-registered
     // decision rule says p >= 0.05 => every ladder/phase claim carries the
     // "not distinguishable from selection" caveat in the report itself. Read from

@@ -19,7 +19,7 @@ import { prisma } from "../src/lib/db";
 import { computeBenchmarks, type BenchmarkReport } from "../src/lib/benchmarks";
 import { copyLegs, decisionCounts, reviewedDecisions } from "../src/lib/decision-aggregates";
 import { dailyPnlSeries, hourlyPnlSeries } from "../src/lib/pnl-rollup";
-import { computePnl } from "../src/lib/paper";
+import { computePnl, isUnfilledLeg } from "../src/lib/paper";
 import { normalizeOutcomeLabel } from "../src/lib/resolution";
 
 const HYP = 10;
@@ -85,14 +85,16 @@ async function oldBenchmarks(): Promise<BenchmarkReport> {
     }
     blindRows.push({ pnl: hypoPnl, cost: HYP });
     if (d.decision === "paper_copy") {
-      // Leg census, matching src/lib/decision-aggregates.ts copyLegs(): every leg, isDemo=0,
-      // and badCopies counted per DECISION net (2026-11-24 self-audit — the reference
-      // implementation used to mirror the first-leg-only read it was validating).
-      if (!d.isDemo) copyLegCount += d.paperTrades.length;
+      // Leg census, matching src/lib/decision-aggregates.ts copyLegs(): every POSITION leg
+      // (fillStatus<>'unfilled', 2026-12-20 self-audit), isDemo=0, and badCopies counted per
+      // DECISION net (2026-11-24 self-audit — the reference implementation used to mirror the
+      // first-leg-only read it was validating).
+      if (!d.isDemo) copyLegCount += d.paperTrades.filter((pt) => !isUnfilledLeg(pt)).length;
       let net = 0;
       let settled = 0;
       for (const pt of d.paperTrades) {
         if (pt.realizedPnl === null) continue;
+        if (isUnfilledLeg(pt)) continue;
         if (!d.isDemo) copyRows.push({ pnl: pt.realizedPnl, cost: pt.simulatedPositionSize ?? null });
         net += pt.realizedPnl;
         settled++;
@@ -156,8 +158,9 @@ async function oldAnalytics() {
     }
     if (hypo !== null) pushB("Blind copy", day, hypo);
     if (d.decision === "paper_copy") {
-      // one point per settled LEG (see src/lib/decision-aggregates.ts copyLegs())
+      // one point per settled POSITION leg (see src/lib/decision-aggregates.ts copyLegs())
       for (const pt of d.paperTrades) {
+        if (isUnfilledLeg(pt)) continue;
         if (pt.realizedPnl !== null) pushB("Bot (actual)", day, pt.realizedPnl);
       }
     } else if (d.decision === "watchlist" && hypo !== null) pushB("Watchlist (hypo)", day, hypo);

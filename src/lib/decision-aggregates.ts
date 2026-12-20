@@ -20,6 +20,7 @@
  */
 
 import { prisma } from "./db";
+import { isUnfilledLeg } from "./paper";
 
 export type DecisionCounts = {
   /** exact per-decision-string counts (paper_copy | watchlist | skip | …) */
@@ -102,6 +103,7 @@ export type CopyLeg = {
   realizedPnl: number | null;
   /** This leg's `simulatedPositionSize` (USD — see schema): the stake the PnL was earned on. */
   sizeUsd: number | null;
+  fillStatus: string | null;
 };
 
 /**
@@ -117,6 +119,15 @@ export type CopyLeg = {
  *
  * `isDemo: false` is now applied here: every other published line in the EOD states isDemo=0, and
  * this read was the one that did not (0 settled demo legs today, so no number moved from it).
+ *
+ * 2026-12-20 self-audit (Lane B — label/query): the EOD "Book on its own basis" line called this
+ * population "n=… settled legs" but included the legs the fill resolver proved NEVER FILLED
+ * (fillStatus='unfilled', p(fill)=1 phantom PnL) — the same class fixed in the open-book lines on
+ * 2026-12-18 and in the Kelly report on 2026-12-19. Measured live 2026-12-20 06:5x (level=leg,
+ * isDemo=0, settled): RAW n=13,841 / $156,955.70 staked / 9.51% ROI; POSITIONS n=12,814 /
+ * $141,624.94 / 8.92% — 1,027 C-200 legs carrying +$2,303.39 phantom and $15,330.76 of stake that
+ * was never a position. Excluded here (never zeroed: a 0-PnL non-position would still dilute a
+ * rate), matching src/lib/paper.ts isUnfilledLeg and the EOD headline population.
  */
 export async function copyLegs(): Promise<CopyLeg[]> {
   const rows = await prisma.decisionJournal.findMany({
@@ -125,15 +136,18 @@ export async function copyLegs(): Promise<CopyLeg[]> {
     select: {
       id: true,
       createdAt: true,
-      paperTrades: { select: { realizedPnl: true, simulatedPositionSize: true } },
+      paperTrades: { select: { realizedPnl: true, simulatedPositionSize: true, fillStatus: true } },
     },
   });
   return rows.flatMap((d) =>
-    d.paperTrades.map((pt) => ({
-      createdAt: d.createdAt,
-      decisionId: d.id,
-      realizedPnl: pt.realizedPnl,
-      sizeUsd: pt.simulatedPositionSize,
-    }))
+    d.paperTrades
+      .filter((pt) => !isUnfilledLeg(pt))
+      .map((pt) => ({
+        createdAt: d.createdAt,
+        decisionId: d.id,
+        realizedPnl: pt.realizedPnl,
+        sizeUsd: pt.simulatedPositionSize,
+        fillStatus: pt.fillStatus,
+      }))
   );
 }
