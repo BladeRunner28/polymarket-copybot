@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-20T03:07:37-06:00",
+  "updatedAt": "2026-12-20T07:46:28-06:00",
   "counts": {
-    "pending": 17,
+    "pending": 18,
     "approved": 182,
     "declined": 1,
     "excluded": 18,
@@ -311,6 +311,24 @@
       "refId": "rec-98929c4cffa8",
       "requestedBy": "copybot-asset-audit",
       "createdAt": "2026-12-20T03:07:28-06:00",
+      "decidedAt": null,
+      "decidedVia": null,
+      "kanbanTaskId": null
+    },
+    {
+      "id": "apr-rec-d54d3a999383",
+      "lane": "R",
+      "status": "pending",
+      "title": "Pin the v78 100-leg exit bar's unit to RAW filled PaperTrade rows (today 3 raw vs 1 deduped \u2014 bar lands 2027-03-23 vs 2027-10-01)",
+      "proposal": "Before the 2027-01-16 interim read, edit the v78 pre-registration text for the shortTtrPremiumBandFactor 4->2 revert bar to define '100 filled legs' as RAW filled PaperTrade rows in the post-v78 short-TTR C-200 0.60-0.80 cell (one row per booked leg), not deduped legs. Keep the 100-leg bar as the final read; no RuleSet or DB write.",
+      "evidence": "scripts/profit-20261220.py sec D, prisma/dev.db mode=ro, RuleSet v78 created 2026-12-17 13:05 UTC, read 2026-12-20 07:40 CST: RAW post-v78 filled = 3 rows / -$16.43 / 1.04 per day -> 97 left ~ 2027-03-23; deduped (first leg per wallet|market|outcome) = 1 leg / -$19.85 / 0.35 per day -> 99 left ~ 2027-10-01; the tuning review Cycle #121 counts raw rows (3/100). The pre-registration text names no unit, so the exit test's clock differs 3x by counting convention chosen after the fact.",
+      "revert": "Read-only pre-registration text edit; git revert the draft change. No RuleSet or DB row written.",
+      "source": "inbox:rec-d54d3a999383",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-d54d3a999383",
+      "requestedBy": "copybot-profit-review-daily",
+      "createdAt": "2026-12-20T07:46:22-06:00",
       "decidedAt": null,
       "decidedVia": null,
       "kanbanTaskId": null
