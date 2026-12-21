@@ -1,0 +1,510 @@
+{
+ "basis": {
+  "bootstrap": "window-clustered, 5000 draws, seed 7",
+  "clock": "the market's own window start (slug epoch); fraction = (obs.ts/1000 - epoch)/300; obs ts from the l2 recorder",
+  "fee": "rate*p*(1-p), rate 0.07 (crypto taker, src/lib/fee.ts), p = recorded best ask",
+  "level": "one window (one decision per window)",
+  "population": "data/l2-asset-map.jsonl rows with marketId btc-updown-5m-<epoch>; both token l2 files present; decision = first in-window observation at >=25% of the window with the book leader (mid>0.5) at ask >= 0.95",
+  "settlement": "clob.polymarket.com/markets/<conditionId> tokens[].winner (keyless archive), conditionId from gamma /events?slug=<marketId>; never a PnL sign"
+ },
+ "card": "research-approved-reads-execution (RESULT 4/4, polymarket-algos)",
+ "constants": {
+  "ask_floor": 0.95,
+  "breakeven_at_095": 0.953325,
+  "breakeven_at_097": 0.9720369999999999,
+  "decision_by": "2026-12-31",
+  "fee_rate": 0.07,
+  "lead_frac": 0.25,
+  "min_n": 300,
+  "window_s": 300.0
+ },
+ "funnel": {
+  "both_files": 59,
+  "by_month": {
+   "2026-09": {
+    "both_files": 29,
+    "in_window": 13,
+    "mapped": 77
+   },
+   "2026-10": {
+    "both_files": 4,
+    "in_window": 0,
+    "mapped": 7
+   },
+   "2026-11": {
+    "both_files": 4,
+    "in_window": 0,
+    "mapped": 5
+   },
+   "2026-12": {
+    "both_files": 22,
+    "in_window": 0,
+    "mapped": 24
+   }
+  },
+  "decided": 8,
+  "files_start_after_window": 46,
+  "files_start_in_window": 13,
+  "in_window_obs": 13,
+  "mapped_windows": 113,
+  "settled": 8
+ },
+ "generated_at": "2026-12-21T15:08:35.980840Z",
+ "per_window": [
+  {
+   "ask": 0.97,
+   "ask_band": "0.97+",
+   "ask_size": 678.91,
+   "breakeven": 0.9720369999999999,
+   "epoch": 1790090100,
+   "first_frac": 0.5860933335622152,
+   "frac": 0.5860933335622152,
+   "frac_band": "50-75%",
+   "marketId": "btc-updown-5m-1790090100",
+   "mid": 0.965,
+   "net_ev": 0.027963000000000026,
+   "obs": 33,
+   "settled": true,
+   "side": 1,
+   "side_token": "34584222250203994800566505954609720080014332132732588939430265735680555716394",
+   "status": "decided",
+   "truth_error": null,
+   "winner_token": "34584222250203994800566505954609720080014332132732588939430265735680555716394",
+   "won": true
+  },
+  {
+   "first_frac": 0.5886433331171671,
+   "marketId": "btc-updown-5m-1790090700",
+   "obs": 50,
+   "status": "no-qualifying-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1790146800",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "ask": 0.99,
+   "ask_band": "0.97+",
+   "ask_size": 2407.71,
+   "breakeven": 0.990693,
+   "epoch": 1790148300,
+   "first_frac": 0.5966566665967306,
+   "frac": 0.880433333714803,
+   "frac_band": "75-100%",
+   "marketId": "btc-updown-5m-1790148300",
+   "mid": 0.985,
+   "net_ev": 0.009307000000000008,
+   "obs": 43,
+   "settled": true,
+   "side": 0,
+   "side_token": "32533710513048472046028048848882777292250383509653498560762188660821506768196",
+   "status": "decided",
+   "truth_error": null,
+   "winner_token": "32533710513048472046028048848882777292250383509653498560762188660821506768196",
+   "won": true
+  },
+  {
+   "ask": 0.97,
+   "ask_band": "0.97+",
+   "ask_size": 531.47,
+   "breakeven": 0.9720369999999999,
+   "epoch": 1790148900,
+   "first_frac": 0.5994666663805643,
+   "frac": 0.7663199996948242,
+   "frac_band": "75-100%",
+   "marketId": "btc-updown-5m-1790148900",
+   "mid": 0.965,
+   "net_ev": 0.027963000000000026,
+   "obs": 36,
+   "settled": true,
+   "side": 1,
+   "side_token": "28317655768610459533589298332536566292878719906253237625199384600812047884385",
+   "status": "decided",
+   "truth_error": null,
+   "winner_token": "28317655768610459533589298332536566292878719906253237625199384600812047884385",
+   "won": true
+  },
+  {
+   "marketId": "btc-updown-5m-1790148600",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "ask": 0.95,
+   "ask_band": "0.95-0.96",
+   "ask_size": 753.33,
+   "breakeven": 0.953325,
+   "epoch": 1790149500,
+   "first_frac": 0.6024599997202555,
+   "frac": 0.8194633332888285,
+   "frac_band": "75-100%",
+   "marketId": "btc-updown-5m-1790149500",
+   "mid": 0.945,
+   "net_ev": 0.04667500000000004,
+   "obs": 48,
+   "settled": true,
+   "side": 0,
+   "side_token": "66744052866072283279352849028904055034983357867938508356940961095577753479411",
+   "status": "decided",
+   "truth_error": null,
+   "winner_token": "66744052866072283279352849028904055034983357867938508356940961095577753479411",
+   "won": true
+  },
+  {
+   "marketId": "btc-updown-5m-1790153400",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "first_frac": 0.6040266664822896,
+   "marketId": "btc-updown-5m-1790154900",
+   "obs": 48,
+   "status": "no-qualifying-obs"
+  },
+  {
+   "first_frac": 0.6097199996312459,
+   "marketId": "btc-updown-5m-1790155500",
+   "obs": 31,
+   "status": "no-qualifying-obs"
+  },
+  {
+   "first_frac": 0.5958166662851969,
+   "marketId": "btc-updown-5m-1790156100",
+   "obs": 50,
+   "status": "no-qualifying-obs"
+  },
+  {
+   "ask": 0.95,
+   "ask_band": "0.95-0.96",
+   "ask_size": 75.32,
+   "breakeven": 0.953325,
+   "epoch": 1790188500,
+   "first_frac": 0.6092500003178914,
+   "frac": 0.8762099997202555,
+   "frac_band": "75-100%",
+   "marketId": "btc-updown-5m-1790188500",
+   "mid": 0.945,
+   "net_ev": 0.04667500000000004,
+   "obs": 48,
+   "settled": true,
+   "side": 1,
+   "side_token": "76089979643408019451444855858533306156890637554510596768971101140694812865133",
+   "status": "decided",
+   "truth_error": null,
+   "winner_token": "76089979643408019451444855858533306156890637554510596768971101140694812865133",
+   "won": true
+  },
+  {
+   "marketId": "btc-updown-5m-1790188200",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "ask": 0.98,
+   "ask_band": "0.97+",
+   "ask_size": 1223.84,
+   "breakeven": 0.981372,
+   "epoch": 1790189100,
+   "first_frac": 0.5952133329709371,
+   "frac": 0.7620866664250692,
+   "frac_band": "75-100%",
+   "marketId": "btc-updown-5m-1790189100",
+   "mid": 0.975,
+   "net_ev": 0.018628000000000016,
+   "obs": 50,
+   "settled": true,
+   "side": 0,
+   "side_token": "85701927091154392118022347761846563177874243914611840498762408505542950752375",
+   "status": "decided",
+   "truth_error": null,
+   "winner_token": "85701927091154392118022347761846563177874243914611840498762408505542950752375",
+   "won": true
+  },
+  {
+   "first_frac": 0.6035199999809265,
+   "marketId": "btc-updown-5m-1790201100",
+   "obs": 24,
+   "status": "no-qualifying-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1790200800",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1790205600",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "ask": 0.95,
+   "ask_band": "0.95-0.96",
+   "ask_size": 893.99,
+   "breakeven": 0.953325,
+   "epoch": 1790221500,
+   "first_frac": 0.6157033332188924,
+   "frac": 0.6323733329772949,
+   "frac_band": "50-75%",
+   "marketId": "btc-updown-5m-1790221500",
+   "mid": 0.945,
+   "net_ev": 0.04667500000000004,
+   "obs": 37,
+   "settled": true,
+   "side": 1,
+   "side_token": "35883355377235606471556896123211915872933169412551603879362945127649939904166",
+   "status": "decided",
+   "truth_error": null,
+   "winner_token": "35883355377235606471556896123211915872933169412551603879362945127649939904166",
+   "won": true
+  },
+  {
+   "marketId": "btc-updown-5m-1790221200",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "ask": 0.96,
+   "ask_band": "0.96-0.97",
+   "ask_size": 75.0,
+   "breakeven": 0.962688,
+   "epoch": 1790227500,
+   "first_frac": 0.6154600000381469,
+   "frac": 0.8489466667175293,
+   "frac_band": "75-100%",
+   "marketId": "btc-updown-5m-1790227500",
+   "mid": 0.955,
+   "net_ev": 0.03731200000000003,
+   "obs": 43,
+   "settled": true,
+   "side": 0,
+   "side_token": "4430148642181057978795258901270065102833444264205460639360403621111983210379",
+   "status": "decided",
+   "truth_error": null,
+   "winner_token": "4430148642181057978795258901270065102833444264205460639360403621111983210379",
+   "won": true
+  },
+  {
+   "marketId": "btc-updown-5m-1790227200",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1790277300",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1790277900",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1790283300",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1790283900",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1790284500",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1790286000",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1790290500",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1790291100",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1791701100",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1792901100",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1792901700",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1792914300",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1794819300",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1794890100",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1794890700",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1795140900",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1796847600",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1796847600",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797189600",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797189600",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797322200",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797322200",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797360000",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797360000",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797361800",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797361800",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797448200",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797448200",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797465600",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797465600",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797513600",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797513600",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797638400",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797638400",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797756000",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797756000",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797864000",
+   "status": "files-no-in-window-obs"
+  },
+  {
+   "marketId": "btc-updown-5m-1797864000",
+   "status": "files-no-in-window-obs"
+  }
+ ],
+ "prereg": "drafts/asset-audit-polymarket-algos-20261126.md section 6",
+ "summary": {
+  "bands": {
+   "0.95-0.96": {
+    "breakeven_lo": 0.953325,
+    "ci_hi": 1.0,
+    "ci_lo": 1.0,
+    "cp_lo": 0.3684031498640387,
+    "mean_ask": 0.9499999999999998,
+    "mut": 0.04667500000000004,
+    "n": 3,
+    "wins": 3,
+    "wr": 1.0
+   },
+   "0.96-0.97": {
+    "breakeven_lo": 0.962688,
+    "ci_hi": 1.0,
+    "ci_lo": 1.0,
+    "cp_lo": 0.05,
+    "mean_ask": 0.96,
+    "mut": 0.03731200000000003,
+    "n": 1,
+    "wins": 1,
+    "wr": 1.0
+   },
+   "0.97+": {
+    "breakeven_lo": 0.9720369999999999,
+    "ci_hi": 1.0,
+    "ci_lo": 1.0,
+    "cp_lo": 0.4728708045015879,
+    "mean_ask": 0.9774999999999999,
+    "mut": 0.02096525000000002,
+    "n": 4,
+    "wins": 4,
+    "wr": 1.0
+   }
+  },
+  "decisions": 8,
+  "frac_bands": {
+   "25-50%": {
+    "n": 0
+   },
+   "50-75%": {
+    "mut": 0.03731900000000003,
+    "n": 2,
+    "wins": 2,
+    "wr": 1.0
+   },
+   "75-100%": {
+    "mut": 0.03109333333333336,
+    "n": 6,
+    "wins": 6,
+    "wr": 1.0
+   }
+  },
+  "pooled": {
+   "breakeven": 0.953325,
+   "breakeven_mean": 0.96735025,
+   "ci_hi": 1.0,
+   "ci_lo": 1.0,
+   "cp_lo": 0.6876560219336321,
+   "ev_ci_hi": 0.04199525000000003,
+   "ev_ci_lo": 0.02330250000000002,
+   "mean_ask": 0.9650000000000001,
+   "mut": 0.032649750000000026,
+   "n": 8,
+   "wins": 8,
+   "wr": 1.0
+  },
+  "settled": 8
+ },
+ "verdict": "POPULATION-BLOCKED",
+ "verdict_reason": "n=8 windows < the pre-registered n>=300 floor; no WR read may be quoted"
+}
