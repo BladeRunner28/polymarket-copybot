@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-20T07:46:28-06:00",
+  "updatedAt": "2026-12-20T22:05:59-06:00",
   "counts": {
-    "pending": 18,
+    "pending": 19,
     "approved": 182,
     "declined": 1,
     "excluded": 18,
@@ -332,6 +332,28 @@
       "decidedAt": null,
       "decidedVia": null,
       "kanbanTaskId": null
+    },
+    {
+      "id": "apr-rec-dd647cd06d79",
+      "lane": "R",
+      "status": "pending",
+      "title": "KEEP OR RETIRE the odds-gap sports shadow lane \u2014 the only read is INCONCLUSIVE (n=41) and MLB is out of season until March",
+      "proposal": "Pick (a) KEEP: leave the repaired collector (copybot-odds-gaps, 6h) running shadow-only; it logs nothing until the MLB season resumes ~March 2027 and then accumulates same-side moneyline gaps for a fresh read. Pick (b) RETIRE: drop the collector and close the sports leg of phase-data1 as recording-only; the 2026-09-02..10-28 log cannot answer the question on any basis.",
+      "evidence": "data/odds-gaps-scorecard.json: clean population = same-event moneyline pre-game rows, 1st obs per market, settlement CLOB tokens[].winner, fee 0.05*p*(1-p); n=41 settled markets 2026-09-02..10-28, side win 56.1%, median net +38.31c, mean +9.93c market-clustered 95% CI [-5.55,+25.19], Brier book 0.2481 vs PM 0.2495, de-vig 4/6/8% CIs all include 0. The logged gap itself was void: 358/567 rows non-moneyline, 198/209 moneyline rows priced the opposite team, 155/209 attached to another day's game.",
+      "revert": "Option (a) needs no change (the collector already runs, repaired). Option (b) is: disable the copybot-odds-gaps cron entry; no code or data deleted, the lane's log stays on disk.",
+      "source": "inbox:rec-dd647cd06d79",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-dd647cd06d79",
+      "requestedBy": "copybot-backlog-worker",
+      "createdAt": "2026-12-20T09:24:10-06:00",
+      "decidedAt": null,
+      "decidedVia": null,
+      "kanbanTaskId": null,
+      "options": [
+        "a|KEEP the repaired shadow collector; re-read after the 2027 MLB season rebuilds n>=30 clean same-event markets",
+        "b|RETIRE the odds-gap lane; close the sports leg of phase-data1 as recording-only"
+      ]
     },
     {
       "id": "apr-research-xyonium-reach-mcp",
