@@ -100,7 +100,12 @@ export default async function Analytics() {
     baselineCsv,
   ] = await Promise.all([
     prisma.paperTrade.findMany({
-      where: { botId: "BANKROLL_200", status: { in: ["closed", "resolved"] }, realizedPnl: { not: null } },
+      // 2026-12-21 self-audit (Lane B): this read omitted `isDemo: false` — every other settled
+      // read in this file and in report.ts scopes on it. Live effect today: none (of the 18 demo
+      // PaperTrade rows, bankroll/status query: 0 are BANKROLL_200 and 0 are settled), so this is
+      // a guard, not a correction — a settled demo C-200 leg would otherwise enter the C-200 daily
+      // bars and the goal-phase gate sum.
+      where: { botId: "BANKROLL_200", status: { in: ["closed", "resolved"] }, realizedPnl: { not: null }, isDemo: false },
       select: { realizedPnl: true, resolvedAt: true, openedAt: true },
     }),
     // Rollup-backed (scripts/rollup-pnl-hourly.ts): was a full PnlSnapshot

@@ -32,9 +32,23 @@ export type DecisionCounts = {
   total: number;
 };
 
-/** Per-decision-type counts, from SQL GROUP BY. */
+/**
+ * Per-decision-type counts, from SQL GROUP BY.
+ *
+ * 2026-12-21 self-audit (Lane B): this read carried NO isDemo filter while every sibling read
+ * of the same journal (copyLegs, the EOD's "Signals today", the benchmarks' blind arm) scopes
+ * on isDemo=0 — the same omission copyLegs fixed on 2026-11-24. Live (prisma/dev.db): 24 seeded
+ * demo journal rows (18 paper_copy, 6 skip) were counted as real decisions, so the EOD
+ * "Bot vs blind copy" line printed "of 12,848" copies / "of 400,220" signals instead of
+ * 12,830 / 400,196 and the Analytics decision funnel's Total included them. None of the demo
+ * rows has an OutcomeReview, so no hypothetical PnL and no win-rate figure moves.
+ */
 export async function decisionCounts(): Promise<DecisionCounts> {
-  const rows = await prisma.decisionJournal.groupBy({ by: ["decision"], _count: { _all: true } });
+  const rows = await prisma.decisionJournal.groupBy({
+    by: ["decision"],
+    where: { isDemo: false },
+    _count: { _all: true },
+  });
   const byType: Record<string, number> = {};
   let total = 0;
   for (const r of rows) {
@@ -65,7 +79,7 @@ export type ReviewedDecision = {
  */
 export async function reviewedDecisions(): Promise<ReviewedDecision[]> {
   const rows = await prisma.decisionJournal.findMany({
-    where: { outcomeReviews: { some: { finalOutcome: { not: null } } } },
+    where: { isDemo: false, outcomeReviews: { some: { finalOutcome: { not: null } } } },
     // createdAt ASC mirrors the original `orderBy: { createdAt: "asc" }` scan —
     // callers rebuild cumulative day series from these rows.
     orderBy: { createdAt: "asc" },
