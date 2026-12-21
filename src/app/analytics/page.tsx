@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { dailyPnlSeries } from "@/lib/pnl-rollup";
 import { copyLegs, decisionCounts, reviewedDecisions } from "@/lib/decision-aggregates";
 import { normalizeOutcomeLabel } from "@/lib/resolution";
+import { scoredRows } from "@/lib/win-rate";
 import { Card, Empty } from "@/components/ui";
 import { LineChart, BarChart, Heatmap, Scatter } from "@/components/chart";
 import { Enlargeable } from "@/components/enlargeable";
@@ -127,6 +128,9 @@ export default async function Analytics() {
       select: {
         realizedPnl: true,
         resolvedAt: true,
+        // fillStatus added 2026-12-21 (self-audit, Lane B): the wallet scatter's WIN RATE excluded
+        // nothing, so it scored the legs the fill resolver proved were never filled. See section 9.
+        fillStatus: true,
         // closedAt + marketCategoryClass added 2026-11-28 (self-audit, Lane B — label and clock
         // only, no figure, threshold or rule touched). closedAt is the realized clock for the
         // 9,060 early exits that carry resolvedAt = NULL; without it the heatmap bucketed them
@@ -345,19 +349,33 @@ export default async function Analytics() {
     .map(([v, pnl]) => ({ x: v, y: Math.round(pnl) }));
 
   // ---------- 9. Wallet scatter ----------
-  const walletStats = await prisma.paperTrade.groupBy({
-    by: ["walletAddress"],
-    where: { status: { in: ["closed", "resolved"] }, realizedPnl: { not: null } },
-    _sum: { realizedPnl: true },
-    _count: true,
-  });
+  // WIN RATE (2026-12-21 self-audit, Lane B — the same population defect fixed on /performance on
+  // 2026-12-09 and never mirrored here). This scatter scored every settled leg, INCLUDING the ones
+  // the fill resolver proved were never filled (fillStatus='unfilled', p(fill)=1 phantom booking).
+  // A win RATE has no ledger: src/lib/win-rate.ts's rule is that a leg that was never a position
+  // is not an outcome to score, so it is EXCLUDED here (never zeroed — a 0-PnL non-position would
+  // stay in the denominator and keep the lie). Measured on the live book (prisma/dev.db,
+  // status='track' wallets, level=leg, isDemo=0, settled, realizedPnl not null) before -> after:
+  // 185 unfilled legs sit on the 15 plotted tracked wallets and 11 of the 15 points move, e.g.
+  // 0x80896d05a9 18.1% -> 29.4% (+11.3pp, n 94 -> 51), 0x52b7fc8a97 18.3% -> 23.5% (+5.1pp,
+  // n 131 -> 98), 0xeaac36f714 37.9% -> 42.6% (+4.7pp, n 470 -> 406). No wallet drops to 0/0.
+  // The PnL bars/sums on this page stay on the RAW ledger basis on purpose (those rows are in
+  // BotBankroll.realizedPnl -> netWorth -> exposure cap; moving a risk input is Lane A).
+  // The old `prisma.paperTrade.groupBy(walletAddress)` here was never read (dead query) and is gone.
+  const scatterRows = scoredRows(allResolved);
+  const scatterUnfilled = allResolved.length - scatterRows.length;
+  // The PnL sums on this page stay RAW (deliberate — see above). So the raw figure must say what
+  // it carries: measured 2026-12-21, 1,045 never-filled legs book +$2,303.39 of the $14,888.79
+  // raw settled sum. Stated on the captions so "raw sum" and "win rate" cannot be read as one book.
+  const rawSettledPnl = allResolved.reduce((a, t) => a + (t.realizedPnl ?? 0), 0);
+  const unfilledBookedPnl = rawSettledPnl - scatterRows.reduce((a, t) => a + (t.realizedPnl ?? 0), 0);
   const winByWallet = new Map<string, number>();
-  for (const t of allResolved) {
+  for (const t of scatterRows) {
     const won = (t.realizedPnl ?? 0) > 0 ? 1 : 0;
     winByWallet.set(t.walletAddress, (winByWallet.get(t.walletAddress) ?? 0) + won);
   }
   const countByWallet = new Map<string, number>();
-  for (const t of allResolved) {
+  for (const t of scatterRows) {
     countByWallet.set(t.walletAddress, (countByWallet.get(t.walletAddress) ?? 0) + 1);
   }
   const insiderByAddr = new Map(insiderScores.map((s) => [s.walletAddress, s]));
@@ -487,7 +505,9 @@ export default async function Analytics() {
           <p className="text-xs text-dim mt-2">
             Realized PnL attributed to <span className="font-mono">closedAt ?? resolvedAt</span> (the hour the
             money was booked), level = leg, population = settled (closed|resolved, realizedPnl not null,
-            isDemo=0, n={allResolved.length.toLocaleString()}); dim cells = n&lt;3 (noise). Before
+            isDemo=0, n={allResolved.length.toLocaleString()}); dim cells = n&lt;3 (noise). PnL is the RAW
+            ledger sum and INCLUDES {scatterUnfilled.toLocaleString()} leg(s) the resolver proved were never
+            filled ({fmt$(unfilledBookedPnl)} booked) — the win-rate scatter below excludes them. Before
             2026-11-28 this bucketed the {heatEarlyExits} early exits on{" "}
             <span className="font-mono">openedAt</span>, which moved 45 cells over $100 across zero.
           </p>
@@ -527,7 +547,8 @@ export default async function Analytics() {
           </Enlargeable>
           <p className="text-xs text-dim mt-2">
             <span className="font-mono">marketCategoryClass</span> — the coarse bucket written at ingest, level = leg,
-            population = settled (closed|resolved, isDemo=0, n={allResolved.length.toLocaleString()}).
+            population = settled (closed|resolved, isDemo=0, n={allResolved.length.toLocaleString()}), RAW
+            ledger sum — includes the {scatterUnfilled.toLocaleString()} never-filled leg(s) ({fmt$(unfilledBookedPnl)} booked).
             {catUnclassified > 0 && <> {catUnclassified} leg(s) carry no class.</>}{" "}
             Before 2026-11-28 this grouped on the regulatory taxonomy, which has no sports/esports bucket: 60% of
             lifetime PnL (+$8,647) sat in one truncated &quot;uncategorize…&quot; bar and the book&apos;s largest loss
@@ -560,6 +581,12 @@ export default async function Analytics() {
             />
           </Enlargeable>
           <p className="text-xs text-dim mt-2">
+            win rate = settled legs EXCLUDING the legs the resolver proved were never filled
+            (level=leg, isDemo=0, settled, fill-aware: fillStatus&lt;&gt;unfilled), across{" "}
+            {trackedWallets.length} wallets with wallet status = track.{" "}
+            {scatterUnfilled > 0 && (
+              <> {scatterUnfilled.toLocaleString()} never-filled leg(s) are NOT scored here — they are not positions and not outcomes.</>
+            )}{" "}
             <span className="text-pos">green</span> = proven (≥15 trades) · <span className="text-warn">amber</span> = insider-watch ·{" "}
             <span className="text-neg">red</span> = insider-flagged.
             {scatterUnmeasured > 0 && (
