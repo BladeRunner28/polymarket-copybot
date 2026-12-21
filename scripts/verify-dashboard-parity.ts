@@ -74,6 +74,10 @@ async function oldBenchmarks(): Promise<BenchmarkReport> {
   const outRows: { pnl: number | null; cost?: number | null }[] = [];
   let missedWinners = 0, avoidedLosers = 0, badCopies = 0, goodSkips = 0, copyLegCount = 0;
   for (const d of decisions) {
+    // 2026-12-21 self-audit: decisionCounts() now scopes on isDemo=0 (it counted 24 seeded demo
+    // journal rows as real decisions — 18 paper_copy, 6 skip). The reference implementation has to
+    // describe the SAME contract as the narrow read, so demo rows drop out of every bucket here.
+    if (d.isDemo) continue;
     const review = d.outcomeReviews.find((r) => r.finalOutcome !== null);
     const entry = d.observedTrade.detectedPrice;
     let hypoPnl: number | null = null;
@@ -139,7 +143,12 @@ async function oldBenchmarks(): Promise<BenchmarkReport> {
 async function oldAnalytics() {
   const decisions = await scanDecisionsOldWay();
   const funnel = new Map<string, number>();
-  for (const d of decisions) funnel.set(d.decision, (funnel.get(d.decision) ?? 0) + 1);
+  let totalNonDemo = 0;
+  for (const d of decisions) {
+    if (d.isDemo) continue; // decisionCounts() scopes on isDemo=0 (2026-12-21 self-audit)
+    totalNonDemo++;
+    funnel.set(d.decision, (funnel.get(d.decision) ?? 0) + 1);
+  }
 
   const bench = new Map<string, { day: string; pnl: number }[]>();
   const pushB = (label: string, day: string, pnl: number) => {
@@ -173,7 +182,7 @@ async function oldAnalytics() {
     for (const r of sorted) cum += r.pnl;
     finals.set(label, Math.round(cum * 100) / 100);
   }
-  return { total: decisions.length, funnel, finals };
+  return { total: totalNonDemo, funnel, finals };
 }
 
 /** Analytics funnel + cumulative curves, new narrow-read way. */
