@@ -1,0 +1,784 @@
+{
+ "population": {
+  "hard_q": 54,
+  "shrunk_admitted": 589,
+  "with_composite": 6,
+  "with_calibration": 54,
+  "composite_absent_reasons": {
+   "filters": 40,
+   "few_resolved": 1,
+   "inactive": 6,
+   "low_realized_pnl": 1
+  },
+  "composite_coverage_pct": 11.1
+ },
+ "primary_composite": {
+  "n": 6,
+  "rho": 0.42857142857142855,
+  "ci": {
+   "lo": -1.0,
+   "hi": 1.0,
+   "draws": 5000,
+   "p_pos": 0.6644
+  }
+ },
+ "calibration_brier": {
+  "n": 54,
+  "rho": -0.3337907375643225,
+  "ci": {
+   "lo": -0.5489312977099237,
+   "hi": -0.06297229219143577,
+   "draws": 5000,
+   "p_pos": 0.0092
+  }
+ },
+ "calibration_excess_posthoc": {
+  "n": 54,
+  "rho": 0.3234229083285687,
+  "ci": {
+   "lo": 0.0453312965438228,
+   "hi": 0.5753225929602199,
+   "draws": 5000,
+   "p_pos": 0.9864
+  }
+ },
+ "subset_n500": {
+  "n": 45,
+  "calibration_brier": {
+   "n": 45,
+   "rho": -0.308300395256917,
+   "ci": {
+    "lo": -0.5489238082662089,
+    "hi": -0.01662269129287599,
+    "draws": 5000,
+    "p_pos": 0.0198
+   }
+  },
+  "calibration_excess_posthoc": {
+   "n": 45,
+   "rho": 0.4043478260869565,
+   "ci": {
+    "lo": 0.0951312838105291,
+    "hi": 0.6533685601056803,
+    "draws": 5000,
+    "p_pos": 0.9958
+   }
+  }
+ },
+ "brier_confound": {
+  "corr_brier_vs_mean_price": -0.8568475585852068,
+  "n": 54
+ },
+ "per_wallet": {
+  "0x122cb94c437ea5e6f088c6c0c143c592ab8efbed": {
+   "shrunk_pos": 237,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 35644,
+    "brier": 0.11986669934016056,
+    "excess": 0.026591952933579056,
+    "mean_price": 0.47941186257534246,
+    "base_rate": 0.5060038155089216,
+    "nonempty_bins": 10
+   }
+  },
+  "0x17dd123a0ad9675e6ed3155724a92b4632af944c": {
+   "shrunk_pos": 382,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 5807,
+    "brier": 0.04417579972626674,
+    "excess": 0.0125225529921607,
+    "mean_price": 0.8305978189727092,
+    "base_rate": 0.84312037196487,
+    "nonempty_bins": 10
+   }
+  },
+  "0x1c144e30f405a25f991cbd8baa15d40599090869": {
+   "shrunk_pos": 4,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 2867,
+    "brier": 0.12590432334841306,
+    "excess": 0.04937420602999215,
+    "mean_price": 0.6349648243153164,
+    "base_rate": 0.6843390303453086,
+    "nonempty_bins": 10
+   }
+  },
+  "0x2d2d2b32e5199edf833594a99b9c54e5668ab69d": {
+   "shrunk_pos": 37,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 20224,
+    "brier": 0.1830383909468339,
+    "excess": 0.014382535096175274,
+    "mean_price": 0.5696265630050905,
+    "base_rate": 0.5840090981012658,
+    "nonempty_bins": 10
+   }
+  },
+  "0x3dca854f147d9b9ecc56d37800f36b347ce23c13": {
+   "shrunk_pos": 19,
+   "composite": 89.0553,
+   "vendor_rank": 183,
+   "calib": {
+    "n": 784,
+    "brier": 0.10099108855553211,
+    "excess": 0.043345924152506154,
+    "mean_price": 0.6658377493168816,
+    "base_rate": 0.7091836734693877,
+    "nonempty_bins": 10
+   }
+  },
+  "0x3eb31daa061a19855cbf0a4884c202fb86976a2a": {
+   "shrunk_pos": 24,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 22,
+    "brier": 0.22989452148042594,
+    "excess": 0.23489822370404986,
+    "mean_price": 0.537829049023223,
+    "base_rate": 0.7727272727272727,
+    "nonempty_bins": 7
+   }
+  },
+  "0x420e8deb590ad77ff5b2f6776cea2b1fc6dee3c9": {
+   "shrunk_pos": 18,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 1699,
+    "brier": 0.14500320205653985,
+    "excess": 0.012590115087466469,
+    "mean_price": 0.5765799849713916,
+    "base_rate": 0.5891701000588582,
+    "nonempty_bins": 10
+   }
+  },
+  "0x45aec23de5a8f53e2952b3515c56d0096b047a38": {
+   "shrunk_pos": 39,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 535,
+    "brier": 0.1985480771714897,
+    "excess": 0.07985266718877497,
+    "mean_price": 0.5500538748672998,
+    "base_rate": 0.6299065420560748,
+    "nonempty_bins": 10
+   }
+  },
+  "0x515d285a7d5065d0406db39f8626313502c80340": {
+   "shrunk_pos": 35,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 1561,
+    "brier": 0.2093755145358585,
+    "excess": 0.029768312303846262,
+    "mean_price": 0.5160356595090941,
+    "base_rate": 0.5458039718129404,
+    "nonempty_bins": 9
+   }
+  },
+  "0x5a0d0c6eee71b96db16e5e271e0fa724be8dfa97": {
+   "shrunk_pos": 12,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 1060,
+    "brier": 0.1521624515335923,
+    "excess": 0.035932768569190886,
+    "mean_price": 0.5499162880345826,
+    "base_rate": 0.5858490566037736,
+    "nonempty_bins": 10
+   }
+  },
+  "0x65f7226a82e093e5115e47ec2f4f7e733cd28b98": {
+   "shrunk_pos": 46,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 3675,
+    "brier": 0.19959743119813417,
+    "excess": 0.03176107162063877,
+    "mean_price": 0.4661981120528306,
+    "base_rate": 0.49795918367346936,
+    "nonempty_bins": 10
+   }
+  },
+  "0x684baa57c338c2549aec0aa3f034f695d72a8409": {
+   "shrunk_pos": 40,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 2445,
+    "brier": 0.24468235545751424,
+    "excess": 0.016553977271184184,
+    "mean_price": 0.4930574746715559,
+    "base_rate": 0.5096114519427403,
+    "nonempty_bins": 10
+   }
+  },
+  "0x6a88c5ecd262e2c42e78bad8e6db7ab3c4e4b859": {
+   "shrunk_pos": 312,
+   "composite": 80.9145,
+   "vendor_rank": 606,
+   "calib": {
+    "n": 51008,
+    "brier": 0.0025906306694042677,
+    "excess": 0.0021047758399599706,
+    "mean_price": 0.9943271564059624,
+    "base_rate": 0.9964319322459222,
+    "nonempty_bins": 10
+   }
+  },
+  "0x6bab66c4bb24c96ed14dcca0f0979b38a6830fe5": {
+   "shrunk_pos": 11,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 468,
+    "brier": 0.10019910234345807,
+    "excess": 0.025157197432800156,
+    "mean_price": 0.709885537609935,
+    "base_rate": 0.7350427350427351,
+    "nonempty_bins": 10
+   }
+  },
+  "0x6d57da09ef86a327524853b36fbd2e39cf0cbfc5": {
+   "shrunk_pos": 25,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 2426,
+    "brier": 0.05994357967241322,
+    "excess": 0.010869618937787606,
+    "mean_price": 0.5373579160993105,
+    "base_rate": 0.5482275350370981,
+    "nonempty_bins": 10
+   }
+  },
+  "0x73b18f50526851ac8e52f07ae0f3cc665bfdbd8b": {
+   "shrunk_pos": 415,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 1692,
+    "brier": 0.0027450120531849797,
+    "excess": 0.0003142091281211457,
+    "mean_price": 0.994957658484172,
+    "base_rate": 0.9952718676122931,
+    "nonempty_bins": 5
+   }
+  },
+  "0x744c072005bde6ddab8764a7477f61d3d22ae37f": {
+   "shrunk_pos": 6,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 1071,
+    "brier": 0.12850640921456336,
+    "excess": 0.02398926019891245,
+    "mean_price": 0.6800256791101446,
+    "base_rate": 0.704014939309057,
+    "nonempty_bins": 10
+   }
+  },
+  "0x7d2299a379eb0b1c6077c7c419a383da6fb7f0cf": {
+   "shrunk_pos": 137,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 366,
+    "brier": 0.04408398689293954,
+    "excess": -0.0006428030326538693,
+    "mean_price": 0.9323367921036922,
+    "base_rate": 0.9316939890710383,
+    "nonempty_bins": 9
+   }
+  },
+  "0x836ffd95ef3cf3c7987612279b2152b11ce6906e": {
+   "shrunk_pos": 81,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 749,
+    "brier": 0.05173472512655216,
+    "excess": -0.0036756297865496055,
+    "mean_price": 0.9249039341924241,
+    "base_rate": 0.9212283044058746,
+    "nonempty_bins": 9
+   }
+  },
+  "0x84ad9c5c547a82ec9a08547b94bd922446e5bfb7": {
+   "shrunk_pos": 588,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 75410,
+    "brier": 0.1687178361300475,
+    "excess": -0.019250449687150013,
+    "mean_price": 0.5459577829320778,
+    "base_rate": 0.5267073332449277,
+    "nonempty_bins": 10
+   }
+  },
+  "0x8633c1c6844c5928b284a71e211584739474a08d": {
+   "shrunk_pos": 2,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 788,
+    "brier": 0.1327598938835274,
+    "excess": -0.024898698240125115,
+    "mean_price": 0.7051017439254043,
+    "base_rate": 0.6802030456852792,
+    "nonempty_bins": 10
+   }
+  },
+  "0x86df6ce94c9263d09a6052b43d652adb7b51d902": {
+   "shrunk_pos": 172,
+   "composite": 96.8388,
+   "vendor_rank": 9,
+   "calib": {
+    "n": 3140,
+    "brier": 0.1494041032217379,
+    "excess": -0.0026740344219414623,
+    "mean_price": 0.523056200027037,
+    "base_rate": 0.5203821656050955,
+    "nonempty_bins": 10
+   }
+  },
+  "0x879247bf7570a40d193dd3bb9118820e0b194174": {
+   "shrunk_pos": 8,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 1177,
+    "brier": 0.08501766158064289,
+    "excess": 0.0057851541177106735,
+    "mean_price": 0.8251409291448212,
+    "base_rate": 0.8309260832625318,
+    "nonempty_bins": 10
+   }
+  },
+  "0x882c2e9d90d28e02a15be0d7f8d3636994305d07": {
+   "shrunk_pos": 524,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 28519,
+    "brier": 0.09664300670429231,
+    "excess": -0.034981312985160766,
+    "mean_price": 0.8157941044575125,
+    "base_rate": 0.7808127914723517,
+    "nonempty_bins": 10
+   }
+  },
+  "0x885ffdf360e5b0b6e6acb963fb3f8ba2344c8ed9": {
+   "shrunk_pos": 56,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 11074,
+    "brier": 0.19043516876281058,
+    "excess": 0.017110371416904212,
+    "mean_price": 0.5083546818610442,
+    "base_rate": 0.5254650532779483,
+    "nonempty_bins": 10
+   }
+  },
+  "0x91feec8af2b517f024d91564ee108d707cc0c1c6": {
+   "shrunk_pos": 107,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 8919,
+    "brier": 0.15839138782778361,
+    "excess": 0.03504442284639352,
+    "mean_price": 0.5125505990170441,
+    "base_rate": 0.5475950218634376,
+    "nonempty_bins": 10
+   }
+  },
+  "0x94d6530c8d66cf9a789c7f2e6a9c4f2cb20cf121": {
+   "shrunk_pos": 7,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 345,
+    "brier": 0.10039349074305925,
+    "excess": 0.13103837878925295,
+    "mean_price": 0.7733094472977036,
+    "base_rate": 0.9043478260869565,
+    "nonempty_bins": 10
+   }
+  },
+  "0x98d04f9eb52d08ef9697f6eb8d7cfe8d46e5f14a": {
+   "shrunk_pos": 1,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 2244,
+    "brier": 0.11762702082837918,
+    "excess": 0.029462840903993537,
+    "mean_price": 0.714743932714545,
+    "base_rate": 0.7442067736185384,
+    "nonempty_bins": 10
+   }
+  },
+  "0x9909dfa7a317343039193b349909e2094b59311c": {
+   "shrunk_pos": 354,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 1613,
+    "brier": 0.002606731472530846,
+    "excess": -6.178580842223404e-05,
+    "mean_price": 0.9926222321816399,
+    "base_rate": 0.9925604463732176,
+    "nonempty_bins": 5
+   }
+  },
+  "0x9cec850b4040ff6d4eb5fb4fc841b798bbec38df": {
+   "shrunk_pos": 184,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 112,
+    "brier": 0.06114345541554217,
+    "excess": 0.10604283364288436,
+    "mean_price": 0.840385737785687,
+    "base_rate": 0.9464285714285714,
+    "nonempty_bins": 9
+   }
+  },
+  "0xa43da0aab839cf651a70e0e310462bb53a3b00f4": {
+   "shrunk_pos": 16,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 280,
+    "brier": 0.205359852977591,
+    "excess": 0.06480193232685656,
+    "mean_price": 0.45662663910171486,
+    "base_rate": 0.5214285714285715,
+    "nonempty_bins": 10
+   }
+  },
+  "0xa75cb55885d667de343b241d26268ef45981895e": {
+   "shrunk_pos": 85,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 3270,
+    "brier": 0.10926824802879719,
+    "excess": 0.005166388266597869,
+    "mean_price": 0.4988091469015979,
+    "base_rate": 0.5039755351681957,
+    "nonempty_bins": 10
+   }
+  },
+  "0xa797d6bd8fe6e404bb4d8e4ab3d97c38336fdede": {
+   "shrunk_pos": 92,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 8396,
+    "brier": 0.16801981898171253,
+    "excess": 0.03905334114368722,
+    "mean_price": 0.5693316040683185,
+    "base_rate": 0.6083849452120057,
+    "nonempty_bins": 10
+   }
+  },
+  "0xa8c63f775ddbbe66b56614191747def3021444e8": {
+   "shrunk_pos": 105,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 5879,
+    "brier": 0.10552448984649124,
+    "excess": -0.0005242305788956445,
+    "mean_price": 0.6445113032102956,
+    "base_rate": 0.6439870726313999,
+    "nonempty_bins": 10
+   }
+  },
+  "0xb496b941749ad050b54d780e26265b1e32591f45": {
+   "shrunk_pos": 27,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 193,
+    "brier": 0.2411279252604693,
+    "excess": 0.009745043883863647,
+    "mean_price": 0.425488116737898,
+    "base_rate": 0.43523316062176165,
+    "nonempty_bins": 7
+   }
+  },
+  "0xbf13934a1fec7d3211fc15c138d84ac2a691b91a": {
+   "shrunk_pos": 158,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 14292,
+    "brier": 0.17250241190868418,
+    "excess": 0.03991162894705875,
+    "mean_price": 0.46519612364180213,
+    "base_rate": 0.5051077525888609,
+    "nonempty_bins": 10
+   }
+  },
+  "0xc0e4f49b80a2162aa8c1c1ad1bd0867574e3dd38": {
+   "shrunk_pos": 151,
+   "composite": 93.5217,
+   "vendor_rank": 54,
+   "calib": {
+    "n": 14201,
+    "brier": 0.16962633987191994,
+    "excess": 0.007322424618105753,
+    "mean_price": 0.5498214384901261,
+    "base_rate": 0.5571438631082318,
+    "nonempty_bins": 10
+   }
+  },
+  "0xc4086b708cd3a50880b7069add1a1a80000f4675": {
+   "shrunk_pos": 49,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 1779,
+    "brier": 0.07760798367921312,
+    "excess": 0.009232329877463034,
+    "mean_price": 0.7063382153726775,
+    "base_rate": 0.7155705452501405,
+    "nonempty_bins": 10
+   }
+  },
+  "0xc646a607c992b4fff5b124d6ec8efd2dd970e394": {
+   "shrunk_pos": 17,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 1025,
+    "brier": 0.2171609529506744,
+    "excess": 0.009156468361325311,
+    "mean_price": 0.5323069462728212,
+    "base_rate": 0.5414634146341464,
+    "nonempty_bins": 10
+   }
+  },
+  "0xc8b9a30184244d427169cf62485dde6041b2b836": {
+   "shrunk_pos": 3,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 712,
+    "brier": 0.13105182903208384,
+    "excess": 0.08563691062830879,
+    "mean_price": 0.5744754489222531,
+    "base_rate": 0.6601123595505618,
+    "nonempty_bins": 10
+   }
+  },
+  "0xc97b0b2a2547bb3ed57167092ef8a6e816c347e5": {
+   "shrunk_pos": 22,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 875,
+    "brier": 0.0763027646376438,
+    "excess": -0.015600291223184895,
+    "mean_price": 0.8030288626517563,
+    "base_rate": 0.7874285714285715,
+    "nonempty_bins": 10
+   }
+  },
+  "0xd1c769317bd15de7768a70d0214cf0bbcc531d2b": {
+   "shrunk_pos": 393,
+   "composite": 80.5513,
+   "vendor_rank": 625,
+   "calib": {
+    "n": 955,
+    "brier": 6.436245898413506e-06,
+    "excess": 0.002536975738633207,
+    "mean_price": 0.9974630242613668,
+    "base_rate": 1.0,
+    "nonempty_bins": 1
+   }
+  },
+  "0xd24b95551eb288ff82bb625dcd7f32f62abdef76": {
+   "shrunk_pos": 20,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 612,
+    "brier": 0.15213519383129076,
+    "excess": 0.03982769149233144,
+    "mean_price": 0.5451396287691065,
+    "base_rate": 0.5849673202614379,
+    "nonempty_bins": 10
+   }
+  },
+  "0xd71776a8d4fddeb3c150c4607b3f8bec31213b85": {
+   "shrunk_pos": 525,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 85520,
+    "brier": 0.06336282821119536,
+    "excess": 0.008331367412105713,
+    "mean_price": 0.5730180245429926,
+    "base_rate": 0.5813493919550983,
+    "nonempty_bins": 10
+   }
+  },
+  "0xe337f5a28e9c530a676c959a1888ba5368664ad6": {
+   "shrunk_pos": 15,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 6556,
+    "brier": 0.10109661553195343,
+    "excess": 0.0045411660573898595,
+    "mean_price": 0.6601934282074058,
+    "base_rate": 0.6647345942647956,
+    "nonempty_bins": 10
+   }
+  },
+  "0xe392d6cc6a012f306cef646f79114eb6f351c023": {
+   "shrunk_pos": 13,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 952,
+    "brier": 0.1401462635051514,
+    "excess": 0.00467778027462682,
+    "mean_price": 0.52683482476739,
+    "base_rate": 0.5315126050420168,
+    "nonempty_bins": 10
+   }
+  },
+  "0xeae1e3f0da9c9adcdd69c021cd0385d9a6b4a67b": {
+   "shrunk_pos": 126,
+   "composite": 89.5043,
+   "vendor_rank": 167,
+   "calib": {
+    "n": 132,
+    "brier": 0.09480088776338368,
+    "excess": 0.04422297049716869,
+    "mean_price": 0.7285043022301041,
+    "base_rate": 0.7727272727272727,
+    "nonempty_bins": 10
+   }
+  },
+  "0xeb1b3ef2729ab7be83e1337ec81f24467c7f87c0": {
+   "shrunk_pos": 45,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 3646,
+    "brier": 0.20192874129890628,
+    "excess": 0.04506397624853311,
+    "mean_price": 0.47248950702080306,
+    "base_rate": 0.5175534832693363,
+    "nonempty_bins": 10
+   }
+  },
+  "0xeb22f4735df6bd5d14e1b5fd10faefa7757d808a": {
+   "shrunk_pos": 5,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 2588,
+    "brier": 0.17633192223683763,
+    "excess": 0.02331629611505482,
+    "mean_price": 0.34530812428679986,
+    "base_rate": 0.3686244204018547,
+    "nonempty_bins": 10
+   }
+  },
+  "0xf1f9a438f2697381b4ac8eb283d6f4dd772d1245": {
+   "shrunk_pos": 14,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 2411,
+    "brier": 0.15914427227110797,
+    "excess": 0.04926743955890602,
+    "mean_price": 0.5098366666211023,
+    "base_rate": 0.5591041061800083,
+    "nonempty_bins": 10
+   }
+  },
+  "0xf42f4a4211d058cd109d503cf13f7bcdfc82a6a7": {
+   "shrunk_pos": 9,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 1738,
+    "brier": 0.1238459421147913,
+    "excess": 0.018143371242273727,
+    "mean_price": 0.6746069164447228,
+    "base_rate": 0.6927502876869965,
+    "nonempty_bins": 10
+   }
+  },
+  "0xf6f1282b3e2ae0e1560d16be3ea9ccd079897da3": {
+   "shrunk_pos": 88,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 12365,
+    "brier": 0.02406620990170236,
+    "excess": 0.034762610092145874,
+    "mean_price": 0.9412988537169928,
+    "base_rate": 0.9760614638091387,
+    "nonempty_bins": 10
+   }
+  },
+  "0xfaf98181c44636998a194aa7660bcae1b977f4c4": {
+   "shrunk_pos": 293,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 579,
+    "brier": 0.019068236731614358,
+    "excess": -0.010446822508565259,
+    "mean_price": 0.9862672024740229,
+    "base_rate": 0.9758203799654577,
+    "nonempty_bins": 6
+   }
+  },
+  "0xfd0b70ec885499eb7e1bee28f51a112c46675df6": {
+   "shrunk_pos": 10,
+   "composite": null,
+   "vendor_rank": null,
+   "calib": {
+    "n": 99,
+    "brier": 0.16229556244364954,
+    "excess": -0.07865429380170445,
+    "mean_price": 0.7352199503673611,
+    "base_rate": 0.6565656565656566,
+    "nonempty_bins": 9
+   }
+  }
+ },
+ "fetched_at": "2026-12-21T02:08:40Z",
+ "verdict": {
+  "bar": 0.5,
+  "met": false,
+  "why": "rho=0.429, CI [-1.0, 1.0] on n=6"
+ },
+ "generated_at": "2026-12-21T02:09:35Z",
+ "shadow_generated_at": "2026-12-20T11:57:21Z"
+}
