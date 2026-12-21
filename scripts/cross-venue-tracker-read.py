@@ -41,6 +41,17 @@ for r in sorted(rows, key=lambda x: -x['net_c'])[:5]:
     print('  %-32s net=%5.2fc kalshi_book=$%8.2f -> cap=$%6.2f' % (
         r['id'], r['net_c'], r['kalshi_usd'], cap(r)))
 
+print('\ncapacity by resolution-match class (the tracker\'s own labels):')
+for cls in ('same_criteria_likely', 'similar_check_rules', 'different_dates'):
+    sub = [r for r in rows if r['res_match'] == cls]
+    print('  %-22s pairs=%3d  cap=$%8.2f  max_net=%5.2fc' % (
+        cls, len(sub), sum(cap(r) for r in sub), max([r['net_c'] for r in sub] or [0])))
+tm = [r for r in rows if r.get('threshold_mismatch')]
+print('  threshold_mismatch pairs=%d  cap=$%.2f' % (len(tm), sum(cap(r) for r in tm)))
+clean = [r for r in rows if r['res_match'] == 'same_criteria_likely' and not r.get('threshold_mismatch')]
+print('  same_criteria_likely AND not threshold_mismatch: pairs=%d cap=$%.2f max_net=%.2fc' % (
+    len(clean), sum(cap(r) for r in clean), max([r['net_c'] for r in clean] or [0])))
+
 ok = True
 def chk(name, cond):
     global ok
