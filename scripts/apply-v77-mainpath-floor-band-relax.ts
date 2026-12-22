@@ -43,7 +43,7 @@
  *   npx tsx scripts/apply-v77-mainpath-floor-band-relax.ts --yes      # apply as the next RuleSet row
  *   npx tsx scripts/apply-v77-mainpath-floor-band-relax.ts --revert --yes
  */
-import { applyRuleChanges, getActiveRules, type Rules } from "../src/lib/rules";
+import { applyRuleChanges, getActiveRules, type Rules, type RuleChangeProposal } from "../src/lib/rules";
 import { log } from "../src/lib/redact";
 import {
   assertRuleFieldHasReader,
@@ -126,12 +126,17 @@ const BAND_EVIDENCE =
 async function main() {
   const apply = process.argv.includes("--yes");
   const revert = process.argv.includes("--revert");
+  // 2026-12-22 (apr-rec-66af948ffd79, approved 2026-12-21T16:46Z): the documented --revert wrote
+  // BOTH fields, silently turning the c200MainPathMinEntryPrice 0.20 floor off as well. The
+  // pre-registered stop (band-relax-prereg-20261213.md) names ONE field — c200SkipBandRange — so
+  // the revert that executes the stop must be band-only and leave the floor where it is.
+  const bandOnly = process.argv.includes("--band-only");
 
   const { version, rules } = await getActiveRules();
-  const curFloor = (rules as unknown as Record<string, unknown>)[FLOOR_FIELD] ?? 0;
+  const curFloor = Number((rules as unknown as Record<string, unknown>)[FLOOR_FIELD] ?? 0);
   const curBand = rules.c200SkipBandRange;
 
-  const nextFloor = revert ? 0 : 0.2;
+  const nextFloor = revert ? (bandOnly ? curFloor : 0) : 0.2;
   const nextBand = revert ? "0.4-0.6" : "";
 
   log(`active rules v${version}: ${FLOOR_FIELD} = ${curFloor}, ${BAND_FIELD} = ${JSON.stringify(curBand ?? "")}`);
@@ -166,23 +171,22 @@ async function main() {
     return;
   }
 
-  const res = await applyRuleChanges(
-    [
-      {
-        field: FLOOR_FIELD as keyof Rules,
-        newValue: nextFloor,
-        reason: revert ? `${FLOOR_REASON} | REVERT to 0 (off).` : FLOOR_REASON,
-        evidence: FLOOR_EVIDENCE,
-      },
-      {
-        field: BAND_FIELD as keyof Rules,
-        newValue: nextBand,
-        reason: revert ? `${BAND_REASON} | REVERT to "0.4-0.6".` : BAND_REASON,
-        evidence: BAND_EVIDENCE,
-      },
-    ],
-    "hermes"
-  );
+  const changes: RuleChangeProposal[] = [];
+  if (!bandOnly || nextFloor !== curFloor) {
+    changes.push({
+      field: FLOOR_FIELD as keyof Rules,
+      newValue: nextFloor as number,
+      reason: revert ? `${FLOOR_REASON} | REVERT to ${nextFloor} (${bandOnly ? "band-only revert: floor UNTOUCHED" : "off"}).` : FLOOR_REASON,
+      evidence: FLOOR_EVIDENCE,
+    });
+  }
+  changes.push({
+    field: BAND_FIELD as keyof Rules,
+    newValue: nextBand,
+    reason: revert ? `${BAND_REASON} | REVERT to "0.4-0.6" (pre-registered stop at n=25: -19.5%, n=27: -14.7%).` : BAND_REASON,
+    evidence: BAND_EVIDENCE,
+  });
+  const res = await applyRuleChanges(changes, "hermes");
   if (!res) {
     log("NO CHANGE WRITTEN — applyRuleChanges returned null.");
     process.exit(1);
