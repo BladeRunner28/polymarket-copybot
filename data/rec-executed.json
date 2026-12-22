@@ -18,5 +18,10 @@
   "at": "2026-12-22T11:09:59.905219Z",
   "evidence": "scripts/watchlist-forward-read.py + data/watchlist-forward-read.json/.jsonl + cron 05a989d99d5c (09:10 daily); AMENDED same day: watchlist arm n>=300 unreachable at 4.7/wk -> n>=40, plus skip-70-80 arm n>=300 (~93/wk)",
   "commit": "e40385ec"
+ },
+ "rec-c932d71649a8": {
+  "at": "2026-12-22T15:10:49.164287Z",
+  "evidence": "scripts/kalshi-maker-read.py fee-aware: fee_type/fee_multiplier from GET /series/<ticker> cached at data/kalshi-series-fee-schedule.json; 0 on quadratic, ceil-to-microdollar 0.0175*mult*p*(1-p) aligned to $0.0001 on quadratic_with_maker_fees, unknown fee_type EXCLUDED; self-test 27/27; artifact regen on the same 709-file slice: 13/13 verdicts unchanged, 3 PROMOTE (KXBTCD/KXBTC15M/KXETH15M, all quadratic) unchanged, 7 fee-carrying families charged (KXNFLGAME $190,187.13, KXNBAGAME $178,014.64 flips pnl +$107,774.68 -> -$70,239.95 still CLOSE, KXMLBGAME $46,112.67, KXCPI $122.34, KXGDP $31.24, KXU3 $30.12, KXFED $7.71)",
+  "commit": "8234df8c"
  }
 }
