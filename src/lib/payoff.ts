@@ -56,6 +56,70 @@ export function payoffSummary(rows: PayoffRow[]): Payoff {
   };
 }
 
+/**
+ * Break-even companions — win rate against the price actually paid (Lane B ask rec-fec1bfe73fd5,
+ * approved 2026-12-22). WHY: a raw win rate is a MIX statistic. C-200's booked-basis win rate fell
+ * 56.1% (Aug) -> 41.5% (Dec) while its outcome excess stayed inside +/-3pp, because the mean entry
+ * price fell 0.527 -> 0.427 and the band mix moved (legs below 0.40: 24% -> 64%). A rate printed
+ * without its price is therefore unreadable in both directions: it falls when the book simply buys
+ * cheaper claims, and it says nothing about edge.
+ *
+ * `excessPp` is win rate minus mean entry price, in percentage points, per band and overall — the
+ * price the band was priced at, not a fee-adjusted return. `mixAdjustedWinRate` is the mean of the
+ * per-band win rates weighted equally (25% each), a stable comparator across days that does not move
+ * when the mix does. Pure: no DB, no clock.
+ */
+export type PriceExcessRow = { pnl: number | null; entryPrice: number | null };
+
+const EXCESS_BANDS: Array<{ label: string; lo: number; hi: number }> = [
+  { label: "0.00-0.20", lo: 0, hi: 0.2 },
+  { label: "0.20-0.40", lo: 0.2, hi: 0.4 },
+  { label: "0.40-0.60", lo: 0.4, hi: 0.6 },
+  { label: "0.60-1.00", lo: 0.6, hi: 1.01 },
+];
+
+export type PriceExcessBand = { label: string; n: number; winRate: number; meanPrice: number; excessPp: number };
+export type PriceExcess = {
+  overall: { n: number; winRate: number; meanPrice: number; excessPp: number } | null;
+  bands: PriceExcessBand[];
+  mixAdjustedWinRate: number | null;
+};
+
+export function priceExcess(rows: PriceExcessRow[]): PriceExcess {
+  const clean = rows.filter((r) => r.entryPrice != null && Number.isFinite(r.entryPrice));
+  const agg = (rs: PriceExcessRow[]) => {
+    const n = rs.length;
+    if (!n) return null;
+    const wins = rs.filter((r) => (r.pnl ?? 0) > 0).length;
+    const meanPrice = rs.reduce((a, r) => a + (r.entryPrice as number), 0) / n;
+    const winRate = wins / n;
+    return { n, winRate, meanPrice, excessPp: 100 * (winRate - meanPrice) };
+  };
+  const bands: PriceExcessBand[] = EXCESS_BANDS.map((b) => {
+    const a = agg(clean.filter((r) => (r.entryPrice as number) >= b.lo && (r.entryPrice as number) < b.hi));
+    return { label: b.label, ...(a ?? { n: 0, winRate: NaN, meanPrice: NaN, excessPp: NaN }) };
+  });
+  const present = bands.filter((b) => b.n > 0);
+  return {
+    overall: agg(clean),
+    bands,
+    mixAdjustedWinRate: present.length ? present.reduce((a, b) => a + b.winRate, 0) / present.length : null,
+  };
+}
+
+/** One line, printed beside the win rate so the rate cannot be read without its price. */
+export function priceExcessLine(rows: PriceExcessRow[], label = "Break-even check"): string {
+  const { overall, bands, mixAdjustedWinRate } = priceExcess(rows);
+  if (!overall) return `• ${label}: no settled leg carries an entry price to compare against`;
+  const sign = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}pp`;
+  const parts = bands
+    .filter((b) => b.n > 0)
+    .map((b) => `${b.label}: ${(b.winRate * 100).toFixed(1)}% vs px ${(b.meanPrice * 100).toFixed(1)}% = ${sign(b.excessPp)} (n=${b.n})`);
+  const mixTxt = mixAdjustedWinRate == null ? "n/a" : `${(mixAdjustedWinRate * 100).toFixed(1)}%`;
+  return `• ${label} (win rate vs price paid): ${(overall.winRate * 100).toFixed(1)}% vs mean entry price ` +
+    `${(overall.meanPrice * 100).toFixed(1)}% = excess ${sign(overall.excessPp)} (n=${overall.n}); equal-weight band mix would read ${mixTxt} | ${parts.join(" · ")}`;
+}
+
 const signed = (n: number) => `${n >= 0 ? "+" : "-"}$${Math.abs(n).toFixed(2)}`;
 
 /**

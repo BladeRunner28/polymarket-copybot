@@ -1,0 +1,43 @@
+{
+ "generatedAt": "2026-12-22T11:09:32.484080+00:00",
+ "readStart": "2026-12-22T00:00:00+00:00",
+ "due": "2027-02-28T00:00:00+00:00",
+ "daysLeft": 67,
+ "bar": {
+  "min_excess_pp": 3.0,
+  "min_roi_pct": 3.0,
+  "ci": "90% cluster bootstrap over marketId, 400 draws"
+ },
+ "arms": [
+  {
+   "arm": "watchlist-35plus",
+   "decision": "watchlist",
+   "scoreBand": [
+    35,
+    99
+   ],
+   "candidates": 0,
+   "priced": 0,
+   "min_n": 40,
+   "truthCoveragePct": null,
+   "needMore": 40,
+   "cleared": false
+  },
+  {
+   "arm": "skip-70-80",
+   "decision": "skip",
+   "scoreBand": [
+    70,
+    80
+   ],
+   "candidates": 4,
+   "priced": 0,
+   "min_n": 300,
+   "truthCoveragePct": 0.0,
+   "needMore": 300,
+   "cleared": false
+  }
+ ],
+ "cleared": [],
+ "amendment": "2026-12-22: original n>=300 watchlist bar unreachable at 4.7/wk (n=300 ~1.2yr); watchlist arm restated to n>=40 and skip 70-79 arm added (n>=300, ~93/wk)."
+}
