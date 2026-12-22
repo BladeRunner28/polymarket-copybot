@@ -1,32 +1,14 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-22T04:42:07-06:00",
+  "updatedAt": "2026-12-22T04:52:47-06:00",
   "counts": {
-    "pending": 1,
-    "approved": 217,
+    "pending": 0,
+    "approved": 218,
     "declined": 1,
     "excluded": 18,
     "retired": 12
   },
   "items": [
-    {
-      "id": "apr-rec-5e149d6abed2",
-      "lane": "R",
-      "status": "pending",
-      "title": "WATCHLIST candidates are the one refusal class the counterfactual says was wrong \u2014 +2.51pp excess CI90 [+0.21,+5.10], n=1,468 / 1,019 markets, ROI +4.4% \u2014 pre-register a forward read before touching \u2026",
-      "proposal": "Pre-register a 30-day forward read, no RuleSet write now. Track every watchlist-scored candidate (watchlistScore 35 today, blocked at minCopyScore 80) in a shadow ledger with fill-adjudicated outcomes, price-normalised excess and a market-clustered 90% CI. PROMOTE (admit watchlist candidates: lower watchlistScore or add a watchlist path under minCopyScore) only if by 2027-02-28 the forward cohort has n>=300 distinct candidates, excess CI90 excludes zero AND >= +3pp, and ROI >= +3%. Anything short of that kills the lead. Expected size if real: +2.5pp on ~1,468 candidates/3 months at a ~$13-20 clip is a few dollars a day - a foundation, not the $250/week goal on its own.",
-      "evidence": "drafts/skip-lever-scan-20261222.md + data/skip-lever-scan.json (subagent deleg_be99be88 task 1): 118,811 of 387,777 refusal rows priceable (30.6%); all refusals excess -1.81pp CI90 [-2.65,-0.97] (the refusals were right in aggregate). By decision class, deduped to distinct candidates: watchlist n=1,468 over 1,019 markets / 117 wallets, win 59.95% at mean entry price 0.5744 -> excess +2.51pp CI90 [+0.21,+5.10], ROI +4.37% - the ONLY refusal class with positive excess and a CI excluding zero, and it has no filled legs to contradict it. Row-weighted (not deduped) the same cell reads +10.61pp CI90 [-3.31,+20.4], so the dedupe is what makes it significant. Skip alone -2.26pp CI90 [-3.13,-1.47]. E",
-      "revert": "No RuleSet write proposed - a shadow read; if the lead is abandoned nothing has changed in the live lane.",
-      "source": "inbox:rec-5e149d6abed2",
-      "origin": "inbox",
-      "blockKind": null,
-      "refId": "rec-5e149d6abed2",
-      "requestedBy": "copybot-skip-lever-scan",
-      "createdAt": "2026-12-22T04:34:51-06:00",
-      "decidedAt": null,
-      "decidedVia": null,
-      "kanbanTaskId": null
-    },
     {
       "id": "apr-research-xyonium-reach-mcp",
       "lane": "R",
@@ -3992,6 +3974,25 @@
       "requestedBy": "copybot-c200-winrate-research",
       "createdAt": "2026-12-22T04:07:50-06:00",
       "decidedAt": "2026-12-22T10:15:24.669Z",
+      "decidedVia": "approvals-inbox",
+      "kanbanTaskId": null,
+      "choice": null
+    },
+    {
+      "id": "apr-rec-5e149d6abed2",
+      "lane": "R",
+      "status": "approved",
+      "title": "WATCHLIST candidates are the one refusal class the counterfactual says was wrong \u2014 +2.51pp excess CI90 [+0.21,+5.10], n=1,468 / 1,019 markets, ROI +4.4% \u2014 pre-register a forward read before touching \u2026",
+      "proposal": "Pre-register a 30-day forward read, no RuleSet write now. Track every watchlist-scored candidate (watchlistScore 35 today, blocked at minCopyScore 80) in a shadow ledger with fill-adjudicated outcomes, price-normalised excess and a market-clustered 90% CI. PROMOTE (admit watchlist candidates: lower watchlistScore or add a watchlist path under minCopyScore) only if by 2027-02-28 the forward cohort has n>=300 distinct candidates, excess CI90 excludes zero AND >= +3pp, and ROI >= +3%. Anything short of that kills the lead. Expected size if real: +2.5pp on ~1,468 candidates/3 months at a ~$13-20 clip is a few dollars a day - a foundation, not the $250/week goal on its own.",
+      "evidence": "drafts/skip-lever-scan-20261222.md + data/skip-lever-scan.json (subagent deleg_be99be88 task 1): 118,811 of 387,777 refusal rows priceable (30.6%); all refusals excess -1.81pp CI90 [-2.65,-0.97] (the refusals were right in aggregate). By decision class, deduped to distinct candidates: watchlist n=1,468 over 1,019 markets / 117 wallets, win 59.95% at mean entry price 0.5744 -> excess +2.51pp CI90 [+0.21,+5.10], ROI +4.37% - the ONLY refusal class with positive excess and a CI excluding zero, and it has no filled legs to contradict it. Row-weighted (not deduped) the same cell reads +10.61pp CI90 [-3.31,+20.4], so the dedupe is what makes it significant. Skip alone -2.26pp CI90 [-3.13,-1.47]. E",
+      "revert": "No RuleSet write proposed - a shadow read; if the lead is abandoned nothing has changed in the live lane.",
+      "source": "inbox:rec-5e149d6abed2",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-5e149d6abed2",
+      "requestedBy": "copybot-skip-lever-scan",
+      "createdAt": "2026-12-22T04:34:51-06:00",
+      "decidedAt": "2026-12-22T10:44:29.597Z",
       "decidedVia": "approvals-inbox",
       "kanbanTaskId": null,
       "choice": null

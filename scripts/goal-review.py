@@ -211,11 +211,89 @@ def main() -> int:
         out["refusal_watch_note"] = ("watched only - the counterfactual is not fill-adjudicated; "
                                      "raised only after a forward read")
 
+    # ---- alerting + escalation (approved 2026-12-22) --------------------------------------------
+    # SILENCE BY DEFAULT. The operator asked to be messaged only when (a) a goal's certainty moves
+    # >= 5pp, (b) an approval ask is raised, or (c) a milestone date passes. Everything else is
+    # logged (ledger + dated draft) and NOTHING is printed, so unchanged days stay quiet.
+    # Consecutive days are counted over DISTINCT DATES in the ledger, not over ledger LINES: the job
+    # is run more than once a day (manual runs, cron retries) and a line-count would trip the 14-day
+    # escalation in a single afternoon.
+    prev, reported, by_date = {}, [], {}
+    if LEDGER.exists():
+        for line in LEDGER.read_text().splitlines():
+            try:
+                e = json.loads(line)
+            except Exception:
+                continue
+            reported = e.get("milestones_reported", reported)
+            d = e.get("date") or str(e.get("at", ""))[:10]
+            for g in e.get("goals", []):
+                by_date.setdefault(g["id"], {})[d] = g.get("certainty_pct")
+                prev[g["id"]] = g.get("certainty_pct")
+    for g in out["goals"]:
+        c = g["certainty_pct"] if g["certainty_pct"] is not None else 0.0
+        g["prev_certainty_pct"] = prev.get(g["id"])
+        series = by_date.setdefault(g["id"], {})
+        series[today.isoformat()] = g["certainty_pct"]
+        n, probe = 0, today
+        while True:
+            v = series.get(probe.isoformat())
+            if v is None or v >= 5.0:
+                break
+            n += 1
+            probe -= timedelta(days=1)
+        g["consec_below_5"] = n
+
+    reasons = []
+    for g in out["goals"]:
+        pc = g["prev_certainty_pct"]
+        if pc is not None and abs((g["certainty_pct"] or 0.0) - pc) >= 5.0:
+            reasons.append(f"certainty moved {pc}% -> {g['certainty_pct']}% for {g['id']}")
+    for x in out["approvals_raised"]:
+        reasons.append(f"approval ask raised: {x}")
+    due_ms = [m for m in targets.get("milestones", [])
+              if date.fromisoformat(m["date"]) <= today and m["id"] not in reported]
+    for m in due_ms:
+        reasons.append(f"milestone {m['id']} ({m['date']}) reached: {m.get('label', '')}")
+    reported = sorted(set(reported) | {m["id"] for m in due_ms})
+
+    # ESCALATION (approved): under 5% for 14 consecutive days before the deadline is no longer a
+    # review question - the review must put a capital-or-strategy decision to the operator.
+    esc_deadline = date.fromisoformat(targets.get("escalation_deadline", "2027-02-15"))
+    esc_due = [g for g in out["goals"] if g["consec_below_5"] >= 14 and today <= esc_deadline]
+    if esc_due:
+        out["escalated"] = [g["id"] for g in esc_due]
+        # The streak START date is in the ask's title and ref on purpose: recommend.py is idempotent on
+        # (source, title, ref) and a DECIDED item never reopens, so a later real escalation must be a
+        # distinct item from any earlier one (e.g. a withdrawn test).
+        streak_start = min(today - timedelta(days=g["consec_below_5"] - 1) for g in esc_due).isoformat()
+        if os.environ.get("GOAL_REVIEW_NO_RAISE") == "1":
+            raise_ask = lambda *a, **k: f"(NO_RAISE hook) escalation ask for streak from {streak_start}"
+        out["approvals_raised"].append(raise_ask(
+            "A",
+            f"GOAL-REVIEW ESCALATION (streak from {streak_start}) — a goal's certainty has been under 5% for 14 consecutive days: decide capital or strategy, not another tuning pass",
+            "Escalation clause of the daily goal review (approved 2026-12-22): when a goal's certainty "
+            "sits under 5% for 14 consecutive days before 2027-02-15, the review puts a decision to the "
+            "operator instead of another tuning pass. Decide: (a) add capital to the lane, (b) change the "
+            "strategy class (admit a watched refusal cell via a forward read), or (c) move the goal date.",
+            f"data/goal-review.json {out['generatedAt']} and data/goal-review-ledger.jsonl: "
+            + "; ".join(f"{g['id']} certainty {g['certainty_pct']}% for {g['consec_below_5']} consecutive days, "
+                        f"run-rate ${g['current_pnl_per_day_30d']:.2f}/day, earliest date at 5% {g['earliest_date_at_5pct']}"
+                        for g in esc_due),
+            "Clause only — the review moves no capital and writes no RuleSet.",
+            f"data/goal-targets.json#{streak_start}", "copybot-goal-review"))
+        for g in esc_due:
+            reasons.append(f"ESCALATION: {g['id']} certainty under 5% for {g['consec_below_5']} consecutive days (deadline {esc_deadline})")
+
+    out["notified_reasons"] = reasons
+
     OUT.write_text(json.dumps(out, indent=1))
     with LEDGER.open("a") as fh:
-        fh.write(json.dumps({"at": out["generatedAt"],
-                             "goals": [{k: g[k] for k in ("id", "certainty_pct", "status", "earliest_date_at_5pct")}
-                                       for g in out["goals"]]}) + "\n")
+        fh.write(json.dumps({"at": out["generatedAt"], "date": today.isoformat(),
+                             "goals": [{**{k: g[k] for k in ("id", "certainty_pct", "status", "earliest_date_at_5pct")},
+                                        "consec_below_5": g["consec_below_5"]} for g in out["goals"]],
+                             "milestones_reported": reported,
+                             "notified": reasons}) + "\n")
 
     # ---- the draft (one link per day) ----------------------------------------------------------
     lines = [f"# Goal review — {today.isoformat()}", "",
@@ -235,10 +313,18 @@ def main() -> int:
     draft = ROOT / "drafts" / f"goal-review-{today.strftime('%Y%m%d')}.md"
     draft.write_text("\n".join(lines) + "\n")
 
-    print(f"GOAL REVIEW {today.isoformat()}")
+    # SILENT unless something the operator asked to hear about happened: see `reasons` above.
+    # The draft and the ledger are written every day regardless.
+    if not reasons:
+        print("", end="")
+        return 0
+
+    print(f"GOAL REVIEW {today.isoformat()} — {len(reasons)} change(s)")
+    for r in reasons:
+        print(f"  * {r}")
     for g in out["goals"]:
         print(f"  {g['id']:<22} ${g['usd_per_week']}/wk  due {g['date']} ({g['days_left']}d)  "
-              f"certainty {g['certainty_pct']}%  run-rate ${g['current_pnl_per_day_30d']:.2f}/day  "
+              f"certainty {g['certainty_pct']}% (was {g['prev_certainty_pct']}%)  run-rate ${g['current_pnl_per_day_30d']:.2f}/day  "
               f"earliest@5% {g['earliest_date_at_5pct']}  -> {g['status']}")
     for b, v in out["lanes"].items():
         print(f"  lane {b}: 7d ${v['pnl_per_day_7d']:.2f}/day, 30d ${v['pnl_per_day_30d']:.2f}/day")

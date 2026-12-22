@@ -23,5 +23,50 @@
    "kind": "stretch",
    "condition": "a pre-registered forward cell with CI90 excluding zero and >= +5pp by 2027-05-31"
   }
+ ],
+ "escalation_deadline": "2027-02-15",
+ "escalation_note": "approved 2026-12-22: if a goal's certainty is under 5% for 14 consecutive days before the deadline, the review must put a capital-or-strategy decision to the operator instead of another tuning pass",
+ "alert_policy": "silent by default; message only when a certainty moves >= 5pp, an approval ask is raised, or a milestone date passes",
+ "milestones": [
+  {
+   "id": "go-nogo-2027-01-02",
+   "date": "2027-01-02",
+   "label": "go/no-go for real money (NO-GO on today's evidence)"
+  },
+  {
+   "id": "m-2027-01-15",
+   "date": "2027-01-15",
+   "label": "C-200 >= $0/day and ML gate cleared (first ML paper trades)"
+  },
+  {
+   "id": "m-2027-02-15",
+   "date": "2027-02-15",
+   "label": "C-200 >= $5/day ($35/wk), ML >= $4/day ($28/wk)"
+  },
+  {
+   "id": "m-2027-03-15",
+   "date": "2027-03-15",
+   "label": "C-200 >= $20/day ($140/wk), ML >= $15/day ($105/wk)"
+  },
+  {
+   "id": "m-2027-03-31",
+   "date": "2027-03-31",
+   "label": "BASE GOALS DUE: C-200 $35.71/day ($250/wk), ML $28.57/day ($200/wk)"
+  },
+  {
+   "id": "m-2027-04-30",
+   "date": "2027-04-30",
+   "label": "stretch: C-200 >= $45/day"
+  },
+  {
+   "id": "m-2027-05-31",
+   "date": "2027-05-31",
+   "label": "stretch: C-200 >= $55/day with a CI-clearing forward cell"
+  },
+  {
+   "id": "m-2027-06-30",
+   "date": "2027-06-30",
+   "label": "STRETCH DUE: C-200 $71.43/day ($500/wk)"
+  }
  ]
 }

@@ -5,10 +5,10 @@ Daily review of the 31-March and 30-June goals, run under the research mandate
 
 | goal | $/week | $/day | due | days left | certainty | current run-rate (30d) | earliest date at 5% | verdict |
 |---|---|---|---|---|---|---|---|---|
-| c200-250wk | $250 | $35.71 | 2027-03-31 | 99 | 0.1% | $-8.67/day | beyond 400d | NOT ATTAINABLE on today's run-rate |
+| c200-250wk | $250 | $35.71 | 2027-03-31 | 99 | 0.1% | $-8.83/day | beyond 400d | NOT ATTAINABLE on today's run-rate |
 | ml-200wk | $200 | $28.57 | 2027-03-31 | 99 | 0.0% | $0.00/day | beyond 400d | NO TRADES YET - certainty 0% |
-| c200-500wk-stretch | $500 | $71.43 | 2027-06-30 | 190 | 0.0% | $-8.67/day | beyond 400d | NOT ATTAINABLE on today's run-rate |
+| c200-500wk-stretch | $500 | $71.43 | 2027-06-30 | 190 | 0.0% | $-8.83/day | beyond 400d | NOT ATTAINABLE on today's run-rate |
 
 Method: block bootstrap, one block = one settled day, last 60 days, 3000 trials; certainty = P(trailing-30d mean net PnL/day >= goal at the goal date); bar = certainty >= 5%.
 
-Lane run-rates (net PnL/day, filled legs): BANKROLL_200: 7d $-16.43, 30d $-8.67, ML_LANE: 7d $0.00, 30d $0.00.
+Lane run-rates (net PnL/day, filled legs): BANKROLL_200: 7d $-17.14, 30d $-8.83, ML_LANE: 7d $0.00, 30d $0.00.
