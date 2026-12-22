@@ -1,31 +1,31 @@
 {
-  "generated_at": "2026-12-14T07:01:33",
-  "date": "2026-12-14",
+  "generated_at": "2026-12-21T07:01:36",
+  "date": "2026-12-21",
   "sources": [
     {
       "source": "reddit:r/datasets new",
-      "status": "STALE cache (672.0h old) after HTTP 404",
+      "status": "STALE cache (840.0h old) after HTTP 404",
       "url": "https://www.reddit.com/r/datasets/new/.rss",
       "entries": 25,
       "ok": true
     },
     {
       "source": "reddit:r/datasets top/week",
-      "status": "STALE cache (1096.1h old) after HTTP 404",
+      "status": "STALE cache (1264.1h old) after HTTP 429",
       "url": "https://www.reddit.com/r/datasets/top/.rss?t=week",
       "entries": 21,
       "ok": true
     },
     {
       "source": "reddit:r/datasets search: prediction",
-      "status": "STALE cache (840.0h old) after HTTP 429",
+      "status": "STALE cache (1008.0h old) after HTTP 429",
       "url": "https://www.reddit.com/r/datasets/search.rss?q=prediction&restrict_sr=1&sort=new&t=year",
       "entries": 25,
       "ok": true
     },
     {
       "source": "reddit:r/datasets search: sports",
-      "status": "STALE cache (1008.0h old) after HTTP 429",
+      "status": "STALE cache (1176.0h old) after HTTP 429",
       "url": "https://www.reddit.com/r/datasets/search.rss?q=sports&restrict_sr=1&sort=new&t=year",
       "entries": 16,
       "ok": true
@@ -46,83 +46,112 @@
     },
     {
       "source": "hf:injury",
-      "status": "HTTP 200 13771B",
+      "status": "HTTP 200 13979B",
       "url": "https://huggingface.co/api/datasets?search=injury&limit=12&sort=downloads&direction=-1",
       "entries": 12,
       "ok": true
     },
     {
       "source": "hf:betting odds",
-      "status": "HTTP 200 11279B",
+      "status": "HTTP 200 11280B",
       "url": "https://huggingface.co/api/datasets?search=betting%20odds&limit=12&sort=downloads&direction=-1",
       "entries": 9,
       "ok": true
     },
     {
       "source": "hf:prediction market",
-      "status": "HTTP 200 13866B",
+      "status": "HTTP 200 13993B",
       "url": "https://huggingface.co/api/datasets?search=prediction%20market&limit=12&sort=downloads&direction=-1",
       "entries": 12,
       "ok": true
     },
     {
       "source": "hf:news headlines",
-      "status": "HTTP 200 10732B",
+      "status": "HTTP 200 10145B",
       "url": "https://huggingface.co/api/datasets?search=news%20headlines&limit=12&sort=downloads&direction=-1",
       "entries": 12,
       "ok": true
     },
     {
       "source": "hf:event dataset",
-      "status": "HTTP 200 7094B",
+      "status": "HTTP 200 6539B",
       "url": "https://huggingface.co/api/datasets?search=event%20dataset&limit=12&sort=downloads&direction=-1",
       "entries": 12,
       "ok": true
     },
     {
       "source": "hf:polling",
-      "status": "HTTP 200 4012B",
+      "status": "HTTP 200 5413B",
       "url": "https://huggingface.co/api/datasets?search=polling&limit=12&sort=downloads&direction=-1",
-      "entries": 3,
+      "entries": 4,
       "ok": true
     },
     {
       "source": "hf:weather forecast",
-      "status": "HTTP 200 12462B",
+      "status": "HTTP 200 12800B",
       "url": "https://huggingface.co/api/datasets?search=weather%20forecast&limit=12&sort=downloads&direction=-1",
       "entries": 12,
       "ok": true
     },
     {
       "source": "hf:macro economic",
-      "status": "HTTP 200 12958B",
+      "status": "HTTP 200 13088B",
       "url": "https://huggingface.co/api/datasets?search=macro%20economic&limit=12&sort=downloads&direction=-1",
       "entries": 12,
       "ok": true
     },
     {
       "source": "arxiv:arXiv q-fin.TR",
-      "status": "HTTP 200 15286B",
+      "status": "HTTP 200 7303B",
       "url": "https://rss.arxiv.org/rss/q-fin.TR",
-      "entries": 7,
+      "entries": 3,
       "ok": true
     },
     {
       "source": "arxiv:arXiv stat.ML",
-      "status": "HTTP 200 131402B",
+      "status": "HTTP 200 123448B",
       "url": "https://rss.arxiv.org/rss/stat.ML",
-      "entries": 63,
+      "entries": 58,
       "ok": true
     }
   ],
   "sources_failed": 0,
   "counts": {
-    "total": 106,
-    "eligible": 15,
+    "total": 108,
+    "eligible": 17,
     "review": 32,
     "ideas_only": 59
   },
   "candidates": [
+    {
+      "source": "huggingface",
+      "title": "Karmane/polymarket-prediction-markets-enriched",
+      "url": "https://huggingface.co/datasets/Karmane/polymarket-prediction-markets-enriched",
+      "date": "2026-12-18",
+      "relevance": 10,
+      "hits": [
+        "betting",
+        "event",
+        "sports"
+      ],
+      "licence": "mit",
+      "licence_class": "permissive",
+      "status": "eligible",
+      "downloads": 296,
+      "gated": "auto",
+      "tags": [
+        "language:en",
+        "license:mit",
+        "size_categories:10K<n<100K",
+        "format:parquet",
+        "modality:tabular",
+        "modality:text",
+        "library:datasets",
+        "library:pandas"
+      ],
+      "leak_flags": [],
+      "note": "licence read from the dataset card (never guessed)"
+    },
     {
       "source": "reddit:r/datasets top/week",
       "title": "[dataset] 1,309 viral events with 19,732 dated timeline events (CC BY 4.0)",
@@ -179,7 +208,7 @@
       "source": "huggingface",
       "title": "aidancoit9203/tennis-betting-odds-closing-lines-dataset",
       "url": "https://huggingface.co/datasets/aidancoit9203/tennis-betting-odds-closing-lines-dataset",
-      "date": "2026-12-14",
+      "date": "2026-12-21",
       "relevance": 7,
       "hits": [
         "betting",
@@ -188,7 +217,7 @@
       "licence": "cc-by-4.0",
       "licence_class": "permissive",
       "status": "eligible",
-      "downloads": 270,
+      "downloads": 557,
       "gated": false,
       "tags": [
         "task_categories:tabular-classification",
@@ -207,7 +236,7 @@
       "source": "huggingface",
       "title": "aidancoit9203/cs2-betting-odds-dataset",
       "url": "https://huggingface.co/datasets/aidancoit9203/cs2-betting-odds-dataset",
-      "date": "2026-12-14",
+      "date": "2026-12-21",
       "relevance": 7,
       "hits": [
         "betting",
@@ -216,7 +245,7 @@
       "licence": "cc-by-4.0",
       "licence_class": "permissive",
       "status": "eligible",
-      "downloads": 200,
+      "downloads": 352,
       "gated": false,
       "tags": [
         "language:en",
@@ -233,37 +262,9 @@
     },
     {
       "source": "huggingface",
-      "title": "aidancoit9203/esports-betting-odds-dataset",
-      "url": "https://huggingface.co/datasets/aidancoit9203/esports-betting-odds-dataset",
-      "date": "2026-12-14",
-      "relevance": 7,
-      "hits": [
-        "betting",
-        "esports"
-      ],
-      "licence": "cc-by-4.0",
-      "licence_class": "permissive",
-      "status": "eligible",
-      "downloads": 183,
-      "gated": false,
-      "tags": [
-        "language:en",
-        "license:cc-by-4.0",
-        "size_categories:1K<n<10K",
-        "format:parquet",
-        "modality:tabular",
-        "modality:text",
-        "library:datasets",
-        "library:pandas"
-      ],
-      "leak_flags": [],
-      "note": "licence read from the dataset card (never guessed)"
-    },
-    {
-      "source": "huggingface",
       "title": "aidancoit9203/valorant-betting-odds-acs-dataset",
       "url": "https://huggingface.co/datasets/aidancoit9203/valorant-betting-odds-acs-dataset",
-      "date": "2026-12-14",
+      "date": "2026-12-21",
       "relevance": 7,
       "hits": [
         "betting",
@@ -272,7 +273,7 @@
       "licence": "cc-by-4.0",
       "licence_class": "permissive",
       "status": "eligible",
-      "downloads": 142,
+      "downloads": 285,
       "gated": false,
       "tags": [
         "language:en",
@@ -289,9 +290,37 @@
     },
     {
       "source": "huggingface",
+      "title": "aidancoit9203/esports-betting-odds-dataset",
+      "url": "https://huggingface.co/datasets/aidancoit9203/esports-betting-odds-dataset",
+      "date": "2026-12-21",
+      "relevance": 7,
+      "hits": [
+        "betting",
+        "esports"
+      ],
+      "licence": "cc-by-4.0",
+      "licence_class": "permissive",
+      "status": "eligible",
+      "downloads": 262,
+      "gated": false,
+      "tags": [
+        "language:en",
+        "license:cc-by-4.0",
+        "size_categories:1K<n<10K",
+        "format:parquet",
+        "modality:tabular",
+        "modality:text",
+        "library:datasets",
+        "library:pandas"
+      ],
+      "leak_flags": [],
+      "note": "licence read from the dataset card (never guessed)"
+    },
+    {
+      "source": "huggingface",
       "title": "aidancoit9203/ufc-betting-odds-props-dataset",
       "url": "https://huggingface.co/datasets/aidancoit9203/ufc-betting-odds-props-dataset",
-      "date": "2026-12-14",
+      "date": "2026-12-21",
       "relevance": 7,
       "hits": [
         "betting",
@@ -300,7 +329,7 @@
       "licence": "cc-by-4.0",
       "licence_class": "permissive",
       "status": "eligible",
-      "downloads": 137,
+      "downloads": 215,
       "gated": false,
       "tags": [
         "language:en",
@@ -328,7 +357,7 @@
       "licence": "cc0-1.0",
       "licence_class": "permissive",
       "status": "eligible",
-      "downloads": 49,
+      "downloads": 82,
       "gated": false,
       "tags": [
         "language:en",
@@ -356,7 +385,7 @@
       "licence": "cc0-1.0",
       "licence_class": "permissive",
       "status": "eligible",
-      "downloads": 39,
+      "downloads": 52,
       "gated": false,
       "tags": [
         "language:en",
@@ -384,7 +413,7 @@
       "licence": "cc-by-sa-4.0",
       "licence_class": "permissive",
       "status": "eligible",
-      "downloads": 31,
+      "downloads": 37,
       "gated": false,
       "tags": [
         "task_categories:tabular-regression",
@@ -403,7 +432,7 @@
       "source": "huggingface",
       "title": "openthomas/weather-forecasts",
       "url": "https://huggingface.co/datasets/openthomas/weather-forecasts",
-      "date": "2026-12-14",
+      "date": "2026-12-21",
       "relevance": 5,
       "hits": [
         "forecasts",
@@ -412,7 +441,7 @@
       "licence": "mit",
       "licence_class": "permissive",
       "status": "eligible",
-      "downloads": 1596,
+      "downloads": 892,
       "gated": false,
       "tags": [
         "license:mit",
@@ -431,7 +460,7 @@
       "source": "huggingface",
       "title": "WadeHo/hk-weather-forecast",
       "url": "https://huggingface.co/datasets/WadeHo/hk-weather-forecast",
-      "date": "2026-12-14",
+      "date": "2026-12-21",
       "relevance": 5,
       "hits": [
         "forecast",
@@ -440,7 +469,7 @@
       "licence": "cc-by-4.0",
       "licence_class": "permissive",
       "status": "eligible",
-      "downloads": 201,
+      "downloads": 453,
       "gated": false,
       "tags": [
         "task_categories:time-series-forecasting",
@@ -468,7 +497,7 @@
       "licence": "cc-by-4.0",
       "licence_class": "permissive",
       "status": "eligible",
-      "downloads": 143,
+      "downloads": 211,
       "gated": false,
       "tags": [
         "task_categories:tabular-classification",
@@ -479,6 +508,33 @@
         "weather",
         "severe-weather",
         "tornado"
+      ],
+      "leak_flags": [],
+      "note": "licence read from the dataset card (never guessed)"
+    },
+    {
+      "source": "huggingface",
+      "title": "jdorm/forecast-agent-bench-weather",
+      "url": "https://huggingface.co/datasets/jdorm/forecast-agent-bench-weather",
+      "date": "2026-11-23",
+      "relevance": 5,
+      "hits": [
+        "forecast"
+      ],
+      "licence": "cc-by-4.0",
+      "licence_class": "permissive",
+      "status": "eligible",
+      "downloads": 176,
+      "gated": false,
+      "tags": [
+        "task_categories:tabular-classification",
+        "language:en",
+        "license:cc-by-4.0",
+        "size_categories:10K<n<100K",
+        "format:parquet",
+        "modality:tabular",
+        "modality:text",
+        "library:datasets"
       ],
       "leak_flags": [],
       "note": "licence read from the dataset card (never guessed)"
@@ -501,37 +557,9 @@
     },
     {
       "source": "huggingface",
-      "title": "paperswithbacktest/PredictionMarkets-Daily-Trades",
-      "url": "https://huggingface.co/datasets/paperswithbacktest/PredictionMarkets-Daily-Trades",
-      "date": "2026-12-14",
-      "relevance": 6,
-      "hits": [
-        "event",
-        "forecasting"
-      ],
-      "licence": "other",
-      "licence_class": "other",
-      "status": "review",
-      "downloads": 58427,
-      "gated": "manual",
-      "tags": [
-        "task_categories:time-series-forecasting",
-        "task_categories:tabular-regression",
-        "language:en",
-        "license:other",
-        "size_categories:100M<n<1B",
-        "format:parquet",
-        "modality:tabular",
-        "modality:text"
-      ],
-      "leak_flags": [],
-      "note": "licence read from the dataset card (never guessed)"
-    },
-    {
-      "source": "huggingface",
       "title": "paperswithbacktest/PredictionMarkets-Daily-Markets",
       "url": "https://huggingface.co/datasets/paperswithbacktest/PredictionMarkets-Daily-Markets",
-      "date": "2026-12-14",
+      "date": "2026-12-21",
       "relevance": 6,
       "hits": [
         "event",
@@ -540,7 +568,7 @@
       "licence": "other",
       "licence_class": "other",
       "status": "review",
-      "downloads": 58205,
+      "downloads": 66577,
       "gated": "manual",
       "tags": [
         "task_categories:time-series-forecasting",
@@ -559,7 +587,7 @@
       "source": "huggingface",
       "title": "paperswithbacktest/PredictionMarkets-Daily-Price",
       "url": "https://huggingface.co/datasets/paperswithbacktest/PredictionMarkets-Daily-Price",
-      "date": "2026-12-14",
+      "date": "2026-12-21",
       "relevance": 6,
       "hits": [
         "event",
@@ -568,7 +596,7 @@
       "licence": "other",
       "licence_class": "other",
       "status": "review",
-      "downloads": 51426,
+      "downloads": 56206,
       "gated": "manual",
       "tags": [
         "task_categories:time-series-forecasting",
@@ -587,7 +615,7 @@
       "source": "huggingface",
       "title": "paperswithbacktest/PredictionMarkets-Hourly-Price",
       "url": "https://huggingface.co/datasets/paperswithbacktest/PredictionMarkets-Hourly-Price",
-      "date": "2026-12-14",
+      "date": "2026-12-21",
       "relevance": 6,
       "hits": [
         "event",
@@ -596,7 +624,7 @@
       "licence": "other",
       "licence_class": "other",
       "status": "review",
-      "downloads": 49419,
+      "downloads": 54255,
       "gated": "manual",
       "tags": [
         "task_categories:time-series-forecasting",
@@ -604,6 +632,34 @@
         "language:en",
         "license:other",
         "size_categories:10M<n<100M",
+        "format:parquet",
+        "modality:tabular",
+        "modality:text"
+      ],
+      "leak_flags": [],
+      "note": "licence read from the dataset card (never guessed)"
+    },
+    {
+      "source": "huggingface",
+      "title": "paperswithbacktest/PredictionMarkets-Daily-Trades",
+      "url": "https://huggingface.co/datasets/paperswithbacktest/PredictionMarkets-Daily-Trades",
+      "date": "2026-12-21",
+      "relevance": 6,
+      "hits": [
+        "event",
+        "forecasting"
+      ],
+      "licence": "other",
+      "licence_class": "other",
+      "status": "review",
+      "downloads": 53095,
+      "gated": "manual",
+      "tags": [
+        "task_categories:time-series-forecasting",
+        "task_categories:tabular-regression",
+        "language:en",
+        "license:other",
+        "size_categories:100M<n<1B",
         "format:parquet",
         "modality:tabular",
         "modality:text"
@@ -625,7 +681,7 @@
       "licence": "other",
       "licence_class": "other",
       "status": "review",
-      "downloads": 366,
+      "downloads": 378,
       "gated": false,
       "tags": [
         "license:other",
@@ -636,6 +692,35 @@
         "modality:geospatial",
         "modality:timeseries",
         "library:datasets"
+      ],
+      "leak_flags": [],
+      "note": "licence read from the dataset card (never guessed)"
+    },
+    {
+      "source": "huggingface",
+      "title": "THULab/wids2023_competition_weather_forecasting",
+      "url": "https://huggingface.co/datasets/THULab/wids2023_competition_weather_forecasting",
+      "date": "2026-12-17",
+      "relevance": 6,
+      "hits": [
+        "forecasting",
+        "timeseries",
+        "weather"
+      ],
+      "licence": "other",
+      "licence_class": "other",
+      "status": "review",
+      "downloads": 298,
+      "gated": false,
+      "tags": [
+        "task_categories:tabular-regression",
+        "task_categories:time-series-forecasting",
+        "language:en",
+        "license:other",
+        "size_categories:n<1K",
+        "format:parquet",
+        "modality:tabular",
+        "modality:timeseries"
       ],
       "leak_flags": [],
       "note": "licence read from the dataset card (never guessed)"
@@ -674,36 +759,9 @@
     },
     {
       "source": "huggingface",
-      "title": "lowskillcoding/pdata-prediction-markets",
-      "url": "https://huggingface.co/datasets/lowskillcoding/pdata-prediction-markets",
-      "date": "2026-12-10",
-      "relevance": 3,
-      "hits": [
-        "forecasting"
-      ],
-      "licence": "cc-by-4.0",
-      "licence_class": "permissive",
-      "status": "review",
-      "downloads": 515,
-      "gated": false,
-      "tags": [
-        "language:en",
-        "license:cc-by-4.0",
-        "size_categories:1M<n<10M",
-        "format:parquet",
-        "modality:tabular",
-        "modality:text",
-        "library:datasets",
-        "library:pandas"
-      ],
-      "leak_flags": [],
-      "note": "licence read from the dataset card (never guessed)"
-    },
-    {
-      "source": "huggingface",
       "title": "KeremTT/prediction-markets-20d",
       "url": "https://huggingface.co/datasets/KeremTT/prediction-markets-20d",
-      "date": "2026-12-14",
+      "date": "2026-12-21",
       "relevance": 3,
       "hits": [
         "forecasting"
@@ -711,7 +769,7 @@
       "licence": "cc-by-4.0",
       "licence_class": "permissive",
       "status": "review",
-      "downloads": 503,
+      "downloads": 938,
       "gated": false,
       "tags": [
         "task_categories:time-series-forecasting",
@@ -728,9 +786,9 @@
     },
     {
       "source": "huggingface",
-      "title": "SuperAGI/llm-vs-prediction-markets",
-      "url": "https://huggingface.co/datasets/SuperAGI/llm-vs-prediction-markets",
-      "date": "2026-10-01",
+      "title": "lowskillcoding/pdata-prediction-markets",
+      "url": "https://huggingface.co/datasets/lowskillcoding/pdata-prediction-markets",
+      "date": "2026-12-10",
       "relevance": 3,
       "hits": [
         "forecasting"
@@ -738,16 +796,17 @@
       "licence": "cc-by-4.0",
       "licence_class": "permissive",
       "status": "review",
-      "downloads": 409,
+      "downloads": 748,
       "gated": false,
       "tags": [
+        "language:en",
         "license:cc-by-4.0",
-        "license:cc-by-nc-sa-4.0",
-        "arxiv:2604.14199",
-        "region:us",
-        "forecasting",
-        "prediction-markets",
-        "llm-evaluation"
+        "size_categories:1M<n<10M",
+        "format:parquet",
+        "modality:tabular",
+        "modality:text",
+        "library:datasets",
+        "library:pandas"
       ],
       "leak_flags": [],
       "note": "licence read from the dataset card (never guessed)"
@@ -764,7 +823,7 @@
       "licence": "mit",
       "licence_class": "permissive",
       "status": "review",
-      "downloads": 326,
+      "downloads": 570,
       "gated": false,
       "tags": [
         "task_categories:tabular-regression",
@@ -781,54 +840,26 @@
     },
     {
       "source": "huggingface",
-      "title": "thomaswmitch/kalshi-prediction-markets-betting",
-      "url": "https://huggingface.co/datasets/thomaswmitch/kalshi-prediction-markets-betting",
-      "date": "2025-09-19",
+      "title": "SuperAGI/llm-vs-prediction-markets",
+      "url": "https://huggingface.co/datasets/SuperAGI/llm-vs-prediction-markets",
+      "date": "2026-10-01",
       "relevance": 3,
       "hits": [
-        "betting"
+        "forecasting"
       ],
-      "licence": "mit",
+      "licence": "cc-by-4.0",
       "licence_class": "permissive",
       "status": "review",
-      "downloads": 274,
+      "downloads": 496,
       "gated": false,
       "tags": [
-        "task_categories:other",
-        "language:en",
-        "license:mit",
-        "size_categories:1M<n<10M",
-        "format:parquet",
-        "modality:tabular",
-        "modality:text",
-        "library:datasets"
-      ],
-      "leak_flags": [],
-      "note": "licence read from the dataset card (never guessed)"
-    },
-    {
-      "source": "huggingface",
-      "title": "bguzzo2k/nyt_100y_news_headlines",
-      "url": "https://huggingface.co/datasets/bguzzo2k/nyt_100y_news_headlines",
-      "date": "2026-03-22",
-      "relevance": 3,
-      "hits": [
-        "news"
-      ],
-      "licence": "apache-2.0",
-      "licence_class": "permissive",
-      "status": "review",
-      "downloads": 819,
-      "gated": false,
-      "tags": [
-        "language:en",
-        "license:apache-2.0",
-        "size_categories:10M<n<100M",
-        "format:parquet",
-        "modality:text",
-        "library:datasets",
-        "library:dask",
-        "library:polars"
+        "license:cc-by-4.0",
+        "license:cc-by-nc-sa-4.0",
+        "arxiv:2604.14199",
+        "region:us",
+        "forecasting",
+        "prediction-markets",
+        "llm-evaluation"
       ],
       "leak_flags": [],
       "note": "licence read from the dataset card (never guessed)"
@@ -837,7 +868,7 @@
       "source": "huggingface",
       "title": "amarharolikar/financial-news-headlines-daily",
       "url": "https://huggingface.co/datasets/amarharolikar/financial-news-headlines-daily",
-      "date": "2026-12-13",
+      "date": "2026-12-20",
       "relevance": 3,
       "hits": [
         "news"
@@ -845,12 +876,12 @@
       "licence": "other",
       "licence_class": "other",
       "status": "review",
-      "downloads": 213,
+      "downloads": 829,
       "gated": false,
       "tags": [
         "language:en",
         "license:other",
-        "size_categories:10K<n<100K",
+        "size_categories:100K<n<1M",
         "format:parquet",
         "modality:tabular",
         "modality:text",
@@ -872,7 +903,7 @@
       "licence": "bsd-3-clause-clear",
       "licence_class": "permissive",
       "status": "review",
-      "downloads": 176,
+      "downloads": 244,
       "gated": false,
       "tags": [
         "license:bsd-3-clause-clear",
@@ -899,7 +930,7 @@
       "licence": "cc-by-4.0",
       "licence_class": "permissive",
       "status": "review",
-      "downloads": 167,
+      "downloads": 174,
       "gated": false,
       "tags": [
         "task_categories:text-classification",
@@ -926,12 +957,66 @@
       "licence": "mit",
       "licence_class": "permissive",
       "status": "review",
-      "downloads": 126,
+      "downloads": 168,
       "gated": false,
       "tags": [
         "license:mit",
         "size_categories:10M<n<100M",
         "format:json",
+        "modality:text",
+        "library:datasets",
+        "library:dask",
+        "library:polars",
+        "library:mlcroissant"
+      ],
+      "leak_flags": [],
+      "note": "licence read from the dataset card (never guessed)"
+    },
+    {
+      "source": "huggingface",
+      "title": "dess-mannheim/US_Multi_Outlet_News_Headlines2001_2024",
+      "url": "https://huggingface.co/datasets/dess-mannheim/US_Multi_Outlet_News_Headlines2001_2024",
+      "date": "2026-11-18",
+      "relevance": 3,
+      "hits": [
+        "news"
+      ],
+      "licence": "other",
+      "licence_class": "other",
+      "status": "review",
+      "downloads": 151,
+      "gated": "auto",
+      "tags": [
+        "language:en",
+        "license:other",
+        "size_categories:10M<n<100M",
+        "format:csv",
+        "modality:tabular",
+        "modality:text",
+        "library:datasets",
+        "library:pandas"
+      ],
+      "leak_flags": [],
+      "note": "licence read from the dataset card (never guessed)"
+    },
+    {
+      "source": "huggingface",
+      "title": "githubdata/github-event-dataset-2019",
+      "url": "https://huggingface.co/datasets/githubdata/github-event-dataset-2019",
+      "date": "2025-02-16",
+      "relevance": 3,
+      "hits": [
+        "event"
+      ],
+      "licence": "mit",
+      "licence_class": "permissive",
+      "status": "review",
+      "downloads": 910,
+      "gated": false,
+      "tags": [
+        "license:mit",
+        "size_categories:100M<n<1B",
+        "format:parquet",
         "modality:text",
         "library:datasets",
         "library:dask",
@@ -953,7 +1038,7 @@
       "licence": "cc-by-4.0",
       "licence_class": "permissive",
       "status": "review",
-      "downloads": 758,
+      "downloads": 821,
       "gated": "auto",
       "tags": [
         "task_categories:audio-classification",
@@ -970,31 +1055,8 @@
     },
     {
       "source": "huggingface",
-      "title": "gokulbnr/QCR-Fast-Slow-Event-Dataset",
-      "url": "https://huggingface.co/datasets/gokulbnr/QCR-Fast-Slow-Event-Dataset",
-      "date": "2026-06-24",
-      "relevance": 3,
-      "hits": [
-        "event"
-      ],
-      "licence": "mit",
-      "licence_class": "permissive",
-      "status": "review",
-      "downloads": 325,
-      "gated": false,
-      "tags": [
-        "license:mit",
-        "arxiv:2403.16425",
-        "region:us",
-        "robotics"
-      ],
-      "leak_flags": [],
-      "note": "licence read from the dataset card (never guessed)"
-    },
-    {
-      "source": "huggingface",
-      "title": "labofsahil/github-event-dataset-2014",
-      "url": "https://huggingface.co/datasets/labofsahil/github-event-dataset-2014",
+      "title": "githubdata/github-event-dataset-2013",
+      "url": "https://huggingface.co/datasets/githubdata/github-event-dataset-2013",
       "date": "2025-01-19",
       "relevance": 3,
       "hits": [
@@ -1003,44 +1065,17 @@
       "licence": "mit",
       "licence_class": "permissive",
       "status": "review",
-      "downloads": 254,
+      "downloads": 701,
       "gated": false,
       "tags": [
         "license:mit",
-        "size_categories:100M<n<1B",
+        "size_categories:10M<n<100M",
         "format:parquet",
         "modality:text",
         "library:datasets",
         "library:dask",
-        "library:mlcroissant",
-        "library:polars"
-      ],
-      "leak_flags": [],
-      "note": "licence read from the dataset card (never guessed)"
-    },
-    {
-      "source": "huggingface",
-      "title": "labofsahil/github-event-dataset-2019",
-      "url": "https://huggingface.co/datasets/labofsahil/github-event-dataset-2019",
-      "date": "2025-02-16",
-      "relevance": 3,
-      "hits": [
-        "event"
-      ],
-      "licence": "mit",
-      "licence_class": "permissive",
-      "status": "review",
-      "downloads": 253,
-      "gated": false,
-      "tags": [
-        "license:mit",
-        "size_categories:100M<n<1B",
-        "format:parquet",
-        "modality:text",
-        "library:datasets",
-        "library:dask",
-        "library:mlcroissant",
-        "library:polars"
+        "library:polars",
+        "library:mlcroissant"
       ],
       "leak_flags": [],
       "note": "licence read from the dataset card (never guessed)"
@@ -1057,7 +1092,7 @@
       "licence": "apache-2.0",
       "licence_class": "permissive",
       "status": "review",
-      "downloads": 30,
+      "downloads": 28,
       "gated": false,
       "tags": [
         "license:apache-2.0",
@@ -1134,7 +1169,7 @@
       "licence": "mit",
       "licence_class": "permissive",
       "status": "review",
-      "downloads": 231,
+      "downloads": 221,
       "gated": false,
       "tags": [
         "task_categories:text-classification",
@@ -1161,7 +1196,7 @@
       "licence": "other",
       "licence_class": "other",
       "status": "review",
-      "downloads": 95,
+      "downloads": 63,
       "gated": false,
       "tags": [
         "license:other",
@@ -1178,9 +1213,36 @@
     },
     {
       "source": "huggingface",
+      "title": "TempoGeo/france-polling-stations-2026",
+      "url": "https://huggingface.co/datasets/TempoGeo/france-polling-stations-2026",
+      "date": "2026-12-14",
+      "relevance": 2,
+      "hits": [
+        "polling"
+      ],
+      "licence": "odbl",
+      "licence_class": "permissive",
+      "status": "review",
+      "downloads": 63,
+      "gated": false,
+      "tags": [
+        "task_categories:tabular-regression",
+        "task_categories:other",
+        "language:en",
+        "language:fr",
+        "license:odbl",
+        "size_categories:100K<n<1M",
+        "format:parquet",
+        "modality:document"
+      ],
+      "leak_flags": [],
+      "note": "licence read from the dataset card (never guessed)"
+    },
+    {
+      "source": "huggingface",
       "title": "jniimi/weather_forecast_japan",
       "url": "https://huggingface.co/datasets/jniimi/weather_forecast_japan",
-      "date": "2026-12-14",
+      "date": "2026-12-21",
       "relevance": 2,
       "hits": [
         "climate"
@@ -1188,7 +1250,7 @@
       "licence": "cc-by-4.0",
       "licence_class": "permissive",
       "status": "review",
-      "downloads": 2692,
+      "downloads": 2695,
       "gated": false,
       "tags": [
         "task_categories:tabular-regression",
@@ -1217,7 +1279,7 @@
       "licence": "cc-by-4.0",
       "licence_class": "permissive",
       "status": "review",
-      "downloads": 785,
+      "downloads": 2136,
       "gated": "auto",
       "tags": [
         "task_categories:time-series-forecasting",
@@ -1227,7 +1289,7 @@
         "task_ids:closed-domain-qa",
         "language:en",
         "license:cc-by-4.0",
-        "size_categories:n<1K"
+        "size_categories:1K<n<10K"
       ],
       "leak_flags": [],
       "note": "licence read from the dataset card (never guessed)"
@@ -1244,7 +1306,7 @@
       "licence": "other",
       "licence_class": "other",
       "status": "review",
-      "downloads": 85,
+      "downloads": 148,
       "gated": false,
       "tags": [
         "task_categories:tabular-classification",
@@ -1271,7 +1333,7 @@
       "licence": "cc-by-4.0",
       "licence_class": "permissive",
       "status": "review",
-      "downloads": 48,
+      "downloads": 36,
       "gated": false,
       "tags": [
         "language:en",
@@ -1298,7 +1360,7 @@
       "licence": "cc-by-4.0",
       "licence_class": "permissive",
       "status": "review",
-      "downloads": 35,
+      "downloads": 36,
       "gated": false,
       "tags": [
         "task_categories:tabular-classification",
@@ -1378,15 +1440,15 @@
     },
     {
       "source": "arxiv:arXiv q-fin.TR",
-      "title": "MFAST-Chain: A Tradability-Screened Expert System for On-Chain Event Trading",
-      "url": "https://arxiv.org/abs/2612.17415",
-      "date": "Mon, 14 Dec 2026",
+      "title": "Beyond DeepLOB: Novel Deep Learning Architectures for Mid-Price Prediction of Limit Order Book",
+      "url": "https://arxiv.org/abs/2612.31148",
+      "date": "Mon, 21 Dec 2026",
       "relevance": 10,
       "hits": [
         "event",
-        "forecast",
-        "on-chain",
-        "panel"
+        "f1",
+        "macro",
+        "temporal"
       ],
       "licence": null,
       "licence_class": "none",
@@ -1424,7 +1486,7 @@
       "licence": "cc-by-nc-4.0",
       "licence_class": "copyleft",
       "status": "ideas-only",
-      "downloads": 770,
+      "downloads": 1184,
       "gated": false,
       "tags": [
         "license:cc-by-nc-4.0",
@@ -1452,7 +1514,7 @@
       "licence": null,
       "licence_class": "none",
       "status": "ideas-only",
-      "downloads": 87,
+      "downloads": 93,
       "gated": false,
       "tags": [
         "size_categories:n<1K",
@@ -1484,51 +1546,6 @@
       "note": "Reddit post \u2014 a LEAD only. Verify at the primary host before believing anything."
     },
     {
-      "source": "huggingface",
-      "title": "THULab/wids2023_competition_weather_forecasting",
-      "url": "https://huggingface.co/datasets/THULab/wids2023_competition_weather_forecasting",
-      "date": "2026-09-07",
-      "relevance": 6,
-      "hits": [
-        "forecasting",
-        "timeseries",
-        "weather"
-      ],
-      "licence": "cc-by-nc-4.0",
-      "licence_class": "copyleft",
-      "status": "ideas-only",
-      "downloads": 511,
-      "gated": false,
-      "tags": [
-        "task_categories:tabular-regression",
-        "task_categories:time-series-forecasting",
-        "language:en",
-        "license:cc-by-nc-4.0",
-        "size_categories:100K<n<1M",
-        "modality:timeseries",
-        "region:us",
-        "tsfile"
-      ],
-      "leak_flags": [],
-      "note": "licence read from the dataset card (never guessed)"
-    },
-    {
-      "source": "arxiv:arXiv stat.ML",
-      "title": "PoSE: Complementary Predictive and Structural Energies for Time Series Anomaly Detection",
-      "url": "https://arxiv.org/abs/2612.18552",
-      "date": "Mon, 14 Dec 2026",
-      "relevance": 6,
-      "hits": [
-        "forecast",
-        "time series"
-      ],
-      "licence": null,
-      "licence_class": "none",
-      "status": "ideas-only",
-      "leak_flags": [],
-      "note": "paper \u2014 dataset release terms live in the paper, mark unverified until read"
-    },
-    {
       "source": "reddit:r/datasets search: prediction",
       "title": "50 financial news headlines with a human sentiment label and two machine scores (LLM and lexicon)",
       "url": "https://www.reddit.com/r/datasets/comments/1vrv6z9/50_financial_news_headlines_with_a_human/",
@@ -1549,7 +1566,7 @@
       "source": "huggingface",
       "title": "FINAL-Bench/Weather-Model-Forecast-Archive",
       "url": "https://huggingface.co/datasets/FINAL-Bench/Weather-Model-Forecast-Archive",
-      "date": "2026-12-14",
+      "date": "2026-12-21",
       "relevance": 5,
       "hits": [
         "forecast",
@@ -1558,7 +1575,7 @@
       "licence": "cc-by-nc-4.0",
       "licence_class": "copyleft",
       "status": "ideas-only",
-      "downloads": 1657,
+      "downloads": 1641,
       "gated": false,
       "tags": [
         "license:cc-by-nc-4.0",
@@ -1586,7 +1603,7 @@
       "licence": null,
       "licence_class": "none",
       "status": "ideas-only",
-      "downloads": 1389,
+      "downloads": 1033,
       "gated": false,
       "tags": [
         "size_categories:10K<n<100K",
@@ -1614,7 +1631,7 @@
       "licence": null,
       "licence_class": "none",
       "status": "ideas-only",
-      "downloads": 1329,
+      "downloads": 996,
       "gated": false,
       "tags": [
         "size_categories:1K<n<10K",
@@ -1642,7 +1659,7 @@
       "licence": null,
       "licence_class": "none",
       "status": "ideas-only",
-      "downloads": 354,
+      "downloads": 329,
       "gated": false,
       "tags": [
         "language:en",
@@ -1853,6 +1870,34 @@
       "note": "Reddit post \u2014 a LEAD only. Verify at the primary host before believing anything."
     },
     {
+      "source": "huggingface",
+      "title": "flowfree/crypto-news-headlines",
+      "url": "https://huggingface.co/datasets/flowfree/crypto-news-headlines",
+      "date": "2023-04-05",
+      "relevance": 4,
+      "hits": [
+        "crypto",
+        "news"
+      ],
+      "licence": null,
+      "licence_class": "none",
+      "status": "ideas-only",
+      "downloads": 135,
+      "gated": false,
+      "tags": [
+        "size_categories:1K<n<10K",
+        "format:parquet",
+        "modality:text",
+        "library:datasets",
+        "library:pandas",
+        "library:polars",
+        "library:mlcroissant",
+        "region:us"
+      ],
+      "leak_flags": [],
+      "note": "licence read from the dataset card (never guessed)"
+    },
+    {
       "source": "reddit:r/datasets search: prediction",
       "title": "I Made the largest real Japanese People dataset with 37 attributes, 231k rows. (name, gender , age, occupations, height and more)",
       "url": "https://www.reddit.com/r/datasets/comments/1walxvf/i_made_the_largest_real_japanese_people_dataset/",
@@ -1896,7 +1941,7 @@
       "licence": null,
       "licence_class": "none",
       "status": "ideas-only",
-      "downloads": 561,
+      "downloads": 467,
       "gated": false,
       "tags": [
         "region:us"
@@ -1916,7 +1961,7 @@
       "licence": null,
       "licence_class": "none",
       "status": "ideas-only",
-      "downloads": 223,
+      "downloads": 194,
       "gated": false,
       "tags": [
         "size_categories:10M<n<100M",
@@ -1943,7 +1988,7 @@
       "licence": null,
       "licence_class": "none",
       "status": "ideas-only",
-      "downloads": 205,
+      "downloads": 190,
       "gated": false,
       "tags": [
         "size_categories:n<1K",
@@ -1970,7 +2015,7 @@
       "licence": null,
       "licence_class": "none",
       "status": "ideas-only",
-      "downloads": 140,
+      "downloads": 142,
       "gated": false,
       "tags": [
         "size_categories:10K<n<100K",
@@ -1997,7 +2042,7 @@
       "licence": "cc-by-nc-sa-4.0",
       "licence_class": "copyleft",
       "status": "ideas-only",
-      "downloads": 69699,
+      "downloads": 104564,
       "gated": false,
       "tags": [
         "license:cc-by-nc-sa-4.0",
@@ -2014,6 +2059,87 @@
     },
     {
       "source": "huggingface",
+      "title": "shiyi666777/RGB-Event-ISP-Dataset",
+      "url": "https://huggingface.co/datasets/shiyi666777/RGB-Event-ISP-Dataset",
+      "date": "2026-09-07",
+      "relevance": 3,
+      "hits": [
+        "event"
+      ],
+      "licence": "cc-by-nc-sa-4.0",
+      "licence_class": "copyleft",
+      "status": "ideas-only",
+      "downloads": 1532,
+      "gated": false,
+      "tags": [
+        "license:cc-by-nc-sa-4.0",
+        "size_categories:1K<n<10K",
+        "format:imagefolder",
+        "modality:image",
+        "library:datasets",
+        "library:mlcroissant",
+        "region:us",
+        "event"
+      ],
+      "leak_flags": [],
+      "note": "licence read from the dataset card (never guessed)"
+    },
+    {
+      "source": "huggingface",
+      "title": "githubdata/github-event-dataset-2024",
+      "url": "https://huggingface.co/datasets/githubdata/github-event-dataset-2024",
+      "date": "2025-11-05",
+      "relevance": 3,
+      "hits": [
+        "event"
+      ],
+      "licence": null,
+      "licence_class": "none",
+      "status": "ideas-only",
+      "downloads": 1376,
+      "gated": false,
+      "tags": [
+        "size_categories:1B<n<10B",
+        "format:parquet",
+        "modality:text",
+        "library:datasets",
+        "library:dask",
+        "library:polars",
+        "library:mlcroissant",
+        "region:us"
+      ],
+      "leak_flags": [],
+      "note": "licence read from the dataset card (never guessed)"
+    },
+    {
+      "source": "huggingface",
+      "title": "githubdata/github-event-dataset-2022",
+      "url": "https://huggingface.co/datasets/githubdata/github-event-dataset-2022",
+      "date": "2025-11-04",
+      "relevance": 3,
+      "hits": [
+        "event"
+      ],
+      "licence": null,
+      "licence_class": "none",
+      "status": "ideas-only",
+      "downloads": 1179,
+      "gated": false,
+      "tags": [
+        "size_categories:1B<n<10B",
+        "format:parquet",
+        "modality:text",
+        "library:datasets",
+        "library:dask",
+        "library:polars",
+        "library:mlcroissant",
+        "region:us"
+      ],
+      "leak_flags": [],
+      "note": "licence read from the dataset card (never guessed)"
+    },
+    {
+      "source": "huggingface",
       "title": "githubdata/github-event-dataset-2021",
       "url": "https://huggingface.co/datasets/githubdata/github-event-dataset-2021",
       "date": "2025-11-04",
@@ -2024,7 +2150,7 @@
       "licence": null,
       "licence_class": "none",
       "status": "ideas-only",
-      "downloads": 2277,
+      "downloads": 963,
       "gated": false,
       "tags": [
         "size_categories:100M<n<1B",
@@ -2051,88 +2177,7 @@
       "licence": null,
       "licence_class": "none",
       "status": "ideas-only",
-      "downloads": 2222,
-      "gated": false,
-      "tags": [
-        "size_categories:1B<n<10B",
-        "format:parquet",
-        "modality:text",
-        "library:datasets",
-        "library:dask",
-        "library:polars",
-        "library:mlcroissant",
-        "region:us"
-      ],
-      "leak_flags": [],
-      "note": "licence read from the dataset card (never guessed)"
-    },
-    {
-      "source": "huggingface",
-      "title": "githubdata/github-event-dataset-2024",
-      "url": "https://huggingface.co/datasets/githubdata/github-event-dataset-2024",
-      "date": "2025-11-05",
-      "relevance": 3,
-      "hits": [
-        "event"
-      ],
-      "licence": null,
-      "licence_class": "none",
-      "status": "ideas-only",
-      "downloads": 2008,
-      "gated": false,
-      "tags": [
-        "size_categories:1B<n<10B",
-        "format:parquet",
-        "modality:text",
-        "library:datasets",
-        "library:dask",
-        "library:polars",
-        "library:mlcroissant",
-        "region:us"
-      ],
-      "leak_flags": [],
-      "note": "licence read from the dataset card (never guessed)"
-    },
-    {
-      "source": "huggingface",
-      "title": "shiyi666777/RGB-Event-ISP-Dataset",
-      "url": "https://huggingface.co/datasets/shiyi666777/RGB-Event-ISP-Dataset",
-      "date": "2026-09-07",
-      "relevance": 3,
-      "hits": [
-        "event"
-      ],
-      "licence": "cc-by-nc-sa-4.0",
-      "licence_class": "copyleft",
-      "status": "ideas-only",
-      "downloads": 1623,
-      "gated": false,
-      "tags": [
-        "license:cc-by-nc-sa-4.0",
-        "size_categories:1K<n<10K",
-        "format:imagefolder",
-        "modality:image",
-        "library:datasets",
-        "library:mlcroissant",
-        "region:us",
-        "event"
-      ],
-      "leak_flags": [],
-      "note": "licence read from the dataset card (never guessed)"
-    },
-    {
-      "source": "huggingface",
-      "title": "githubdata/github-event-dataset-2022",
-      "url": "https://huggingface.co/datasets/githubdata/github-event-dataset-2022",
-      "date": "2025-11-04",
-      "relevance": 3,
-      "hits": [
-        "event"
-      ],
-      "licence": null,
-      "licence_class": "none",
-      "status": "ideas-only",
-      "downloads": 1367,
+      "downloads": 898,
       "gated": false,
       "tags": [
         "size_categories:1B<n<10B",
@@ -2159,7 +2204,7 @@
       "licence": null,
       "licence_class": "none",
       "status": "ideas-only",
-      "downloads": 1258,
+      "downloads": 850,
       "gated": false,
       "tags": [
         "size_categories:1B<n<10B",
@@ -2186,7 +2231,7 @@
       "licence": null,
       "licence_class": "none",
       "status": "ideas-only",
-      "downloads": 381,
+      "downloads": 777,
       "gated": false,
       "tags": [
         "size_categories:10M<n<100M",
@@ -2202,15 +2247,40 @@
       "note": "licence read from the dataset card (never guessed)"
     },
     {
-      "source": "arxiv:arXiv q-fin.TR",
-      "title": "Price Correction Across Market States: Evidence from Uniswap v3 Pools",
-      "url": "https://arxiv.org/abs/2612.17395",
-      "date": "Mon, 14 Dec 2026",
+      "source": "huggingface",
+      "title": "githubdata/github-event-dataset-2020",
+      "url": "https://huggingface.co/datasets/githubdata/github-event-dataset-2020",
+      "date": "2025-10-22",
       "relevance": 3,
       "hits": [
-        "ethereum",
-        "panel",
-        "revision"
+        "event"
+      ],
+      "licence": null,
+      "licence_class": "none",
+      "status": "ideas-only",
+      "downloads": 723,
+      "gated": false,
+      "tags": [
+        "size_categories:100M<n<1B",
+        "format:parquet",
+        "modality:text",
+        "library:datasets",
+        "library:dask",
+        "library:polars",
+        "library:mlcroissant",
+        "region:us"
+      ],
+      "leak_flags": [],
+      "note": "licence read from the dataset card (never guessed)"
+    },
+    {
+      "source": "arxiv:arXiv stat.ML",
+      "title": "A scalable architecture for learning economic world models",
+      "url": "https://arxiv.org/abs/2612.31123",
+      "date": "Mon, 21 Dec 2026",
+      "relevance": 3,
+      "hits": [
+        "forecasts"
       ],
       "licence": null,
       "licence_class": "none",
@@ -2220,9 +2290,9 @@
     },
     {
       "source": "arxiv:arXiv stat.ML",
-      "title": "Toward Distributionally Robust Decision-Focused Learning",
-      "url": "https://arxiv.org/abs/2612.18873",
-      "date": "Mon, 14 Dec 2026",
+      "title": "Spectral Bayesian Regression on the Sphere",
+      "url": "https://arxiv.org/abs/2601.20528",
+      "date": "Mon, 21 Dec 2026",
       "relevance": 3,
       "hits": [
         "event"
@@ -2235,27 +2305,12 @@
     },
     {
       "source": "arxiv:arXiv stat.ML",
-      "title": "Deep Learning and Causal Inference in Preclinical Drug Discovery: From Prediction to Causal Evidence",
-      "url": "https://arxiv.org/abs/2612.17861",
-      "date": "Mon, 14 Dec 2026",
+      "title": "Close and Sort: Exact Maximum-Likelihood Aggregation of Cyclic Rank-Two Preferences",
+      "url": "https://arxiv.org/abs/2611.10538",
+      "date": "Mon, 21 Dec 2026",
       "relevance": 3,
       "hits": [
-        "forecasting"
-      ],
-      "licence": null,
-      "licence_class": "none",
-      "status": "ideas-only",
-      "leak_flags": [],
-      "note": "paper \u2014 dataset release terms live in the paper, mark unverified until read"
-    },
-    {
-      "source": "arxiv:arXiv stat.ML",
-      "title": "On a joint simultaneous learning of relevant feature subsets and subspaces in regression-like problems",
-      "url": "https://arxiv.org/abs/2607.28080",
-      "date": "Mon, 14 Dec 2026",
-      "relevance": 3,
-      "hits": [
-        "forecasts"
+        "odds"
       ],
       "licence": null,
       "licence_class": "none",
@@ -2312,34 +2367,10 @@
       "note": "Reddit post \u2014 a LEAD only. Verify at the primary host before believing anything."
     },
     {
-      "source": "huggingface",
-      "title": "Onemiss/Pangu-Weather_Forecasts",
-      "url": "https://huggingface.co/datasets/Onemiss/Pangu-Weather_Forecasts",
-      "date": "2026-06-22",
-      "relevance": 2,
-      "hits": [
-        "weather"
-      ],
-      "licence": null,
-      "licence_class": "none",
-      "status": "ideas-only",
-      "downloads": 163,
-      "gated": false,
-      "tags": [
-        "arxiv:2603.21768",
-        "region:us",
-        "weather",
-        "precipitation-nowcasting",
-        "climate"
-      ],
-      "leak_flags": [],
-      "note": "licence read from the dataset card (never guessed)"
-    },
-    {
       "source": "arxiv:arXiv stat.ML",
-      "title": "When Does Row Normalization Help Spectral Gradient Descent? A Statistical Perspective",
-      "url": "https://arxiv.org/abs/2612.17944",
-      "date": "Mon, 14 Dec 2026",
+      "title": "Post-Processing Guarantees for Classification under Linear-Fractional Performance Metrics",
+      "url": "https://arxiv.org/abs/2612.30340",
+      "date": "Mon, 21 Dec 2026",
       "relevance": 2,
       "hits": [
         "yield"
@@ -2352,12 +2383,12 @@
     },
     {
       "source": "arxiv:arXiv stat.ML",
-      "title": "Anchor-Based Factor Alignment for Transfer Learning with Heterogeneous Covariates",
-      "url": "https://arxiv.org/abs/2612.17949",
-      "date": "Mon, 14 Dec 2026",
+      "title": "Consistent Hub Community Detection in Ultra-sparse Preferential-Attachment Networks",
+      "url": "https://arxiv.org/abs/2612.30402",
+      "date": "Mon, 21 Dec 2026",
       "relevance": 2,
       "hits": [
-        "yield"
+        "social"
       ],
       "licence": null,
       "licence_class": "none",
@@ -2367,9 +2398,9 @@
     },
     {
       "source": "arxiv:arXiv stat.ML",
-      "title": "Domain Adaptation and Uncertainty-Aware Damage Localization and Severity Estimation of Structures",
-      "url": "https://arxiv.org/abs/2612.18381",
-      "date": "Mon, 14 Dec 2026",
+      "title": "BRAID: Weaving Multiple Solution Branches in Multi-Modal PDEs",
+      "url": "https://arxiv.org/abs/2612.30443",
+      "date": "Mon, 21 Dec 2026",
       "relevance": 2,
       "hits": [
         "temperature"
@@ -2382,12 +2413,42 @@
     },
     {
       "source": "arxiv:arXiv stat.ML",
-      "title": "SPIFFY-MCMC: Speed-Partitioned InFerence with Fidelity laYers for MCMC",
-      "url": "https://arxiv.org/abs/2612.17898",
-      "date": "Mon, 14 Dec 2026",
+      "title": "A Bias-Variance Perspective on Diffusion Models and Flow Matching",
+      "url": "https://arxiv.org/abs/2612.30701",
+      "date": "Mon, 21 Dec 2026",
       "relevance": 2,
       "hits": [
-        "schedule"
+        "yield"
+      ],
+      "licence": null,
+      "licence_class": "none",
+      "status": "ideas-only",
+      "leak_flags": [],
+      "note": "paper \u2014 dataset release terms live in the paper, mark unverified until read"
+    },
+    {
+      "source": "arxiv:arXiv stat.ML",
+      "title": "Optimizers through the Lens of Fixed-Point Iterations",
+      "url": "https://arxiv.org/abs/2612.29715",
+      "date": "Mon, 21 Dec 2026",
+      "relevance": 2,
+      "hits": [
+        "scheduling"
+      ],
+      "licence": null,
+      "licence_class": "none",
+      "status": "ideas-only",
+      "leak_flags": [],
+      "note": "paper \u2014 dataset release terms live in the paper, mark unverified until read"
+    },
+    {
+      "source": "arxiv:arXiv stat.ML",
+      "title": "Nash Social Welfare for Multi Armed Bandits: Trajectory-wise Expected and High Probability Regret",
+      "url": "https://arxiv.org/abs/2610.07737",
+      "date": "Mon, 21 Dec 2026",
+      "relevance": 2,
+      "hits": [
+        "social"
       ],
       "licence": null,
       "licence_class": "none",
@@ -2462,9 +2523,9 @@
     },
     {
       "source": "arxiv:arXiv stat.ML",
-      "title": "Population Gradient Equilibrium under Distribution Drift",
-      "url": "https://arxiv.org/abs/2612.17612",
-      "date": "Mon, 14 Dec 2026",
+      "title": "ChronoSync: Recovering Long-Horizon Coupled Dynamics via Cross-Field Synchronization of Decoupled Diffusion Models",
+      "url": "https://arxiv.org/abs/2612.30031",
+      "date": "Mon, 21 Dec 2026",
       "relevance": 1,
       "hits": [
         "temporal"
@@ -2477,12 +2538,12 @@
     },
     {
       "source": "arxiv:arXiv stat.ML",
-      "title": "A Spectral Boundary for Independence Learnability",
-      "url": "https://arxiv.org/abs/2610.38999",
-      "date": "Mon, 14 Dec 2026",
+      "title": "Learning Quantum Boltzmann Machines from Certified Phase-Estimation Gibbs Samplers",
+      "url": "https://arxiv.org/abs/2612.30513",
+      "date": "Mon, 21 Dec 2026",
       "relevance": 1,
       "hits": [
-        "time series"
+        "resolution"
       ],
       "licence": null,
       "licence_class": "none",

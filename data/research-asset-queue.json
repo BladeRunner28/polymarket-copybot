@@ -680,6 +680,12 @@
     "text": "Add scripts/odds-gaps-scorecard.py: judge every logged odds gap against settlement (Brier + fee-adjusted net cents + 95% range) so the phase-data1 sports leg is scored, not just counted"
    },
    "report": "drafts/asset-audit-linedrift-20261124.md",
+   "result": {
+    "artifact": null,
+    "at": "2026-12-21 08:33 CST",
+    "note": "Approved 2026-12-01 10:21 CST; 0 artifact 20 days later. Closed 2026-12-21 under research-weekly 2026-12-14 REC 1 decision rule (approved 12-14 15:46Z: if nothing runs by 2026-12-21, close as expired and stop asking). Read-only ~2h; not re-proposed.",
+    "state": "closed-no-result"
+   },
    "source": "gh search: MCP servers - Kalshi (radar 2026-11-24)",
    "stars": 0,
    "status": "audited",
@@ -740,6 +746,12 @@
     "text": "measure the late-window-favourite arm (leader at >=25% of window, ask>=0.95) against our captured btc-updown quotes as a third arm of card btx2"
    },
    "report": "drafts/asset-audit-polymarket-algos-20261126.md",
+   "result": {
+    "artifact": null,
+    "at": "2026-12-21 08:33 CST",
+    "note": "Approved 2026-12-01 10:21 CST; 0 artifact 20 days later. Closed 2026-12-21 under research-weekly 2026-12-14 REC 1 decision rule (approved 12-14 15:46Z: if nothing runs by 2026-12-21, close as expired and stop asking). Read-only ~2h; not re-proposed.",
+    "state": "closed-no-result"
+   },
    "source": "agent",
    "stars": 2,
    "status": "audited",
@@ -914,6 +926,35 @@
    "status": "audited",
    "url": "https://github.com/cryptuon/polybot",
    "verdict": "drop"
+  },
+  {
+   "approval": {
+    "choice": null,
+    "decided": "2026-12-21T21:59:07.472Z",
+    "decided_note": "decided via the approvals inbox",
+    "requested": "2026-12-21 12:23 CST",
+    "state": "approved"
+   },
+   "audited": "2026-12-21 12:23 CST",
+   "claimed": "2026-12-21 12:20 CST",
+   "claimed_ts": 1797877259.8521228,
+   "discovered": "2026-12-21 08:33 CST",
+   "id": "ayan-goel/prediction-market-bot",
+   "license": "none",
+   "note": "No licence (all-rights-reserved), read-for-ideas only: C++20 recorder + virtual market maker + replay with honest negative-results corpus (125-strategy sweep, weather holdout, replication all null); no CI; requires Kalshi WS key. Keeper is a Lane B fee fix for our own kalshi-maker-read.py (7/13 families quadratic_with_maker_fees vs hard-coded maker fee 0; 3 PROMOTE families are quadratic). Raised ",
+   "pushed": "",
+   "recommendation": {
+    "decision_rule": "Apply if, after re-reading Kalshi /series fee_type for all 13 families, the three PROMOTE verdicts (KXBTCD, KXBTC15M, KXETH15M) are unchanged and the seven fee-carrying families remain CLOSE/UNDERPOWERED with the fee charged; if any PROMOTE family is quadratic_with_maker_fees, hold the promote and re-price first",
+    "effort": "~20 min: one script change + one read re-run (read-only measurement)",
+    "reversibility": "Revert scripts/kalshi-maker-read.py to the pre-change commit and re-run; the artifact regenerates from the same tape",
+    "text": "Make scripts/kalshi-maker-read.py fee-aware: charge Kalshi's 0.0175 maker rate on quadratic_with_maker_fees families and re-run the read"
+   },
+   "report": "drafts/asset-audit-prediction-market-bot-20261221.md",
+   "source": "agent",
+   "stars": 1,
+   "status": "audited",
+   "url": "https://github.com/ayan-goel/prediction-market-bot",
+   "verdict": "watch"
   }
  ],
  "version": 1
