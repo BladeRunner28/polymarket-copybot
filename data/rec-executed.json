@@ -1,0 +1,22 @@
+{
+ "rec-548bba4ef769": {
+  "at": "2026-12-22T11:09:59.905219Z",
+  "evidence": "RuleSet v80 (apply-v78-shortttr-premium-netx2.ts --revert --yes): shortTtrPremiumBandFactor 4 -> 2",
+  "commit": "e40385ec"
+ },
+ "rec-471f07be55d0": {
+  "at": "2026-12-22T11:09:59.905219Z",
+  "evidence": "RuleSet v81 (scripts/apply-v81-c200-sub20-clip-cap.ts): c200BandClipCaps \"0.20-0.40:5\" -> \"0.0-0.2:5,0.20-0.40:5\" (sub-0.20 clip clamped to $5)",
+  "commit": "e40385ec"
+ },
+ "rec-fec1bfe73fd5": {
+  "at": "2026-12-22T11:09:59.905219Z",
+  "evidence": "src/lib/payoff.ts priceExcess/priceExcessLine + src/lib/report.ts EOD lines for STANDARD and C-200 (win rate vs mean entry price per band + equal-weight band-mix comparator)",
+  "commit": "e40385ec"
+ },
+ "rec-5e149d6abed2": {
+  "at": "2026-12-22T11:09:59.905219Z",
+  "evidence": "scripts/watchlist-forward-read.py + data/watchlist-forward-read.json/.jsonl + cron 05a989d99d5c (09:10 daily); AMENDED same day: watchlist arm n>=300 unreachable at 4.7/wk -> n>=40, plus skip-70-80 arm n>=300 (~93/wk)",
+  "commit": "e40385ec"
+ }
+}
