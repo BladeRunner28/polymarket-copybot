@@ -90,6 +90,20 @@ and on the owner bio — the same clone+promo campaign as 2026-12-21, pending as
 
 ## Honest caveats
 
+**Revision note (2026-12-22, later the same day): the suite was attempted and could NOT be completed —
+recorded here rather than left as "did not run".** Cloned `--depth 1`, installed with
+`uv sync --extra dev` (pyproject has `[project.optional-dependencies] dev`), **197 test files / 4,584
+collected tests**, and **no `.github/workflows` — this repo has no community CI**, so a green run would
+have been mine alone and the author's suite is unverified upstream. Three runs (plain; `--timeout=45`;
+`--timeout=30 -k "not discovery and not observe and not ws"`) each **stalled at 28–30 % on an asyncio
+test and aborted the session** (`pytest-timeout` thread method takes the session with it). So there is
+**no pass/fail pair** — the suite does not complete in this environment and nothing here should be read
+as a green suite.
+One real environment trap found and fixed while trying, worth recording because it fakes a broken repo:
+a Hermes-pinned `PYTHONPATH` (a **python3.14** site-packages) shadows the project's numpy on a 3.12 venv,
+giving `No module named 'numpy._core._multiarray_umath'` — a pure path collision. `env -u PYTHONPATH`
+fixes it; the failure is the environment's, not the donor's.
+
 - I read the README, `results/README.md`, the benchmark files and the tree; I did **not** run the code
   (221 test files, unknown dependency weight; the numbers above are the author's, each traced to a
   file in `results/observation-2026-12/`).
