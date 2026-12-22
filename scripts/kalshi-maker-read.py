@@ -73,6 +73,21 @@ C5 OVERLAP WITH lip-ledger.py: that card measured resting fills inside LIP rewar
    This read is the general allowlisted-family price profile; its numbers are NOT a
    re-derivation of the LIP result and must not be swapped for it.
 
+FEE SCHEDULE AMENDMENT, 2026-12-22 (Lane B instrument repair, approved rec-c932d71649a8)
+-------------------------------------------------------------------------------------
+The card above says "maker fee $0 on standard series".  That is true of the venue's
+`quadratic` families only: Kalshi publishes `fee_type` and `fee_multiplier` per series at
+GET /series/<ticker> (keyless), and 7 of the 13 allowlisted families are
+`quadratic_with_maker_fees`, where a maker pays ceil_to_microdollar(0.0175 * fee_multiplier *
+p * (1-p)) per contract with the debit aligned to $0.0001.  This file now KEYS ON THAT:
+  * fee_type == "quadratic"                  -> maker fee 0
+  * fee_type == "quadratic_with_maker_fees"  -> the published maker fee, charged per cell
+  * any other fee_type                       -> the family is EXCLUDED, never assumed free
+The schedule is cached at data/kalshi-series-fee-schedule.json and recorded in the artifact
+(fee_schedule_by_family).  All three PROMOTE families (KXBTCD, KXBTC15M, KXETH15M) are
+`quadratic`, so the pre-registered verdicts do not move; the fee can only LOWER a
+fee-carrying family's EV.  Nothing else about the read changed.
+
 USAGE
   python3 scripts/kalshi-maker-read.py                 # full read, writes the artifact
   python3 scripts/kalshi-maker-read.py --self-test     # detector proof, exits 1 on RED
@@ -91,6 +106,7 @@ import random
 import sys
 import time
 import urllib.parse
+from decimal import Decimal, ROUND_CEILING
 import urllib.request
 from datetime import datetime, timezone
 
@@ -112,6 +128,9 @@ MIN_CONTRACTS = 1000.0    # R3
 BOOT_N = 2000             # R4
 BOOT_SEED = 20261111      # R4
 TAKER_FEE_BASE = 0.07     # published schedule: 0.07 * C * P * (1-P)
+MAKER_FEE_RATE = 0.0175   # published maker schedule: 0.0175 * mult * C * P * (1-P)
+FEE_SCHEDULE_CACHE = os.path.join(ROOT, "data", "kalshi-series-fee-schedule.json")
+FEE_TYPE_SUPPORTED = ("quadratic", "quadratic_with_maker_fees")
 
 
 # ------------------------------------------------------------------ helpers
@@ -159,6 +178,48 @@ def pnl_per_contract(side, price, result):
 
 def taker_fee_per_contract(price):
     return TAKER_FEE_BASE * price * (1.0 - price)
+
+
+def _d(x):
+    """Exact Decimal for a float/int input (via str) -- a fee ceiling must not be pushed up
+    a microdollar by binary float noise (0.0175*0.25*100 reads 0.43750000000000006)."""
+    return Decimal(str(x))
+
+
+def maker_fee_per_contract(price, fee_type, multiplier=1):
+    """Per-contract MAKER fee on the venue's own schedule (fee_type read from GET /series).
+
+      quadratic                 -> 0 (maker pays nothing)
+      quadratic_with_maker_fees -> ceil(0.0175 * fee_multiplier * p * (1-p) to a microdollar)
+      anything else             -> None: the family is EXCLUDED, never assumed free.
+    """
+    if fee_type == "quadratic":
+        return 0.0
+    if fee_type == "quadratic_with_maker_fees":
+        m = _d(multiplier) if multiplier not in (None, "") else Decimal(1)
+        p = _d(price)
+        raw = Decimal("0.0175") * m * p * (Decimal(1) - p)
+        micro = (raw * 1000000).to_integral_value(rounding=ROUND_CEILING) / Decimal(1000000)
+        return float(micro)
+    return None
+
+
+def maker_fee_usd(contracts, price, fee_type, multiplier=1):
+    """Total maker fee on a credited position: microdollar ceiling, then a $0.0001 debit
+    alignment (ceil to the next 1e-4).  This read is a per-price PROFILE, not orders, so the
+    alignment is applied once per (ticker, side, price) cell; a real order book could add at
+    most $0.0001 per order and never subtract.  Unknown fee_type -> None (family excluded)."""
+    if fee_type == "quadratic":
+        return 0.0
+    if fee_type != "quadratic_with_maker_fees":
+        return None
+    m = _d(multiplier) if multiplier not in (None, "") else Decimal(1)
+    p = _d(price)
+    q = _d(max(0.0, float(contracts)))
+    raw = Decimal("0.0175") * m * p * (Decimal(1) - p) * q
+    micro = (raw * 1000000).to_integral_value(rounding=ROUND_CEILING) / Decimal(1000000)
+    aligned = (micro * 10000).to_integral_value(rounding=ROUND_CEILING) / Decimal(10000)
+    return float(aligned)
 
 
 # ------------------------------------------------------------------ stage 1: universe
@@ -290,6 +351,52 @@ def fetch_series_settlements(series, cache, max_pages=220, verbose=True):
     return got
 
 
+def fetch_series_fee_schedule(series, cache, verbose=True):
+    """Keyless venue truth for one series: fee_type + fee_multiplier from GET /series/<ticker>.
+    A response with an unrecognised fee_type is CACHED AS-IS so the family is excluded loudly,
+    not silently priced at 0."""
+    url = API + "/series/" + urllib.parse.quote(series)
+    body = None
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "copybot-kalshi-maker-read/1.0"})
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                body = json.loads(resp.read().decode())
+            break
+        except Exception as exc:                          # noqa: BLE001 - retried, then loud
+            if attempt == 2:
+                raise RuntimeError("fee-schedule fetch failed for %s: %s" % (series, exc))
+            time.sleep(1.5 * (attempt + 1))
+    ser = body.get("series") or {}
+    cache[series] = {
+        "fee_type": ser.get("fee_type"),
+        "fee_multiplier": ser.get("fee_multiplier"),
+        "fetched_at": now_utc(),
+        "source": url,
+    }
+    if verbose:
+        print("  fee-schedule: %-12s fee_type=%s multiplier=%s"
+              % (series, ser.get("fee_type"), ser.get("fee_multiplier")), flush=True)
+    return cache[series]
+
+
+def load_fee_schedule_cache():
+    if os.path.exists(FEE_SCHEDULE_CACHE):
+        try:
+            with open(FEE_SCHEDULE_CACHE) as fh:
+                return json.load(fh)
+        except ValueError:
+            return {}
+    return {}
+
+
+def save_fee_schedule_cache(cache):
+    tmp = FEE_SCHEDULE_CACHE + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(cache, fh, indent=1)
+    os.replace(tmp, FEE_SCHEDULE_CACHE)
+
+
 def load_settle_cache():
     if os.path.exists(SETTLE_CACHE):
         try:
@@ -332,8 +439,9 @@ def bootstrap_ci(per_ticker, n=BOOT_N, seed=BOOT_SEED):
     return lo, hi
 
 
-def summarise(cells, settlements, fam_of, universe, min_price_fills=1):
-    """Per family x side totals, price profile and the pre-registered verdict."""
+def summarise(cells, settlements, fam_of, universe, fee_schedule, min_price_fills=1):
+    """Per family x side totals, price profile and the pre-registered verdict.  Maker fee is
+    charged on every credited fill from the family's own venue fee_type (fee_schedule)."""
     per_fam = {}
     unsettled = 0
     settled_cells = 0
@@ -346,18 +454,24 @@ def summarise(cells, settlements, fam_of, universe, min_price_fills=1):
         res = settlements.get(tick)
         bucket = per_fam.setdefault(fam, {})
         side_b = bucket.setdefault(side, {"cells": {}, "per_ticker": {}, "fills": 0,
-                                          "contracts": 0.0, "pnl": 0.0})
+                                          "contracts": 0.0, "pnl": 0.0, "fees": 0.0})
         ev = pnl_per_contract(side, price, res) if res else None
         if ev is None:
             unsettled += 1
             fam_unsettled[fam] = fam_unsettled.get(fam, 0) + 1
             continue
+        fs = fee_schedule.get(fam) or {}
+        fee = maker_fee_usd(cred, price, fs.get("fee_type"), fs.get("fee_multiplier"))
+        if fee is None:
+            raise ValueError("no venue fee schedule for family %s (fee_type=%r) -- refusing to "
+                             "assume maker fee 0" % (fam, fs.get("fee_type")))
         settled_cells += 1
         fam_settled[fam] = fam_settled.get(fam, 0) + 1
-        pnl = cred * ev
+        pnl = cred * ev - fee
         side_b["fills"] += n
         side_b["contracts"] += cred
         side_b["pnl"] += pnl
+        side_b["fees"] += fee
         c = side_b["cells"].setdefault(price, [0, 0.0, 0.0])
         c[0] += n
         c[1] += cred
@@ -368,7 +482,11 @@ def summarise(cells, settlements, fam_of, universe, min_price_fills=1):
 
     out = {}
     for fam, sides in per_fam.items():
+        fs = fee_schedule.get(fam) or {}
         fam_out = {"sides": {}, "verdict": None, "reason": None,
+                   "fee_type": fs.get("fee_type"),
+                   "fee_multiplier": fs.get("fee_multiplier"),
+                   "fees_usd": 0.0,
                    "cells_settled": fam_settled.get(fam, 0),
                    "cells_unsettled": fam_unsettled.get(fam, 0)}
         for side, b in sides.items():
@@ -380,13 +498,16 @@ def summarise(cells, settlements, fam_of, universe, min_price_fills=1):
                 n, cred, pnl = b["cells"][price]
                 if n < min_price_fills:
                     continue
+                mf = maker_fee_per_contract(price, fs.get("fee_type"), fs.get("fee_multiplier"))
                 profile.append({"price": price, "fills": n, "contracts": round(cred, 2),
                                 "pnl": round(pnl, 4),
                                 "ev_per_contract": round(pnl / cred, 5) if cred else None,
+                                "maker_fee_per_contract": None if mf is None else round(mf, 6),
                                 "taker_fee_per_contract": round(taker_fee_per_contract(price), 5)})
             fam_out["sides"][side] = {
                 "fills": b["fills"], "credited_contracts": round(b["contracts"], 2),
                 "pnl": round(b["pnl"], 4),
+                "fees_usd": round(b["fees"], 4),
                 "ev_per_contract": None if mean is None else round(mean, 5),
                 "ci95": [None if lo is None else round(lo, 5), None if hi is None else round(hi, 5)],
                 "tickers": len(pt),
@@ -398,6 +519,7 @@ def summarise(cells, settlements, fam_of, universe, min_price_fills=1):
         tot_c = sum(v["credited_contracts"] for v in fam_out["sides"].values())
         tot_p = sum(v["pnl"] for v in fam_out["sides"].values())
         tot_t = sum(v["tickers"] for v in fam_out["sides"].values())
+        fam_out["fees_usd"] = round(sum(v["fees_usd"] for v in fam_out["sides"].values()), 4)
         fam_out["credited_contracts"] = round(tot_c, 2)
         fam_out["pnl"] = round(tot_p, 4)
         fam_out["ev_per_contract"] = round(tot_p / tot_c, 5) if tot_c > 0 else None
@@ -483,9 +605,23 @@ def self_test():
     check("400-contract print credits 25 (min(1,100/400))", abs(credited_contracts(400.0) - 25.0) < 1e-9)
     check("credit never exceeds our size", credited_contracts(50.0) <= OUR_SIZE)
 
-    # 5. maker fee is zero and the taker reference is not
+    # 5. maker fee follows the venue's own fee_type; the taker reference is not a maker fee
     check("taker fee at 0.25 is 0.013125/contract (>0)",
           abs(taker_fee_per_contract(0.25) - 0.013125) < 1e-9)
+    check("maker fee is 0 on fee_type=quadratic",
+          maker_fee_per_contract(0.25, "quadratic", 1) == 0.0
+          and maker_fee_usd(1000.0, 0.5, "quadratic", 1) == 0.0)
+    check("maker fee at p=0.5 is 0.004375/contract (0.0175*0.25), microdollar ceiling",
+          abs(maker_fee_per_contract(0.5, "quadratic_with_maker_fees", 1) - 0.004375) < 1e-12)
+    check("maker fee on 100 contracts at p=0.5 is $0.4375 (0.0175*0.25*100)",
+          abs(maker_fee_usd(100.0, 0.5, "quadratic_with_maker_fees", 1) - 0.4375) < 1e-9)
+    check("fee_multiplier=2 doubles the fee to $0.875 on 100 contracts at p=0.5",
+          abs(maker_fee_usd(100.0, 0.5, "quadratic_with_maker_fees", 2) - 0.875) < 1e-9)
+    check("microdollar ceiling: 1 contract at p=0.5 charges 0.0044 not 0.00437",
+          abs(maker_fee_usd(1.0, 0.5, "quadratic_with_maker_fees", 1) - 0.0044) < 1e-9)
+    check("unknown fee_type returns None, never 0",
+          maker_fee_per_contract(0.5, "something_new", 1) is None
+          and maker_fee_usd(100.0, 0.5, "something_new", 1) is None)
 
     # 6. bootstrap must EXCLUDE zero on a clean positive and INCLUDE it on noise
     pos = [(10.0, 100.0)] * 120
@@ -497,15 +633,32 @@ def self_test():
     check("bootstrap: balanced noise -> CI straddles zero", lo2 is not None and lo2 <= 0 <= hi2)
 
     # 7. verdict plumbing is not hard-coded
+    FS_Q = {"FAM": {"fee_type": "quadratic", "fee_multiplier": 1}}
+    FS_M = {"FAM": {"fee_type": "quadratic_with_maker_fees", "fee_multiplier": 1}}
     cells2 = {("TX", "YES", 0.50): [5, 500.0]}
     fams2 = {"TX": "FAM"}
-    s_win, _u, _sc = summarise(cells2, {"TX": "yes"}, fams2, {"FAM"}, min_price_fills=1)
-    s_lose, _u2, _sc2 = summarise(cells2, {"TX": "no"}, fams2, {"FAM"}, min_price_fills=1)
+    s_win, _u, _sc = summarise(cells2, {"TX": "yes"}, fams2, {"FAM"}, FS_Q, min_price_fills=1)
+    s_lose, _u2, _sc2 = summarise(cells2, {"TX": "no"}, fams2, {"FAM"}, FS_Q, min_price_fills=1)
     check("same fills, won settlement -> positive EV", s_win["FAM"]["ev_per_contract"] > 0)
     check("same fills, lost settlement -> negative EV", s_lose["FAM"]["ev_per_contract"] < 0)
-    s_un, _u3, _sc3 = summarise({("U1", "YES", 0.5): [1, 100.0]}, {}, {"U1": "FL"}, {"FL"})
+    s_un, _u3, _sc3 = summarise({("U1", "YES", 0.5): [1, 100.0]}, {}, {"U1": "FL"}, {"FL"},
+                                {"FL": {"fee_type": "quadratic", "fee_multiplier": 1}})
     check("unsettled-only family reports no PnL rather than 0 edge",
           s_un["FL"]["ev_per_contract"] is None)
+
+    # 8. the fee is actually charged inside summarise (a fee-carrying family pays it)
+    s_q, _a, _b = summarise(cells2, {"TX": "yes"}, fams2, {"FAM"}, FS_Q, min_price_fills=1)
+    s_m, _a2, _b2 = summarise(cells2, {"TX": "yes"}, fams2, {"FAM"}, FS_M, min_price_fills=1)
+    check("quadratic family pays no maker fee", s_q["FAM"]["fees_usd"] == 0.0
+          and abs(s_q["FAM"]["pnl"] - 250.0) < 1e-6)
+    check("fee-carrying family pays $2.1875 on 500 contracts at p=0.50 (aligned $2.1875)",
+          abs(s_m["FAM"]["fees_usd"] - 2.1875) < 1e-9)
+    check("fee-carrying PnL is gross minus fee", abs(s_m["FAM"]["pnl"] - 247.8125) < 1e-9)
+    try:
+        summarise(cells2, {"TX": "yes"}, fams2, {"FAM"}, {"FAM": {"fee_type": "bogus"}})
+        check("unknown fee_type raises rather than reading as free", False)
+    except ValueError:
+        check("unknown fee_type raises rather than reading as free", True)
 
     failed = [n for n, ok in checks if not ok]
     print("\n  self-test: %d/%d passed" % (len(checks) - len(failed), len(checks)))
@@ -537,6 +690,28 @@ def main(argv=None):
     for f in sorted(universe, key=lambda x: -counts[x]):
         print("   %-12s bars=%7d tickers=%6d" % (f, counts[f], tick_counts.get(f, 0)))
 
+    # maker fee schedule -- venue truth per series (keyless GET /series/<ticker>).
+    fee_sched = load_fee_schedule_cache()
+    need_fee = sorted(f for f in universe if f not in fee_sched)
+    if need_fee:
+        if args.no_fetch:
+            raise RuntimeError("no cached fee schedule for %s and --no-fetch was set -- "
+                               "refusing to assume maker fee 0" % need_fee)
+        print("fee schedule: fetching %d series from %s/series/<ticker>" % (len(need_fee), API))
+        for f in need_fee:
+            fetch_series_fee_schedule(f, fee_sched)
+        save_fee_schedule_cache(fee_sched)
+    unknown_fee = sorted(f for f in universe
+                         if (fee_sched.get(f) or {}).get("fee_type") not in FEE_TYPE_SUPPORTED)
+    if unknown_fee:
+        print("EXCLUDED (unknown fee_type -- never assumed free): %s"
+              % ", ".join("%s=%r" % (f, (fee_sched.get(f) or {}).get("fee_type")) for f in unknown_fee))
+        universe = universe - set(unknown_fee)
+    for f in sorted(universe):
+        fs = fee_sched.get(f) or {}
+        print("   fee %-12s fee_type=%-26s multiplier=%s"
+              % (f, fs.get("fee_type"), fs.get("fee_multiplier")))
+
     cov_rows, hours = tape_hours()
     print("tape clock: %.1f captured hours over %d coverage rows" % (hours, cov_rows))
 
@@ -553,7 +728,7 @@ def main(argv=None):
             fetch_series_settlements(s, settle)
         save_settle_cache(settle)
 
-    out, unsettled, settled_cells = summarise(cells, settle, fam_of, universe,
+    out, unsettled, settled_cells = summarise(cells, settle, fam_of, universe, fee_sched,
                                               min_price_fills=args.min_price_fills)
     order = sorted(out, key=lambda f: -(out[f]["pnl"] or 0))
     print("\n%-12s %10s %12s %10s %10s %9s %8s  %s"
@@ -575,6 +750,13 @@ def main(argv=None):
     artifact = {
         "generated_at": now_utc(),
         "card": "kalshi-maker-read-prereg",
+        "amendment": {
+            "id": "fee-aware-2026-12-22",
+            "rec": "rec-c932d71649a8",
+            "lane": "B",
+            "what": "maker fee keyed on the venue's own GET /series fee_type; no other rule changed",
+            "population": "the same pre-registered tape (files_read=%d, qualifying rows=%d)" % (n_files, n_rows),
+        },
         "pre_registration": {
             "gate_quoted_from_card": True,
             "our_size_contracts": OUR_SIZE,
@@ -582,7 +764,8 @@ def main(argv=None):
             "min_tickers_per_family": MIN_TICKERS,
             "min_credited_contracts_per_family": MIN_CONTRACTS,
             "bootstrap": {"unit": "ticker", "n": BOOT_N, "seed": BOOT_SEED, "interval": "percentile 2.5/97.5"},
-            "maker_fee_per_contract": 0.0,
+            "maker_fee_law": "0 on fee_type=quadratic; ceil_to_microdollar(0.0175 * fee_multiplier * P * (1-P)) per contract on quadratic_with_maker_fees, debit aligned up to $0.0001 per cell; unknown fee_type EXCLUDED (never assumed 0)",
+            "maker_fee_source": "keyless GET https://api.elections.kalshi.com/trade-api/v2/series/<ticker> -> series.fee_type / fee_multiplier (amendment 2026-12-22, rec-c932d71649a8)",
             "taker_fee_law": "0.07 * P * (1-P) per contract (published schedule, quote-only reference)",
             "fill_rule": "print AT the resting price, taker opposing; a print strictly below the bid is NOT a fill",
         },
@@ -598,6 +781,9 @@ def main(argv=None):
         "batches": {"universe": sorted(universe),
                     "bars": {f: counts[f] for f in sorted(universe)},
                     "tickers_with_bars": {f: tick_counts.get(f, 0) for f in sorted(universe)}},
+        "fee_schedule_by_family": {f: {k: fee_sched[f].get(k) for k in
+                                       ("fee_type", "fee_multiplier", "fetched_at", "source")}
+                                   for f in sorted(universe)},
         "settlement": {"cached_tickers": len(settle), "settled_cells": settled_cells,
                        "unsettled_cells": unsettled},
         "families": out,
