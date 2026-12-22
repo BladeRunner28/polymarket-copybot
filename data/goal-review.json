@@ -1,0 +1,253 @@
+{
+ "generatedAt": "2026-12-22T10:42:08.003392+00:00",
+ "date": "2026-12-22",
+ "method": {
+  "bootstrap": "block bootstrap, one block = one settled day, last 60 days, 3000 trials",
+  "certainty": "P(trailing-30d mean net PnL/day >= goal at the goal date)",
+  "attainable_bar": "certainty >= 5%",
+  "revision": "earliest_date = first date the bar clears"
+ },
+ "lanes": {
+  "BANKROLL_200": {
+   "pnl_per_day_7d": -16.43,
+   "pnl_per_day_30d": -8.67,
+   "settled_days_last_60": 59,
+   "days_with_legs_last_60": 59
+  },
+  "ML_LANE": {
+   "pnl_per_day_7d": 0.0,
+   "pnl_per_day_30d": 0.0,
+   "settled_days_last_60": 0,
+   "days_with_legs_last_60": 0
+  }
+ },
+ "goals": [
+  {
+   "id": "c200-250wk",
+   "lane": "BANKROLL_200",
+   "usd_per_week": 250,
+   "usd_per_day": 35.71,
+   "date": "2027-03-31",
+   "days_left": 99,
+   "certainty_pct": 0.1,
+   "sim_band_pnl_per_day": [
+    -119.02,
+    -71.38,
+    -16.91
+   ],
+   "current_pnl_per_day_30d": -8.67,
+   "status": "NOT ATTAINABLE on today's run-rate",
+   "earliest_date_at_5pct": null
+  },
+  {
+   "id": "ml-200wk",
+   "lane": "ML_LANE",
+   "usd_per_week": 200,
+   "usd_per_day": 28.57,
+   "date": "2027-03-31",
+   "days_left": 99,
+   "certainty_pct": 0.0,
+   "sim_band_pnl_per_day": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "current_pnl_per_day_30d": 0.0,
+   "status": "NO TRADES YET - certainty 0%",
+   "earliest_date_at_5pct": null
+  },
+  {
+   "id": "c200-500wk-stretch",
+   "lane": "BANKROLL_200",
+   "usd_per_week": 500,
+   "usd_per_day": 71.43,
+   "date": "2027-06-30",
+   "days_left": 190,
+   "certainty_pct": 0.0,
+   "sim_band_pnl_per_day": [
+    -201.93,
+    -135.5,
+    -61.1
+   ],
+   "current_pnl_per_day_30d": -8.67,
+   "status": "NOT ATTAINABLE on today's run-rate",
+   "earliest_date_at_5pct": null
+  }
+ ],
+ "approvals_raised": [],
+ "filled_band_excess_pp": {
+  "0.00-0.05": -4.5,
+  "0.05-0.20": -2.06,
+  "0.20-0.40": -2.63,
+  "0.40-0.60": 2.83,
+  "0.60-0.80": 3.16
+ },
+ "refusal_watch": [
+  {
+   "cell": "0.05-0.20 | politics",
+   "n": 157,
+   "markets": 71,
+   "excess_pp": 18.63,
+   "ci90": [
+    4.54,
+    33.61
+   ],
+   "roi_pct": 140.98
+  },
+  {
+   "cell": "0.05-0.20 | 60-70",
+   "n": 158,
+   "markets": 118,
+   "excess_pp": 13.82,
+   "ci90": [
+    6.32,
+    21.61
+   ],
+   "roi_pct": 103.13
+  },
+  {
+   "cell": "0.20-0.40 | 60-70 | esports",
+   "n": 143,
+   "markets": 120,
+   "excess_pp": 12.77,
+   "ci90": [
+    6.76,
+    18.77
+   ],
+   "roi_pct": 40.81
+  },
+  {
+   "cell": "0.05-0.20 | 35-60 | sports",
+   "n": 106,
+   "markets": 105,
+   "excess_pp": 11.83,
+   "ci90": [
+    4.73,
+    18.04
+   ],
+   "roi_pct": 100.72
+  },
+  {
+   "cell": "0.20-0.40 | watchlist",
+   "n": 207,
+   "markets": 164,
+   "excess_pp": 9.39,
+   "ci90": [
+    3.02,
+    16.33
+   ],
+   "roi_pct": 29.67
+  },
+  {
+   "cell": "0.00-0.05 | 35-60",
+   "n": 162,
+   "markets": 150,
+   "excess_pp": 7.9,
+   "ci90": [
+    4.1,
+    12.31
+   ],
+   "roi_pct": 400.39
+  },
+  {
+   "cell": "0.05-0.20 | sports",
+   "n": 222,
+   "markets": 215,
+   "excess_pp": 7.32,
+   "ci90": [
+    3.15,
+    12.06
+   ],
+   "roi_pct": 60.8
+  },
+  {
+   "cell": "0.20-0.40 | 60-70",
+   "n": 577,
+   "markets": 506,
+   "excess_pp": 6.75,
+   "ci90": [
+    3.42,
+    10.48
+   ],
+   "roi_pct": 21.28
+  },
+  {
+   "cell": "0.05-0.20 | 35-60",
+   "n": 435,
+   "markets": 367,
+   "excess_pp": 6.74,
+   "ci90": [
+    2.16,
+    11.01
+   ],
+   "roi_pct": 55.59
+  },
+  {
+   "cell": "0.20-0.40 | esports",
+   "n": 543,
+   "markets": 423,
+   "excess_pp": 6.68,
+   "ci90": [
+    3.48,
+    10.48
+   ],
+   "roi_pct": 21.63
+  },
+  {
+   "cell": "0.00-0.05 | multi-gate",
+   "n": 242,
+   "markets": 222,
+   "excess_pp": 6.47,
+   "ci90": [
+    3.66,
+    9.55
+   ],
+   "roi_pct": 360.56
+  },
+  {
+   "cell": "0.05-0.20",
+   "n": 932,
+   "markets": 723,
+   "excess_pp": 6.46,
+   "ci90": [
+    2.8,
+    10.15
+   ],
+   "roi_pct": 51.59
+  },
+  {
+   "cell": "0.05-0.20 | multi-gate",
+   "n": 513,
+   "markets": 440,
+   "excess_pp": 5.99,
+   "ci90": [
+    2.23,
+    9.77
+   ],
+   "roi_pct": 49.3
+  },
+  {
+   "cell": "0.40-0.60 | blacklist category",
+   "n": 154,
+   "markets": 136,
+   "excess_pp": 5.95,
+   "ci90": [
+    0.09,
+    13.12
+   ],
+   "roi_pct": 11.94
+  },
+  {
+   "cell": "0.05-0.20 | skip",
+   "n": 852,
+   "markets": 689,
+   "excess_pp": 5.73,
+   "ci90": [
+    2.86,
+    9.09
+   ],
+   "roi_pct": 45.97
+  }
+ ],
+ "refusal_watch_note": "watched only - the counterfactual is not fill-adjudicated; raised only after a forward read"
+}
