@@ -1,0 +1,61 @@
+{
+ "generatedAt": "2026-12-22T10:12:39.163091+00:00Z",
+ "source": "/Users/xsnyde2/polymarket-copybot/training_data.csv",
+ "split": {
+  "train_n": 4772,
+  "test_n": 2046,
+  "train_y_rate": 0.5695725062866722,
+  "test_y_rate": 0.27126099706744866,
+  "split_on": "decision_at (first 70% train, last 30% test)"
+ },
+ "features": [
+  "horizon_to_resolution_hours",
+  "entry_price",
+  "detected_price",
+  "wallet_entry_price",
+  "size_usd",
+  "observed_size_usd",
+  "raw_spread",
+  "raw_liquidity",
+  "raw_volume",
+  "wallet_quality_score",
+  "category_fit_score",
+  "entry_timing_score",
+  "spread_score",
+  "liquidity_score",
+  "thesis_score",
+  "copy_score",
+  "sentiment_n",
+  "sentiment_delta_signed",
+  "sentiment_delta_50",
+  "venue",
+  "decision",
+  "status",
+  "rule_set_version",
+  "era",
+  "bot_id"
+ ],
+ "baseline_raw_entry_price": {
+  "auc": 0.6912997504546801,
+  "brier_of_price_as_prob": 0.2056332188220919
+ },
+ "price_only_lgbm": {
+  "auc": 0.6605277309502662,
+  "brier": 0.2172752167473333
+ },
+ "full_lgbm": {
+  "auc": 0.653409949184597,
+  "brier": 0.23153165489896604
+ },
+ "top20_mean_pnl_net_entry": {
+  "ranked_by_full_model": 0.45702347188264064,
+  "ranked_by_price_only_model": 0.25835892420537904,
+  "ranked_by_raw_entry_price": -0.10414278728606359,
+  "all_test_rows": 0.004819061583577633
+ },
+ "verdict": {
+  "auc_gain_over_price_only": -0.0071,
+  "bar": "a feature set is worth a pre-registered shadow only if AUC(full) > AUC(price_only) by >= 0.01 AND top-20% mean net PnL beats the price-only ranking",
+  "passes": false
+ }
+}
