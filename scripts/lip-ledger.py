@@ -849,6 +849,17 @@ def build(args):
                                         "median": sorted(v)[len(v) // 2],
                                         "above_gate": sum(1 for x in v if x >= GATE_USD_PER_CONTRACT_HOUR)}
                                     for k, v in buckets.items()}},
+        # The LIVE menu is the decision-relevant population the CLI prints in section A; it was
+        # printed but never written, so a reader of the JSON could only quote the feed-wide count
+        # (which includes paid-out history). Recorded here so downstream reads cannot confound them.
+        "live": {"menu": len(live), "above_gate": len(live_above),
+                 "above_gate_pct": (100.0 * len(live_above) / len(live) if live else 0.0),
+                 "max_ceiling": max([ceiling_of(p, div) for p in live] or [0.0]),
+                 "top3": [{"ticker": p["market_ticker"], "hours": p["_hours"],
+                           "pool_usd": round((p.get("period_reward") or 0) / div, 2),
+                           "ceiling": ceiling_of(p, div),
+                           "statuses": sorted(p.get("_statuses") or [])}
+                          for p in sorted(live, key=lambda x: -ceiling_of(x, div))[:3]]},
         "capture_overlap": {"quote_tickers": len(qt), "quote_programs": len(q_over),
                             "quote_above_gate": len(q_above),
                             "tape_families": sorted(tf), "tape_above_gate": len(tape_above)},
