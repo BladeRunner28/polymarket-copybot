@@ -536,6 +536,9 @@ def main() -> int:
     with open(OUT, "w") as fh:
         json.dump(doc, fh, indent=1)
 
+    print("[basis OUTCOME: win = venue winner flag in data/.clob-truth-raw, hold-to-settlement, "
+          "refused (skip+watchlist) candidates]")
+
     def _print(tag, c):
         print(f"  {tag} {c['dim']:<20} {c['cell']:<44} n={c['n']:<6} mkts={c['distinct_markets']:<5} "
               f"win={c['win_pct']:<6} px={c['mean_entry_px']:<7} ex={c['excess_pp']:+6.2f}pp "

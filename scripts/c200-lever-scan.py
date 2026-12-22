@@ -143,6 +143,7 @@ def main() -> int:
                              "candidates": [{k: c[k] for k in ("dim", "cell", "n", "excess_pp", "excess_ci90_pp")}
                                             for c in candidates]}) + "\n")
 
+    print("[basis EXIT: win = realizedPnl>0 on C-200 filled closed|resolved legs, isDemo=0]")
     print(f"C-200 lever scan — {len(legs)} filled legs, {len(out)} cells (n>={MIN_N})")
     print(f"candidates (|excess|>={100*MIN_EXCESS:.0f}pp, CI90 excludes 0): {len(candidates)}")
     for c in candidates[:12]:

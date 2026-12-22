@@ -529,15 +529,18 @@ def main():
     for r in lc["clean"]:
         print(f"  n={r['n_train']:>5}  auc {r['auc_mean']:.4f} [{r['auc_min']:.4f},{r['auc_max']:.4f}]"
               f"  brier {r['brier_mean']:.4f}  bss {r['bss_mean']:+.4f}"
-              f"  top20pnl {r['top20_mean_pnl_net_entry_mean']:+.4f}")
+              f"  top20pnl {r['top20_mean_pnl_net_entry_mean']:+.4f}"
+              f"  [EXIT: label y_net_entry = pnl_net_entry>0]")
     print("--- learning curve (price_only) ---")
     for r in lc["price_only"]:
         print(f"  n={r['n_train']:>5}  auc {r['auc_mean']:.4f} [{r['auc_min']:.4f},{r['auc_max']:.4f}]"
-              f"  brier {r['brier_mean']:.4f}")
+              f"  brier {r['brier_mean']:.4f}"
+              f"  [EXIT: label y_net_entry = pnl_net_entry>0]")
     print("--- learning curve (full) ---")
     for r in lc["full"]:
         print(f"  n={r['n_train']:>5}  auc {r['auc_mean']:.4f} [{r['auc_min']:.4f},{r['auc_max']:.4f}]"
-              f"  brier {r['brier_mean']:.4f}")
+              f"  brier {r['brier_mean']:.4f}"
+              f"  [EXIT: label y_net_entry = pnl_net_entry>0]")
     print("\n--- extrapolation (clean) ---")
     print(json.dumps(extrap["clean"], indent=1))
     print("\n--- regime ---")
