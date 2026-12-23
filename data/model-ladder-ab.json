@@ -1,0 +1,393 @@
+{
+ "at": "2026-12-23T09:27:08Z",
+ "bar": "challenger replaces an incumbent iff success >= incumbent AND cost <= incumbent",
+ "tasks": [
+  "t1_extract_json",
+  "t2_tool_call",
+  "t3_fix_function",
+  "t4_fee_arithmetic",
+  "t5_band_mean"
+ ],
+ "prices_per_1m": {
+  "deepseek-flash": [
+   0.15,
+   0.6
+  ],
+  "deepseek-v4-pro": [
+   0.66,
+   1.98
+  ],
+  "glm-5.3-flash": [
+   0.15,
+   0.5
+  ],
+  "glm-5.4": [
+   1.4,
+   4.4
+  ]
+ },
+ "rows": [
+  {
+   "arm": "incumbent-fast  deepseek-flash",
+   "model": "deepseek-flash",
+   "effort": "low",
+   "task": "t1_extract_json",
+   "pass": true,
+   "note": "exact",
+   "prompt_tokens": 136,
+   "completion_tokens": 135,
+   "reasoning_tokens": 68,
+   "seconds": 1.06
+  },
+  {
+   "arm": "incumbent-fast  deepseek-flash",
+   "model": "deepseek-flash",
+   "effort": "low",
+   "task": "t2_tool_call",
+   "pass": true,
+   "note": "exact",
+   "prompt_tokens": 495,
+   "completion_tokens": 137,
+   "reasoning_tokens": 63,
+   "seconds": 3.54
+  },
+  {
+   "arm": "incumbent-fast  deepseek-flash",
+   "model": "deepseek-flash",
+   "effort": "low",
+   "task": "t3_fix_function",
+   "pass": true,
+   "note": "5/5 checks",
+   "prompt_tokens": 134,
+   "completion_tokens": 204,
+   "reasoning_tokens": 118,
+   "seconds": 1.7
+  },
+  {
+   "arm": "incumbent-fast  deepseek-flash",
+   "model": "deepseek-flash",
+   "effort": "low",
+   "task": "t4_fee_arithmetic",
+   "pass": true,
+   "note": "-7.8446 vs -7.8446",
+   "prompt_tokens": 150,
+   "completion_tokens": 302,
+   "reasoning_tokens": 296,
+   "seconds": 1.65
+  },
+  {
+   "arm": "incumbent-fast  deepseek-flash",
+   "model": "deepseek-flash",
+   "effort": "low",
+   "task": "t5_band_mean",
+   "pass": true,
+   "note": "4/4 checks",
+   "prompt_tokens": 165,
+   "completion_tokens": 65,
+   "reasoning_tokens": 0,
+   "seconds": 0.99
+  },
+  {
+   "arm": "incumbent-std   deepseek-flash",
+   "model": "deepseek-flash",
+   "effort": "medium",
+   "task": "t1_extract_json",
+   "pass": true,
+   "note": "exact",
+   "prompt_tokens": 136,
+   "completion_tokens": 126,
+   "reasoning_tokens": 59,
+   "seconds": 1.43
+  },
+  {
+   "arm": "incumbent-std   deepseek-flash",
+   "model": "deepseek-flash",
+   "effort": "medium",
+   "task": "t2_tool_call",
+   "pass": true,
+   "note": "exact",
+   "prompt_tokens": 495,
+   "completion_tokens": 170,
+   "reasoning_tokens": 96,
+   "seconds": 1.14
+  },
+  {
+   "arm": "incumbent-std   deepseek-flash",
+   "model": "deepseek-flash",
+   "effort": "medium",
+   "task": "t3_fix_function",
+   "pass": true,
+   "note": "5/5 checks",
+   "prompt_tokens": 134,
+   "completion_tokens": 288,
+   "reasoning_tokens": 209,
+   "seconds": 2.98
+  },
+  {
+   "arm": "incumbent-std   deepseek-flash",
+   "model": "deepseek-flash",
+   "effort": "medium",
+   "task": "t4_fee_arithmetic",
+   "pass": true,
+   "note": "-7.8446 vs -7.8446",
+   "prompt_tokens": 150,
+   "completion_tokens": 282,
+   "reasoning_tokens": 276,
+   "seconds": 1.72
+  },
+  {
+   "arm": "incumbent-std   deepseek-flash",
+   "model": "deepseek-flash",
+   "effort": "medium",
+   "task": "t5_band_mean",
+   "pass": true,
+   "note": "4/4 checks",
+   "prompt_tokens": 165,
+   "completion_tokens": 126,
+   "reasoning_tokens": 56,
+   "seconds": 0.93
+  },
+  {
+   "arm": "incumbent-deep  deepseek-v4-pro",
+   "model": "deepseek-v4-pro",
+   "effort": "high",
+   "task": "t1_extract_json",
+   "pass": true,
+   "note": "exact",
+   "prompt_tokens": 189,
+   "completion_tokens": 248,
+   "reasoning_tokens": 181,
+   "seconds": 4.02
+  },
+  {
+   "arm": "incumbent-deep  deepseek-v4-pro",
+   "model": "deepseek-v4-pro",
+   "effort": "high",
+   "task": "t2_tool_call",
+   "pass": true,
+   "note": "exact",
+   "prompt_tokens": 558,
+   "completion_tokens": 120,
+   "reasoning_tokens": 40,
+   "seconds": 2.55
+  },
+  {
+   "arm": "incumbent-deep  deepseek-v4-pro",
+   "model": "deepseek-v4-pro",
+   "effort": "high",
+   "task": "t3_fix_function",
+   "pass": true,
+   "note": "5/5 checks",
+   "prompt_tokens": 187,
+   "completion_tokens": 431,
+   "reasoning_tokens": 350,
+   "seconds": 8.9
+  },
+  {
+   "arm": "incumbent-deep  deepseek-v4-pro",
+   "model": "deepseek-v4-pro",
+   "effort": "high",
+   "task": "t4_fee_arithmetic",
+   "pass": true,
+   "note": "-7.8446 vs -7.8446",
+   "prompt_tokens": 203,
+   "completion_tokens": 833,
+   "reasoning_tokens": 827,
+   "seconds": 12.56
+  },
+  {
+   "arm": "incumbent-deep  deepseek-v4-pro",
+   "model": "deepseek-v4-pro",
+   "effort": "high",
+   "task": "t5_band_mean",
+   "pass": true,
+   "note": "4/4 checks",
+   "prompt_tokens": 218,
+   "completion_tokens": 292,
+   "reasoning_tokens": 217,
+   "seconds": 4.71
+  },
+  {
+   "arm": "challenger      glm-5.3-flash",
+   "model": "glm-5.3-flash",
+   "effort": "low",
+   "task": "t1_extract_json",
+   "pass": true,
+   "note": "exact",
+   "prompt_tokens": 116,
+   "completion_tokens": 99,
+   "reasoning_tokens": 4,
+   "seconds": 2.73
+  },
+  {
+   "arm": "challenger      glm-5.3-flash",
+   "model": "glm-5.3-flash",
+   "effort": "low",
+   "task": "t2_tool_call",
+   "pass": true,
+   "note": "exact",
+   "prompt_tokens": 358,
+   "completion_tokens": 26,
+   "reasoning_tokens": 1,
+   "seconds": 1.31
+  },
+  {
+   "arm": "challenger      glm-5.3-flash",
+   "model": "glm-5.3-flash",
+   "effort": "low",
+   "task": "t3_fix_function",
+   "pass": true,
+   "note": "5/5 checks",
+   "prompt_tokens": 113,
+   "completion_tokens": 81,
+   "reasoning_tokens": 1,
+   "seconds": 2.57
+  },
+  {
+   "arm": "challenger      glm-5.3-flash",
+   "model": "glm-5.3-flash",
+   "effort": "low",
+   "task": "t4_fee_arithmetic",
+   "pass": true,
+   "note": "-7.8446 vs -7.8446",
+   "prompt_tokens": 131,
+   "completion_tokens": 150,
+   "reasoning_tokens": 143,
+   "seconds": 2.88
+  },
+  {
+   "arm": "challenger      glm-5.3-flash",
+   "model": "glm-5.3-flash",
+   "effort": "low",
+   "task": "t5_band_mean",
+   "pass": true,
+   "note": "4/4 checks",
+   "prompt_tokens": 142,
+   "completion_tokens": 77,
+   "reasoning_tokens": 1,
+   "seconds": 2.29
+  },
+  {
+   "arm": "challenger      glm-5.4",
+   "model": "glm-5.4",
+   "effort": "high",
+   "task": "t1_extract_json",
+   "pass": true,
+   "note": "exact",
+   "prompt_tokens": 116,
+   "completion_tokens": 100,
+   "reasoning_tokens": 5,
+   "seconds": 2.7
+  },
+  {
+   "arm": "challenger      glm-5.4",
+   "model": "glm-5.4",
+   "effort": "high",
+   "task": "t2_tool_call",
+   "pass": true,
+   "note": "exact",
+   "prompt_tokens": 358,
+   "completion_tokens": 53,
+   "reasoning_tokens": 28,
+   "seconds": 3.27
+  },
+  {
+   "arm": "challenger      glm-5.4",
+   "model": "glm-5.4",
+   "effort": "high",
+   "task": "t3_fix_function",
+   "pass": true,
+   "note": "5/5 checks",
+   "prompt_tokens": 113,
+   "completion_tokens": 84,
+   "reasoning_tokens": 1,
+   "seconds": 3.68
+  },
+  {
+   "arm": "challenger      glm-5.4",
+   "model": "glm-5.4",
+   "effort": "high",
+   "task": "t4_fee_arithmetic",
+   "pass": true,
+   "note": "-7.8446 vs -7.8446",
+   "prompt_tokens": 131,
+   "completion_tokens": 329,
+   "reasoning_tokens": 322,
+   "seconds": 4.84
+  },
+  {
+   "arm": "challenger      glm-5.4",
+   "model": "glm-5.4",
+   "effort": "high",
+   "task": "t5_band_mean",
+   "pass": true,
+   "note": "4/4 checks",
+   "prompt_tokens": 142,
+   "completion_tokens": 81,
+   "reasoning_tokens": 9,
+   "seconds": 2.3
+  }
+ ],
+ "summary": {
+  "incumbent-fast  deepseek-flash": {
+   "model": "deepseek-flash",
+   "effort": "low",
+   "pass": 5,
+   "n": 5,
+   "pin": 1080,
+   "pout": 843,
+   "sec": 8.94,
+   "cost_usd": 0.000668,
+   "success": "5/5",
+   "cost_per_task_usd": 0.000134
+  },
+  "incumbent-std   deepseek-flash": {
+   "model": "deepseek-flash",
+   "effort": "medium",
+   "pass": 5,
+   "n": 5,
+   "pin": 1080,
+   "pout": 992,
+   "sec": 8.2,
+   "cost_usd": 0.000757,
+   "success": "5/5",
+   "cost_per_task_usd": 0.000151
+  },
+  "incumbent-deep  deepseek-v4-pro": {
+   "model": "deepseek-v4-pro",
+   "effort": "high",
+   "pass": 5,
+   "n": 5,
+   "pin": 1355,
+   "pout": 1924,
+   "sec": 32.74,
+   "cost_usd": 0.004704,
+   "success": "5/5",
+   "cost_per_task_usd": 0.000941
+  },
+  "challenger      glm-5.3-flash": {
+   "model": "glm-5.3-flash",
+   "effort": "low",
+   "pass": 5,
+   "n": 5,
+   "pin": 860,
+   "pout": 433,
+   "sec": 11.779999999999998,
+   "cost_usd": 0.000345,
+   "success": "5/5",
+   "cost_per_task_usd": 6.9e-05
+  },
+  "challenger      glm-5.4": {
+   "model": "glm-5.4",
+   "effort": "high",
+   "pass": 5,
+   "n": 5,
+   "pin": 860,
+   "pout": 647,
+   "sec": 16.79,
+   "cost_usd": 0.004051,
+   "success": "5/5",
+   "cost_per_task_usd": 0.00081
+  }
+ }
+}
