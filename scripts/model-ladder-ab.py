@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Model-ladder A/B — the pre-registered gate before any tier promotes a challenger.
 
-Compares the two DeepSeek incumbents (fast/standard = deepseek-flash, deep = deepseek-v4-pro) against the
-two z.ai challengers wired 2026-12-23 (fast-glm = glm-5.3-flash@low, deep-glm = glm-5.4@high) on three
-tasks whose answers are known exactly, so success is scored by comparison, not by opinion.
+Compares the two DeepSeek incumbents (fast/standard = deepseek-flash, deep = deepseek-v4-pro) against
+the challengers wired 2026-12-23 — two z.ai routes (fast-glm = glm-5.3-flash@low, deep-glm = glm-5.4@high)
+and one OpenRouter route (or-qwen4 = qwen/qwen4-35b-a3b, no reasoning_effort: OpenRouter maps it per
+provider and the 400-fallback drops it) — on three tasks whose answers are known exactly, so success is
+scored by comparison, not by opinion.
 
 PRE-REGISTERED BAR (fixed before the run, 2026-12-23):
   A challenger replaces an incumbent tier ONLY IF
@@ -42,6 +44,11 @@ ROUTES = {
                       "price": (0.15, 0.50)},
     "glm-5.4": {"base": "https://api.z.ai/api/paas/v4", "key": "ZAI_API_KEY",
                 "price": (1.40, 4.40)},
+    # OpenRouter route `or-qwen4` (wired 2026-12-23). Price = the CHEAPEST of its 17 listed providers
+    # (Venice, 500k ctx) — the top of the range is $0.06/$0.36, so this arm prices the challenger at
+    # its best case and the cost clause is generous to it, never to the incumbent.
+    "qwen/qwen4-35b-a3b": {"base": "https://openrouter.ai/api/v1", "key": "OPENROUTER_API_KEY",
+                           "price": (0.02, 0.15)},
 }
 
 # (label, model, reasoning_effort|None) — incumbents first.
@@ -51,6 +58,7 @@ ARMS = [
     ("incumbent-deep  deepseek-v4-pro", "deepseek-v4-pro", "high"),
     ("challenger      glm-5.3-flash", "glm-5.3-flash", "low"),
     ("challenger      glm-5.4", "glm-5.4", "high"),
+    ("challenger      qwen4-35b-a3b", "qwen/qwen4-35b-a3b", None),
 ]
 
 
@@ -381,7 +389,7 @@ def main():
     summary = summarise(rows)
     print("\nSUMMARY")
     for arm, a in summary.items():
-        print(f"  {arm:34s} {a['model']:18s} effort={a['effort']:6s} success={a['success']} "
+        print(f"  {arm:34s} {a['model']:18s} effort={(a['effort'] or '-'):6s} success={a['success']} "
               f"tok={a['pin']}/{a['pout']} cost=${a['cost_usd']:.5f} wall={a['sec']:.1f}s")
     art = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "bar": "challenger replaces an incumbent iff success >= incumbent AND cost <= incumbent",

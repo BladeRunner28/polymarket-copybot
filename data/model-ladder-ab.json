@@ -1,5 +1,5 @@
 {
- "at": "2026-12-23T09:27:08Z",
+ "at": "2026-12-23T22:50:40Z",
  "bar": "challenger replaces an incumbent iff success >= incumbent AND cost <= incumbent",
  "tasks": [
   "t1_extract_json",
@@ -24,6 +24,10 @@
   "glm-5.4": [
    1.4,
    4.4
+  ],
+  "qwen/qwen4-35b-a3b": [
+   0.02,
+   0.15
   ]
  },
  "rows": [
@@ -35,9 +39,9 @@
    "pass": true,
    "note": "exact",
    "prompt_tokens": 136,
-   "completion_tokens": 135,
-   "reasoning_tokens": 68,
-   "seconds": 1.06
+   "completion_tokens": 146,
+   "reasoning_tokens": 79,
+   "seconds": 0.78
   },
   {
    "arm": "incumbent-fast  deepseek-flash",
@@ -47,9 +51,9 @@
    "pass": true,
    "note": "exact",
    "prompt_tokens": 495,
-   "completion_tokens": 137,
-   "reasoning_tokens": 63,
-   "seconds": 3.54
+   "completion_tokens": 102,
+   "reasoning_tokens": 28,
+   "seconds": 0.79
   },
   {
    "arm": "incumbent-fast  deepseek-flash",
@@ -59,9 +63,9 @@
    "pass": true,
    "note": "5/5 checks",
    "prompt_tokens": 134,
-   "completion_tokens": 204,
-   "reasoning_tokens": 118,
-   "seconds": 1.7
+   "completion_tokens": 240,
+   "reasoning_tokens": 158,
+   "seconds": 1.16
   },
   {
    "arm": "incumbent-fast  deepseek-flash",
@@ -71,9 +75,9 @@
    "pass": true,
    "note": "-7.8446 vs -7.8446",
    "prompt_tokens": 150,
-   "completion_tokens": 302,
-   "reasoning_tokens": 296,
-   "seconds": 1.65
+   "completion_tokens": 240,
+   "reasoning_tokens": 234,
+   "seconds": 1.07
   },
   {
    "arm": "incumbent-fast  deepseek-flash",
@@ -83,9 +87,9 @@
    "pass": true,
    "note": "4/4 checks",
    "prompt_tokens": 165,
-   "completion_tokens": 65,
+   "completion_tokens": 70,
    "reasoning_tokens": 0,
-   "seconds": 0.99
+   "seconds": 0.63
   },
   {
    "arm": "incumbent-std   deepseek-flash",
@@ -95,9 +99,9 @@
    "pass": true,
    "note": "exact",
    "prompt_tokens": 136,
-   "completion_tokens": 126,
-   "reasoning_tokens": 59,
-   "seconds": 1.43
+   "completion_tokens": 213,
+   "reasoning_tokens": 146,
+   "seconds": 1.2
   },
   {
    "arm": "incumbent-std   deepseek-flash",
@@ -107,9 +111,9 @@
    "pass": true,
    "note": "exact",
    "prompt_tokens": 495,
-   "completion_tokens": 170,
-   "reasoning_tokens": 96,
-   "seconds": 1.14
+   "completion_tokens": 172,
+   "reasoning_tokens": 98,
+   "seconds": 1.43
   },
   {
    "arm": "incumbent-std   deepseek-flash",
@@ -119,9 +123,9 @@
    "pass": true,
    "note": "5/5 checks",
    "prompt_tokens": 134,
-   "completion_tokens": 288,
-   "reasoning_tokens": 209,
-   "seconds": 2.98
+   "completion_tokens": 159,
+   "reasoning_tokens": 76,
+   "seconds": 1.11
   },
   {
    "arm": "incumbent-std   deepseek-flash",
@@ -131,9 +135,9 @@
    "pass": true,
    "note": "-7.8446 vs -7.8446",
    "prompt_tokens": 150,
-   "completion_tokens": 282,
-   "reasoning_tokens": 276,
-   "seconds": 1.72
+   "completion_tokens": 288,
+   "reasoning_tokens": 282,
+   "seconds": 1.25
   },
   {
    "arm": "incumbent-std   deepseek-flash",
@@ -143,9 +147,9 @@
    "pass": true,
    "note": "4/4 checks",
    "prompt_tokens": 165,
-   "completion_tokens": 126,
-   "reasoning_tokens": 56,
-   "seconds": 0.93
+   "completion_tokens": 123,
+   "reasoning_tokens": 48,
+   "seconds": 0.85
   },
   {
    "arm": "incumbent-deep  deepseek-v4-pro",
@@ -155,9 +159,9 @@
    "pass": true,
    "note": "exact",
    "prompt_tokens": 189,
-   "completion_tokens": 248,
-   "reasoning_tokens": 181,
-   "seconds": 4.02
+   "completion_tokens": 229,
+   "reasoning_tokens": 162,
+   "seconds": 2.34
   },
   {
    "arm": "incumbent-deep  deepseek-v4-pro",
@@ -167,9 +171,9 @@
    "pass": true,
    "note": "exact",
    "prompt_tokens": 558,
-   "completion_tokens": 120,
-   "reasoning_tokens": 40,
-   "seconds": 2.55
+   "completion_tokens": 113,
+   "reasoning_tokens": 33,
+   "seconds": 1.5
   },
   {
    "arm": "incumbent-deep  deepseek-v4-pro",
@@ -179,9 +183,9 @@
    "pass": true,
    "note": "5/5 checks",
    "prompt_tokens": 187,
-   "completion_tokens": 431,
-   "reasoning_tokens": 350,
-   "seconds": 8.9
+   "completion_tokens": 419,
+   "reasoning_tokens": 338,
+   "seconds": 3.66
   },
   {
    "arm": "incumbent-deep  deepseek-v4-pro",
@@ -191,9 +195,9 @@
    "pass": true,
    "note": "-7.8446 vs -7.8446",
    "prompt_tokens": 203,
-   "completion_tokens": 833,
-   "reasoning_tokens": 827,
-   "seconds": 12.56
+   "completion_tokens": 1027,
+   "reasoning_tokens": 1021,
+   "seconds": 6.53
   },
   {
    "arm": "incumbent-deep  deepseek-v4-pro",
@@ -203,9 +207,9 @@
    "pass": true,
    "note": "4/4 checks",
    "prompt_tokens": 218,
-   "completion_tokens": 292,
-   "reasoning_tokens": 217,
-   "seconds": 4.71
+   "completion_tokens": 354,
+   "reasoning_tokens": 284,
+   "seconds": 3.07
   },
   {
    "arm": "challenger      glm-5.3-flash",
@@ -215,9 +219,9 @@
    "pass": true,
    "note": "exact",
    "prompt_tokens": 116,
-   "completion_tokens": 99,
-   "reasoning_tokens": 4,
-   "seconds": 2.73
+   "completion_tokens": 175,
+   "reasoning_tokens": 112,
+   "seconds": 3.68
   },
   {
    "arm": "challenger      glm-5.3-flash",
@@ -229,7 +233,7 @@
    "prompt_tokens": 358,
    "completion_tokens": 26,
    "reasoning_tokens": 1,
-   "seconds": 1.31
+   "seconds": 1.23
   },
   {
    "arm": "challenger      glm-5.3-flash",
@@ -239,9 +243,9 @@
    "pass": true,
    "note": "5/5 checks",
    "prompt_tokens": 113,
-   "completion_tokens": 81,
+   "completion_tokens": 82,
    "reasoning_tokens": 1,
-   "seconds": 2.57
+   "seconds": 1.79
   },
   {
    "arm": "challenger      glm-5.3-flash",
@@ -251,9 +255,9 @@
    "pass": true,
    "note": "-7.8446 vs -7.8446",
    "prompt_tokens": 131,
-   "completion_tokens": 150,
-   "reasoning_tokens": 143,
-   "seconds": 2.88
+   "completion_tokens": 146,
+   "reasoning_tokens": 139,
+   "seconds": 2.65
   },
   {
    "arm": "challenger      glm-5.3-flash",
@@ -263,9 +267,9 @@
    "pass": true,
    "note": "4/4 checks",
    "prompt_tokens": 142,
-   "completion_tokens": 77,
+   "completion_tokens": 63,
    "reasoning_tokens": 1,
-   "seconds": 2.29
+   "seconds": 1.68
   },
   {
    "arm": "challenger      glm-5.4",
@@ -277,7 +281,7 @@
    "prompt_tokens": 116,
    "completion_tokens": 100,
    "reasoning_tokens": 5,
-   "seconds": 2.7
+   "seconds": 1.69
   },
   {
    "arm": "challenger      glm-5.4",
@@ -287,9 +291,9 @@
    "pass": true,
    "note": "exact",
    "prompt_tokens": 358,
-   "completion_tokens": 53,
-   "reasoning_tokens": 28,
-   "seconds": 3.27
+   "completion_tokens": 66,
+   "reasoning_tokens": 41,
+   "seconds": 2.48
   },
   {
    "arm": "challenger      glm-5.4",
@@ -299,9 +303,9 @@
    "pass": true,
    "note": "5/5 checks",
    "prompt_tokens": 113,
-   "completion_tokens": 84,
-   "reasoning_tokens": 1,
-   "seconds": 3.68
+   "completion_tokens": 101,
+   "reasoning_tokens": 16,
+   "seconds": 1.89
   },
   {
    "arm": "challenger      glm-5.4",
@@ -311,9 +315,9 @@
    "pass": true,
    "note": "-7.8446 vs -7.8446",
    "prompt_tokens": 131,
-   "completion_tokens": 329,
-   "reasoning_tokens": 322,
-   "seconds": 4.84
+   "completion_tokens": 244,
+   "reasoning_tokens": 237,
+   "seconds": 3.24
   },
   {
    "arm": "challenger      glm-5.4",
@@ -323,9 +327,69 @@
    "pass": true,
    "note": "4/4 checks",
    "prompt_tokens": 142,
-   "completion_tokens": 81,
-   "reasoning_tokens": 9,
-   "seconds": 2.3
+   "completion_tokens": 78,
+   "reasoning_tokens": 6,
+   "seconds": 1.62
+  },
+  {
+   "arm": "challenger      qwen4-35b-a3b",
+   "model": "qwen/qwen4-35b-a3b",
+   "effort": null,
+   "task": "t1_extract_json",
+   "pass": true,
+   "note": "exact",
+   "prompt_tokens": 143,
+   "completion_tokens": 272,
+   "reasoning_tokens": 150,
+   "seconds": 4.72
+  },
+  {
+   "arm": "challenger      qwen4-35b-a3b",
+   "model": "qwen/qwen4-35b-a3b",
+   "effort": null,
+   "task": "t2_tool_call",
+   "pass": true,
+   "note": "exact",
+   "prompt_tokens": 390,
+   "completion_tokens": 112,
+   "reasoning_tokens": 60,
+   "seconds": 0.47
+  },
+  {
+   "arm": "challenger      qwen4-35b-a3b",
+   "model": "qwen/qwen4-35b-a3b",
+   "effort": null,
+   "task": "t3_fix_function",
+   "pass": true,
+   "note": "5/5 checks",
+   "prompt_tokens": 127,
+   "completion_tokens": 152,
+   "reasoning_tokens": 57,
+   "seconds": 0.68
+  },
+  {
+   "arm": "challenger      qwen4-35b-a3b",
+   "model": "qwen/qwen4-35b-a3b",
+   "effort": null,
+   "task": "t4_fee_arithmetic",
+   "pass": true,
+   "note": "-7.8446 vs -7.8446",
+   "prompt_tokens": 150,
+   "completion_tokens": 540,
+   "reasoning_tokens": 531,
+   "seconds": 1.92
+  },
+  {
+   "arm": "challenger      qwen4-35b-a3b",
+   "model": "qwen/qwen4-35b-a3b",
+   "effort": null,
+   "task": "t5_band_mean",
+   "pass": true,
+   "note": "4/4 checks",
+   "prompt_tokens": 158,
+   "completion_tokens": 150,
+   "reasoning_tokens": 89,
+   "seconds": 1.63
   }
  ],
  "summary": {
@@ -335,11 +399,11 @@
    "pass": 5,
    "n": 5,
    "pin": 1080,
-   "pout": 843,
-   "sec": 8.94,
-   "cost_usd": 0.000668,
+   "pout": 798,
+   "sec": 4.43,
+   "cost_usd": 0.000641,
    "success": "5/5",
-   "cost_per_task_usd": 0.000134
+   "cost_per_task_usd": 0.000128
   },
   "incumbent-std   deepseek-flash": {
    "model": "deepseek-flash",
@@ -347,11 +411,11 @@
    "pass": 5,
    "n": 5,
    "pin": 1080,
-   "pout": 992,
-   "sec": 8.2,
-   "cost_usd": 0.000757,
+   "pout": 955,
+   "sec": 5.84,
+   "cost_usd": 0.000735,
    "success": "5/5",
-   "cost_per_task_usd": 0.000151
+   "cost_per_task_usd": 0.000147
   },
   "incumbent-deep  deepseek-v4-pro": {
    "model": "deepseek-v4-pro",
@@ -359,11 +423,11 @@
    "pass": 5,
    "n": 5,
    "pin": 1355,
-   "pout": 1924,
-   "sec": 32.74,
-   "cost_usd": 0.004704,
+   "pout": 2142,
+   "sec": 17.1,
+   "cost_usd": 0.005135,
    "success": "5/5",
-   "cost_per_task_usd": 0.000941
+   "cost_per_task_usd": 0.001027
   },
   "challenger      glm-5.3-flash": {
    "model": "glm-5.3-flash",
@@ -371,11 +435,11 @@
    "pass": 5,
    "n": 5,
    "pin": 860,
-   "pout": 433,
-   "sec": 11.779999999999998,
-   "cost_usd": 0.000345,
+   "pout": 492,
+   "sec": 11.03,
+   "cost_usd": 0.000375,
    "success": "5/5",
-   "cost_per_task_usd": 6.9e-05
+   "cost_per_task_usd": 7.5e-05
   },
   "challenger      glm-5.4": {
    "model": "glm-5.4",
@@ -383,11 +447,23 @@
    "pass": 5,
    "n": 5,
    "pin": 860,
-   "pout": 647,
-   "sec": 16.79,
-   "cost_usd": 0.004051,
+   "pout": 589,
+   "sec": 10.920000000000002,
+   "cost_usd": 0.003796,
    "success": "5/5",
-   "cost_per_task_usd": 0.00081
+   "cost_per_task_usd": 0.000759
+  },
+  "challenger      qwen4-35b-a3b": {
+   "model": "qwen/qwen4-35b-a3b",
+   "effort": null,
+   "pass": 5,
+   "n": 5,
+   "pin": 968,
+   "pout": 1226,
+   "sec": 9.419999999999998,
+   "cost_usd": 0.000203,
+   "success": "5/5",
+   "cost_per_task_usd": 4.1e-05
   }
  }
 }
