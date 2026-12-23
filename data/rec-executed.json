@@ -11,7 +11,7 @@
  },
  "rec-fec1bfe73fd5": {
   "at": "2026-12-22T11:09:59.905219Z",
-  "evidence": "src/lib/payoff.ts priceExcess/priceExcessLine + src/lib/report.ts EOD lines for STANDARD and C-200 (win rate vs mean entry price per band + equal-weight band-mix comparator)",
+  "evidence": "src/lib/payoff.ts priceExcess/priceExcessLine + src/lib/report.ts EOD lines for STANDARD and C-200 (win rate vs mean entry price per band + equal-weight band-mix comparator). AMENDED 2026-12-23 (self-audit, Lane B f3b02c65): the line ran on closed|resolved together, where 'win rate = price' is not a break-even (early exits: C-200 closed read -7.9pp excess and booked +$1,569.53). Now hold-to-settlement (status='resolved') legs only + prints the excluded early-exit count: +2.0pp -> +11.0pp STANDARD (n 10,289 -> 2,920), -0.3pp -> +8.5pp C-200 (n 2,564 -> 1,001)",
   "commit": "e40385ec"
  },
  "rec-5e149d6abed2": {
