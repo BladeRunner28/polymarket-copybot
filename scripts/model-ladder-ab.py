@@ -17,6 +17,17 @@ WHAT IT MEASURES: per (model, task) — pass/fail, prompt/completion tokens (rea
 latency, and cost priced at the providers' published list rates (no cache, no off-peak discount).
 Evidence: data/model-ladder-ab.json. Read-only with respect to the bot: no DB, no ledger, no RuleSet.
 
+TWO ERAS OF TASK SET (amended 2026-12-23 after the first run):
+  t1-t5  the original set — every arm scored 5/5, so it can only ever compare cost ("SATURATED").
+  t6-t9  added because of that: strict JSON with a required key order and a tie-break (t6), a stateful
+         class from a terse spec (t7), a 12-row fee-netted settlement table (t8), and a 60-row ledger
+         whose rows must pass a compound filter before a fee-netted sum (t9). The summary reports the
+         two halves separately (`success` and `disc`) so an old-vintage comparison stays readable.
+  A failure with finish_reason=length is a BUDGET artifact and is labelled TRUNCATED in the note, not
+  read as a capability miss — MAX_TOKENS is 8000 for exactly that reason.
+  Success TIES are reported in `bar_verdicts` but never auto-applied: ties keep the incumbent until the
+  operator promotes.
+
 Run: python3 scripts/model-ladder-ab.py [--out data/model-ladder-ab.json]
 """
 from __future__ import annotations
@@ -33,7 +44,10 @@ import urllib.error
 import urllib.request
 
 HERMES_ENV = os.path.expanduser("~/.hermes/.env")
-MAX_TOKENS = 2500
+# Generous on purpose: reasoning tokens are billed against this budget, and deepseek-v4-pro@high burns
+# >2500 on a code task, so a small cap turns a budget artifact into a fake capability miss (measured
+# 2026-12-23: pro truncated on t7 at 2500 and "failed" a task every other arm passed).
+MAX_TOKENS = 8000
 
 ROUTES = {
     "deepseek-flash": {"base": "https://api.deepseek.com/v1", "key": "DEEPSEEK_API_KEY",
@@ -331,24 +345,233 @@ def grade_t5(text, _msg=None):
     return all(res), f"{sum(res)}/{len(res)} checks" + ("" if all(res) else f" {res}")
 
 
+# =============== DISCRIMINATING SET (added 2026-12-23 after the first run saturated) ===============
+# t1-t5 all arms scored 5/5, so nothing could ever be promoted: a challenger that ties on success can
+# only win on cost. t6-t8 are harder on the axes a cheap model actually fails — strict instruction
+# following (key order + tie-breaks), a stateful multi-behaviour class with half-open bands, and a
+# 12-row fee-netted settlement table whose answers are computed HERE, never quoted.
+
+# ---- T6: instruction following — exact JSON, key order, tie-break, null handling
+T6_LEGS = [{"id": "L-01", "fee": 0.42}, {"id": "L-02", "fee": None}, {"id": "L-03", "fee": 0.0},
+           {"id": "L-04", "fee": 0.07}, {"id": "L-05", "fee": 0.42}, {"id": "L-06", "fee": 1.05}]
+
+
+def _t6_truth() -> dict:
+    kept = sorted([l for l in T6_LEGS if (l["fee"] or 0) > 0], key=lambda l: (-l["fee"], l["id"]))
+    dropped = sorted(l["id"] for l in T6_LEGS if not l["fee"])
+    return {"kept": [l["id"] for l in kept], "dropped": dropped,
+            "total_fee": round(sum(l["fee"] for l in kept), 4)}
+
+
+T6_TRUTH = _t6_truth()
+T6_PROMPT = ("Six fee rows (id, fee):\n"
+             + "\n".join(f"{l['id']} fee={l['fee']}" for l in T6_LEGS) +
+             "\n\nRules: `kept` = ids whose fee is greater than zero, ordered by fee DESCENDING with "
+             "ties broken by id ASCENDING. `dropped` = ids whose fee is null or zero, ordered by id "
+             "ASCENDING. `total_fee` = the sum of the KEPT fees, rounded to 4 decimal places, as a "
+             "JSON number. Return ONLY a JSON object whose keys are, IN THIS EXACT ORDER: kept, "
+             "dropped, total_fee. No code fence, no commentary.")
+
+
+def grade_t6(text, _msg=None):
+    got = _strip_json(text)
+    if not isinstance(got, dict):
+        return False, "no parsable JSON"
+    bad = []
+    if list(got.keys()) != ["kept", "dropped", "total_fee"]:
+        bad.append(f"key order {list(got.keys())}")
+    if got.get("kept") != T6_TRUTH["kept"]:
+        bad.append(f"kept={got.get('kept')} want {T6_TRUTH['kept']}")
+    if got.get("dropped") != T6_TRUTH["dropped"]:
+        bad.append(f"dropped={got.get('dropped')} want {T6_TRUTH['dropped']}")
+    try:
+        if abs(float(got.get("total_fee")) - T6_TRUTH["total_fee"]) > 1e-6:
+            bad.append(f"total_fee={got.get('total_fee')} want {T6_TRUTH['total_fee']}")
+    except Exception:  # noqa: BLE001
+        bad.append("total_fee not numeric")
+    return (not bad), ("; ".join(bad) if bad else "exact")
+
+
+# ---- T7: stateful class from a terse spec (half-open bands, rounding, ties, empty case)
+T7_SPEC = """class BandLedger
+  __init__(self)          -> an empty ledger
+  add(self, entry, pnl)   -> record one leg (entry: float price, pnl: float)
+  net(self, lo, hi)       -> SUM of pnl over legs with lo <= entry < hi (HALF-OPEN), rounded to
+                             4 decimal places; 0.0 when no leg matches
+  count(self, lo, hi)     -> number of legs in that same band
+  best_band(self, edges)  -> edges is an ASCENDING list of boundaries, so band i is
+                             [edges[i], edges[i+1]). Return the INDEX of the band with the highest
+                             net; ties return the LOWEST index; a band with no legs nets 0.0; and
+                             return -1 when edges defines no band at all
+"""
+T7_PROMPT = ("Implement this class exactly as specified. Return ONLY the Python class `BandLedger` "
+             "(no imports, no tests, no explanation, no code fence).\n\n" + T7_SPEC)
+T7_TESTS = '''
+import json
+src = open(%r).read()
+ns = {}
+exec(compile(src, "cand.py", "exec"), ns)
+L = ns["BandLedger"]()
+L.add(0.20, 1.0); L.add(0.30, -2.0); L.add(0.40, 5.0)
+out = []
+out.append(abs(L.net(0.20, 0.40) + 1.0) < 1e-9)                  # upper bound excluded -> 1.0 + -2.0
+out.append(L.net(0.60, 0.80) == 0.0)                              # empty band -> 0.0
+out.append(L.count(0.20, 0.41) == 3)                              # all three legs
+out.append(L.best_band([0.0, 0.20, 0.40, 0.60]) == 2)             # [0.40, 0.60) nets 5.0
+out.append(L.best_band([0.0, 0.10]) == 0)                         # single empty band -> index 0
+out.append(L.best_band([]) == -1 and L.best_band([0.0]) == -1)    # no band defined -> -1
+out.append(abs(L.net(0.30, 0.40) + 2.0) < 1e-9)                   # second call keeps state
+print(json.dumps(out))
+'''
+
+
+def grade_t7(text, _msg=None):
+    code = re.sub(r"^```(?:python)?|```$", "", (text or "").strip(), flags=re.M).strip()
+    m = re.search(r"class\s+BandLedger.*", code, re.S)
+    if not m:
+        return False, "no class returned"
+    with tempfile.TemporaryDirectory() as d:
+        cand, test = os.path.join(d, "cand.py"), os.path.join(d, "t.py")
+        open(cand, "w").write(m.group(0))
+        open(test, "w").write(T7_TESTS % cand)
+        try:
+            r = subprocess.run([sys.executable, test], capture_output=True, text=True, timeout=30)
+            res = json.loads(r.stdout.strip().splitlines()[-1])
+        except Exception as e:  # noqa: BLE001
+            return False, f"exec failed: {type(e).__name__}"
+    return all(res), f"{sum(res)}/{len(res)} checks" + ("" if all(res) else f" {res}")
+
+
+# ---- T8: 12-row fee-netted settlement table; three aggregate answers, truth computed here
+T8_LEGS = [{"id": "S-01", "entry": 0.22, "shares": 40, "exit": 0.31},
+           {"id": "S-02", "entry": 0.44, "shares": 25, "exit": 0.44},
+           {"id": "S-03", "entry": 0.61, "shares": 15, "exit": 0.52},
+           {"id": "S-04", "entry": 0.08, "shares": 120, "exit": 0.00},
+           {"id": "S-05", "entry": 0.73, "shares": 20, "exit": 0.90},
+           {"id": "S-06", "entry": 0.15, "shares": 60, "exit": 0.15},
+           {"id": "S-07", "entry": 0.52, "shares": 30, "exit": 0.40},
+           {"id": "S-08", "entry": 0.35, "shares": 45, "exit": 0.62},
+           {"id": "S-09", "entry": 0.90, "shares": 12, "exit": 0.55},
+           {"id": "S-10", "entry": 0.27, "shares": 55, "exit": 0.27},
+           {"id": "S-11", "entry": 0.05, "shares": 200, "exit": 0.00},
+           {"id": "S-12", "entry": 0.66, "shares": 18, "exit": 1.00}]
+T8_FEE_RATE = 0.07
+
+
+def _t8_truth() -> dict:
+    nets = []
+    for l in T8_LEGS:
+        fee = T8_FEE_RATE * l["entry"] * (1 - l["entry"]) * l["shares"]
+        nets.append((l["id"], l["shares"] * (l["exit"] - l["entry"]) - fee))
+    return {"n_positive": sum(1 for _, n in nets if n > 0),
+            "sum_net": round(sum(n for _, n in nets), 2),
+            "worst_id": min(nets, key=lambda t: t[1])[0]}
+
+
+T8_TRUTH = _t8_truth()
+T8_PROMPT = ("Twelve settled legs (id, entry price, shares, exit price):\n"
+             + "\n".join(f"{l['id']} entry={l['entry']} shares={l['shares']} exit={l['exit']}"
+                         for l in T8_LEGS) +
+             "\n\nNet PnL of a leg = shares * (exit - entry) minus a taker fee of "
+             "0.07 * entry * (1 - entry) * shares charged once on entry. "
+             "Return ONLY a JSON object with exactly these keys: `n_positive` (how many legs have net "
+             "PnL strictly greater than zero), `sum_net` (the sum of all twelve net PnLs, rounded to 2 "
+             "decimals, JSON number), `worst_id` (the id of the leg with the lowest net PnL). "
+             "No code fence, no commentary.")
+
+
+def grade_t8(text, _msg=None):
+    got = _strip_json(text)
+    if not isinstance(got, dict):
+        return False, "no parsable JSON"
+    bad = []
+    if got.get("n_positive") != T8_TRUTH["n_positive"]:
+        bad.append(f"n_positive={got.get('n_positive')} want {T8_TRUTH['n_positive']}")
+    try:
+        if abs(float(got.get("sum_net")) - T8_TRUTH["sum_net"]) > 0.011:
+            bad.append(f"sum_net={got.get('sum_net')} want {T8_TRUTH['sum_net']}")
+    except Exception:  # noqa: BLE001
+        bad.append("sum_net not numeric")
+    if str(got.get("worst_id")).strip().upper() != T8_TRUTH["worst_id"]:
+        bad.append(f"worst_id={got.get('worst_id')} want {T8_TRUTH['worst_id']}")
+    return (not bad), ("; ".join(bad) if bad else "exact")
+
+
+# ---- T9: long-table needle — compound filter over 60 rows, then a fee-netted sum (single turn, no loop)
+def _t9_rows():
+    import random
+    rnd = random.Random(20261223)
+    rows = []
+    for i in range(60):
+        entry = round(rnd.choice([0.05, 0.12, 0.18, 0.22, 0.27, 0.33, 0.39, 0.44, 0.58, 0.71, 0.86]), 2)
+        exit_ = round(min(0.99, max(0.01, entry + rnd.choice([-0.18, -0.06, 0.0, 0.05, 0.14, 0.30]))), 2)
+        rows.append({"id": f"R-{i + 1:02d}", "entry": entry, "exit": exit_,
+                     "shares": rnd.choice([10, 15, 20, 25, 30, 40, 55, 70]),
+                     "status": rnd.choice(["resolved", "resolved", "closed"]),
+                     "fee": round(rnd.choice([0.05, 0.12, 0.28, 0.36, 0.44, 0.52, 0.61]), 2)})
+    return rows
+
+
+T9_ROWS = _t9_rows()
+T9_KEEP = [r for r in T9_ROWS
+           if r["status"] == "resolved" and 0.20 <= r["entry"] < 0.40 and r["fee"] > 0.30]
+T9_TRUTH = {"n": len(T9_KEEP),
+            "sum_net": round(sum(r["shares"] * (r["exit"] - r["entry"]) - r["fee"] for r in T9_KEEP), 2)}
+T9_PROMPT = ("A 60-row paper-trade ledger (id, status, entry, exit, shares, fee):\n"
+             + "\n".join(f"{r['id']} {r['status']} entry={r['entry']} exit={r['exit']} "
+                         f"shares={r['shares']} fee={r['fee']}" for r in T9_ROWS) +
+             "\n\nSelect ONLY the rows where status is resolved AND entry is in the HALF-OPEN band "
+             "[0.20, 0.40) AND fee is strictly greater than 0.30. For each selected row compute "
+             "net = shares * (exit - entry) - fee. "
+             "Return ONLY a JSON object with exactly two keys: `n` (how many rows you selected) and "
+             "`sum_net` (the sum of their net values, rounded to 2 decimals, JSON number). "
+             "No code fence, no commentary.")
+
+
+def grade_t9(text, _msg=None):
+    got = _strip_json(text)
+    if not isinstance(got, dict):
+        return False, "no parsable JSON"
+    bad = []
+    if got.get("n") != T9_TRUTH["n"]:
+        bad.append(f"n={got.get('n')} want {T9_TRUTH['n']}")
+    try:
+        if abs(float(got.get("sum_net")) - T9_TRUTH["sum_net"]) > 0.011:
+            bad.append(f"sum_net={got.get('sum_net')} want {T9_TRUTH['sum_net']}")
+    except Exception:  # noqa: BLE001
+        bad.append("sum_net not numeric")
+    return (not bad), ("; ".join(bad) if bad else "exact")
+
+
 TASKS = [
     ("t1_extract_json", T1_PROMPT, None, lambda t, m: grade_t1(t)),
     ("t2_tool_call", T2_PROMPT, T2_TOOLS, lambda t, m: grade_t2(m)),
     ("t3_fix_function", T3_PROMPT, None, lambda t, m: grade_t3(t)),
     ("t4_fee_arithmetic", T4_PROMPT, None, lambda t, m: grade_t4(t)),
     ("t5_band_mean", T5_PROMPT, None, lambda t, m: grade_t5(t)),
+    ("t6_strict_json", T6_PROMPT, None, lambda t, m: grade_t6(t)),
+    ("t7_band_ledger_class", T7_PROMPT, None, lambda t, m: grade_t7(t)),
+    ("t8_settlement_table", T8_PROMPT, None, lambda t, m: grade_t8(t)),
+    ("t9_ledger_needle", T9_PROMPT, None, lambda t, m: grade_t9(t)),
 ]
+SATURATED = ("t1_extract_json", "t2_tool_call", "t3_fix_function", "t4_fee_arithmetic", "t5_band_mean")
 
 
 def run(keys):
     rows = []
     for label, model, effort in ARMS:
         for name, prompt, tools, grader in TASKS:
-            text, usage, dt, err, _ch, msg = call(model, effort, [{"role": "user", "content": prompt}],
-                                                 tools=tools, keys=keys)
+            text, usage, dt, err, ch, msg = call(model, effort, [{"role": "user", "content": prompt}],
+                                                tools=tools, keys=keys)
+            finish = (ch or {}).get("finish_reason")
             ok, note = (False, err) if err else grader(text, msg)
+            if not ok and finish == "length":
+                # A truncation is a BUDGET artifact, not a capability signal: the arm ran out of
+                # output tokens (reasoning is billed here too) and never finished its answer.
+                note = f"TRUNCATED at {MAX_TOKENS} output tokens - raise the budget, do not read this as a miss: {note}"
             rows.append({"arm": label, "model": model, "effort": effort, "task": name, "pass": ok,
-                         "note": note, "prompt_tokens": usage.get("prompt_tokens"),
+                         "note": note, "finish_reason": finish, "truncated": finish == "length",
+                         "prompt_tokens": usage.get("prompt_tokens"),
                          "completion_tokens": usage.get("completion_tokens"),
                          "reasoning_tokens": (usage.get("completion_tokens_details") or {}).get(
                              "reasoning_tokens"), "seconds": dt})
@@ -361,9 +584,14 @@ def summarise(rows):
     out = {}
     for r in rows:
         a = out.setdefault(r["arm"], {"model": r["model"], "effort": r["effort"], "pass": 0, "n": 0,
+                                       "disc_pass": 0, "disc_n": 0, "truncated": 0,
                                        "pin": 0, "pout": 0, "sec": 0.0})
         a["n"] += 1
         a["pass"] += int(r["pass"])
+        a["truncated"] += int(bool(r.get("truncated")))
+        if r["task"] not in SATURATED:               # the discriminating half of the set
+            a["disc_n"] += 1
+            a["disc_pass"] += int(r["pass"])
         a["pin"] += r["prompt_tokens"] or 0
         a["pout"] += r["completion_tokens"] or 0
         a["sec"] += r["seconds"] or 0.0
@@ -371,9 +599,31 @@ def summarise(rows):
         pin, pout = ROUTES[a["model"]]["price"]
         a["cost_usd"] = round(a["pin"] / 1e6 * pin + a["pout"] / 1e6 * pout, 6)
         a["success"] = f"{a['pass']}/{a['n']}"
+        a["discriminating"] = f"{a['disc_pass']}/{a['disc_n']}"
         a["cost_per_task_usd"] = round(a["cost_usd"] / a["n"], 6)
     return out
 
+
+def bar_verdicts(summary):
+    """Apply the pre-registered bar numerically: success >= incumbent AND cost <= incumbent.
+
+    A success TIE is reported, never auto-applied — "ties keep the incumbent" means the running
+    default only changes on an explicit decision, so this returns the comparison for the operator.
+    """
+    inc = {arm: a for arm, a in summary.items() if arm.startswith("incumbent")}
+    out = {}
+    for arm, a in summary.items():
+        if not arm.startswith("challenger"):
+            continue
+        beats, loses = [], []
+        for iarm, i in inc.items():
+            ok = a["pass"] >= i["pass"] and a["n"] == i["n"] and a["cost_usd"] <= i["cost_usd"]
+            line = (f"{iarm.strip()}: success {a['pass']}/{a['n']} vs {i['pass']}/{i['n']}, "
+                    f"cost ${a['cost_usd']:.5f} vs ${i['cost_usd']:.5f}")
+            (beats if ok else loses).append(line)
+        out[arm.strip()] = {"clears_bar_against": beats, "does_not_clear_against": loses,
+                            "note": "success TIE keeps the incumbent unless the operator promotes"}
+    return out
 
 def main():
     ap = argparse.ArgumentParser()
@@ -384,15 +634,28 @@ def main():
     if missing:
         print("MISSING KEYS:", missing)
         return 2
-    print("MODEL-LADDER A/B — 5 exact-answer tasks per arm; bar: success >= incumbent AND cost <= incumbent")
+    print(f"MODEL-LADDER A/B — {len(TASKS)} exact-answer tasks per arm "
+          f"({len(SATURATED)} saturated, {len(TASKS) - len(SATURATED)} discriminating); "
+          f"bar: success >= incumbent AND cost <= incumbent")
     rows = run(keys)
     summary = summarise(rows)
     print("\nSUMMARY")
     for arm, a in summary.items():
-        print(f"  {arm:34s} {a['model']:18s} effort={(a['effort'] or '-'):6s} success={a['success']} "
-              f"tok={a['pin']}/{a['pout']} cost=${a['cost_usd']:.5f} wall={a['sec']:.1f}s")
+        print(f"  {arm:34s} {a['model']:18s} effort={(a['effort'] or '-'):5s} success={a['success']} "
+              f"disc={a['discriminating']} trunc={a['truncated']} tok={a['pin']}/{a['pout']} "
+              f"cost=${a['cost_usd']:.5f} wall={a['sec']:.1f}s")
+    verdicts = bar_verdicts(summary)
+    print("\nBAR VERDICTS")
+    for arm, v in verdicts.items():
+        print(f"  {arm}")
+        for line in v["clears_bar_against"]:
+            print(f"    CLEARS bar vs {line}")
+        for line in v["does_not_clear_against"]:
+            print(f"    does NOT clear  {line}")
+        print(f"    {v['note']}")
     art = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "bar": "challenger replaces an incumbent iff success >= incumbent AND cost <= incumbent",
+           "bar_verdicts": verdicts,
            "tasks": [t[0] for t in TASKS],
            "prices_per_1m": {m: ROUTES[m]["price"] for m in ROUTES},
            "rows": rows, "summary": summary}
