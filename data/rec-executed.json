@@ -23,5 +23,16 @@
   "at": "2026-12-22T15:10:49.164287Z",
   "evidence": "scripts/kalshi-maker-read.py fee-aware: fee_type/fee_multiplier from GET /series/<ticker> cached at data/kalshi-series-fee-schedule.json; 0 on quadratic, ceil-to-microdollar 0.0175*mult*p*(1-p) aligned to $0.0001 on quadratic_with_maker_fees, unknown fee_type EXCLUDED; self-test 27/27; artifact regen on the same 709-file slice: 13/13 verdicts unchanged, 3 PROMOTE (KXBTCD/KXBTC15M/KXETH15M, all quadratic) unchanged, 7 fee-carrying families charged (KXNFLGAME $190,187.13, KXNBAGAME $178,014.64 flips pnl +$107,774.68 -> -$70,239.95 still CLOSE, KXMLBGAME $46,112.67, KXCPI $122.34, KXGDP $31.24, KXU3 $30.12, KXFED $7.71)",
   "commit": "8234df8c"
+ },
+ "rec-734daf35013a": {
+  "at": "2026-12-23T02:03:20.712224Z",
+  "evidence": "RuleSet v82: standardMaxOpenPositions 1300 -> 263 (scripts/apply-v82-standard-pause.ts). Measured prisma/dev.db mode=ro, STANDARD deduped settled legs, OUTCOME basis hit-entry: Dec n=75 hit 20.0% vs px 0.354 = -15.43pp CI [-23.34,-7.16] = -$13.72/day; 30d n=120 -7.58pp CI [-14.68,-0.08]. Live open count at apply 263 non-demo + 18 demo = 281 rows counted by the score-trades.ts:868 rail -> binds immediately. Live count, so a closed leg frees one slot (median TTR ~115d). tsc clean, vitest 1460/1460 / 134 files.",
+  "commit": "d37f05aa",
+  "ruleSetVersion": 82
+ },
+ "rec-7b517287d149": {
+  "at": "2026-12-23T02:03:20.712224Z",
+  "evidence": "scripts/score-trades.ts:513 swarmCount now counts DISTINCT walletAddress in the prior hour (prisma distinct + distinctSwarmCount(); src/lib/scoring/trade.ts) and the reason names 'N distinct wallets'. Re-measured live era (ruleSetVersion>=68, level=decision): n=1,079 C-200 paper decisions, distinct wallets in prior 1h = {0:6, 1:1061, 2:12, >=3:0} -> zero historical decisions change. 3 new tests in tests/trade-scoring.test.ts; tsc clean, vitest 1460/1460 / 134 files.",
+  "commit": "b331225d"
  }
 }
