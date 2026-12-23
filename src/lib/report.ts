@@ -1103,7 +1103,12 @@ export async function generateDailyReport(
     // when the book simply buys cheaper claims (mean entry price 0.527 -> 0.427 while excess stayed
     // inside +/-3pp). This line prints the rate against the price paid, per band, plus an equal-weight
     // band-mix comparator, so the number cannot be read without its break-even.
-    priceExcessLine(stdFinished.filter((t) => !isUnfilledLeg(t)).map((t) => ({ pnl: bookedPnl(t, t.realizedPnl ?? 0), entryPrice: t.entryPrice })), "STANDARD break-even check"),
+    // 2026-12-23 (self-audit, Lane B): HOLD-TO-SETTLEMENT legs only. The first cut ran on
+    // closed|resolved together, and 7,369 of STANDARD's 10,289 legs (1,563 of C-200's 2,564) are
+    // early exits where a win is a profitable sale, not a 0/1 settlement: C-200's closed legs read
+    // -7.9pp excess yet book +$1,569.53. Printed excess was therefore a function of the exit mix -
+    // it read STANDARD +2.0pp / C-200 -0.3pp against +11.0pp / +8.5pp on the settled population.
+    priceExcessLine(stdFinished.filter((t) => t.status === "resolved" && !isUnfilledLeg(t)).map((t) => ({ pnl: bookedPnl(t, t.realizedPnl ?? 0), entryPrice: t.entryPrice })), "STANDARD break-even check", stdFinished.filter((t) => t.status === "closed" && !isUnfilledLeg(t)).length),
     sizingRangeLine("STANDARD", sizingRanges),
     `• Net of legacy duplicate stacks: ${fmt(stdNetOfStacks)} (day ${fmt(stdPnlToday)} − ${fmtSub(stackedDayPnl)} from ${stackedDayRows.length} stacked row${stackedDayRows.length === 1 ? "" : "s"}; stack = key with >1 row in the book)`,
     largestStack && largestStackShare > 0.5
@@ -1113,7 +1118,7 @@ export async function generateDailyReport(
     `**⚖️ BANKROLL_200 Bot (Compounding Pool):**`,
     `• PnL Today: ${fmt(cmpPnlToday)} | Total PnL: ${fmt(cmpTotalPnl)} = settled realized ${fmt(cmpRealized)} + open MTM ${fmt(cmpOpenMtm)} (${compoundOpen.length} open leg(s): ${cmpOpenPositions} position(s) + ${cmpOpenUnfilled} unfilled, proven never filled)${cmpBasisNote}${dayCut}`,
     winRateLine(cmpPayoff, cmpOpenPositions, cmpFinished.filter((t) => isUnfilledLeg(t)).length, cmpOpenUnfilled),
-    priceExcessLine(cmpFinished.filter((t) => !isUnfilledLeg(t)).map((t) => ({ pnl: bookedPnl(t, t.realizedPnl ?? 0), entryPrice: t.entryPrice })), "C-200 break-even check"),
+    priceExcessLine(cmpFinished.filter((t) => t.status === "resolved" && !isUnfilledLeg(t)).map((t) => ({ pnl: bookedPnl(t, t.realizedPnl ?? 0), entryPrice: t.entryPrice })), "C-200 break-even check", cmpFinished.filter((t) => t.status === "closed" && !isUnfilledLeg(t)).length),
     sizingRangeLine("BANKROLL_200", sizingRanges),
     bankrollLine(cmpBankroll, cmpTotalPnl, cmpCashBasisNote),
     ledgerNote,

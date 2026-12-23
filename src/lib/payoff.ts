@@ -66,8 +66,19 @@ export function payoffSummary(rows: PayoffRow[]): Payoff {
  *
  * `excessPp` is win rate minus mean entry price, in percentage points, per band and overall — the
  * price the band was priced at, not a fee-adjusted return. `mixAdjustedWinRate` is the mean of the
- * per-band win rates weighted equally (25% each), a stable comparator across days that does not move
- * when the mix does. Pure: no DB, no clock.
+ * per-band win rates over the bands that HAVE legs (each present band weighted equally), a comparator
+ * across days that does not move when the mix does. Pure: no DB, no clock.
+ *
+ * 2026-12-23 (self-audit, Lane B): the identity "break-even win rate = the price paid" holds only
+ * where the payoff is 0/1 — a leg held to settlement. The first version of this line ran on
+ * closed|resolved together, and 7,369 of STANDARD's 10,289 finished legs (and 1,563 of C-200's
+ * 2,564) are EARLY EXITS (status='closed'), where a win is a profitable sale, not a settlement.
+ * MEASURED on live data before the fix: C-200 closed legs win 38.7% at a 46.6% mean price (excess
+ * -7.9pp) and still book +$1,569.53 (+9.15% ROI); STANDARD closed 0.60-1.00 wins 79.2% vs 85.4% px
+ * (-6.2pp) and books -$429.93. So the printed excess tracked the exit mix, not edge: the line read
+ * STANDARD +2.0pp (n=10,289) and C-200 -0.3pp (n=2,564) where the settled-at-expiry population
+ * reads STANDARD +11.0pp (n=2,920) and C-200 +8.5pp (n=1,001). The caller now passes resolved legs
+ * only and the count of early exits it left out, which the line prints.
  */
 export type PriceExcessRow = { pnl: number | null; entryPrice: number | null };
 
@@ -107,8 +118,14 @@ export function priceExcess(rows: PriceExcessRow[]): PriceExcess {
   };
 }
 
-/** One line, printed beside the win rate so the rate cannot be read without its price. */
-export function priceExcessLine(rows: PriceExcessRow[], label = "Break-even check"): string {
+/**
+ * One line, printed beside the win rate so the rate cannot be read without its price.
+ *
+ * `rows` MUST be hold-to-settlement legs only (status='resolved') — see the 2026-12-23 note above.
+ * `excludedEarlyExits` is the count of status='closed' legs the caller left out; it is printed so
+ * the reader sees the population the break-even claim is made on.
+ */
+export function priceExcessLine(rows: PriceExcessRow[], label = "Break-even check", excludedEarlyExits = 0): string {
   const { overall, bands, mixAdjustedWinRate } = priceExcess(rows);
   if (!overall) return `• ${label}: no settled leg carries an entry price to compare against`;
   const sign = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}pp`;
@@ -116,7 +133,10 @@ export function priceExcessLine(rows: PriceExcessRow[], label = "Break-even chec
     .filter((b) => b.n > 0)
     .map((b) => `${b.label}: ${(b.winRate * 100).toFixed(1)}% vs px ${(b.meanPrice * 100).toFixed(1)}% = ${sign(b.excessPp)} (n=${b.n})`);
   const mixTxt = mixAdjustedWinRate == null ? "n/a" : `${(mixAdjustedWinRate * 100).toFixed(1)}%`;
-  return `• ${label} (win rate vs price paid): ${(overall.winRate * 100).toFixed(1)}% vs mean entry price ` +
+  const excl = excludedEarlyExits > 0
+    ? `; ${excludedEarlyExits.toLocaleString("en-US")} early-exit leg(s) EXCLUDED — a sale's win is not a 0/1 settlement, so win rate minus price is not a break-even there`
+    : "";
+  return `• ${label} (win rate vs price paid, HOLD-TO-SETTLEMENT legs only${excl}): ${(overall.winRate * 100).toFixed(1)}% vs mean entry price ` +
     `${(overall.meanPrice * 100).toFixed(1)}% = excess ${sign(overall.excessPp)} (n=${overall.n}); equal-weight band mix would read ${mixTxt} | ${parts.join(" · ")}`;
 }
 
