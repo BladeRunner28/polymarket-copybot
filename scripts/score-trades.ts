@@ -6,7 +6,7 @@
 import { prisma } from "../src/lib/db";
 import { getAdapter } from "../src/lib/adapters";
 import { getActiveRules } from "../src/lib/rules";
-import { scoreTrade } from "../src/lib/scoring/trade";
+import { scoreTrade, distinctSwarmCount } from "../src/lib/scoring/trade";
 import { decodeCategoryStrengths, categoryWinRateFor } from "../src/lib/scoring/wallet";
 import { researchCategoryFor } from "../src/lib/research-categories";
 import { aggregateSentimentForCategory } from "../src/lib/forecasting/sentiment";
@@ -510,15 +510,24 @@ async function main() {
     const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
     // v61: swarm is a COPY signal — observation-only rows must not inflate it,
     // or widening the monitored universe would silently move copy scores.
-    const swarmCount = await prisma.observedTrade.count({
+    // rec-7b517287d149 (user-approved 2026-12-22T14:13Z): swarm is a CROWD signal, so count
+    // DISTINCT wallets, not ObservedTrade ROWS. The row count let ONE wallet's repeat fills
+    // fire +25: 51/51 live-era swarm legs had 1 distinct wallet (3-35 rows) and 0/1,077
+    // live-era C-200 decisions had >=3 distinct wallets; swarm-tagged legs read -13.97pp
+    // outcome excess CI [-24.81,-1.36] n=40 vs +0.46pp for non-swarm, and 41 of 51 fell
+    // below the admission floor without the +25.
+    const swarmWallets = await prisma.observedTrade.findMany({
       where: {
         marketId: t.marketId,
         outcome: t.outcome,
         side: t.side,
         timestamp: { gte: oneHourAgo },
         observationOnly: false,
-      }
+      },
+      select: { walletAddress: true },
+      distinct: ["walletAddress"],
     });
+    const swarmCount = distinctSwarmCount(swarmWallets.map((r) => r.walletAddress));
 
     let spread: number | undefined;
     let liquidity: number | undefined;

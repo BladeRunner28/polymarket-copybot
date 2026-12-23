@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { scoreTrade } from "../src/lib/scoring/trade";
+import { scoreTrade, distinctSwarmCount } from "../src/lib/scoring/trade";
 import { researchCategoryFor } from "../src/lib/research-categories";
 import { DEFAULT_RULES, type Rules } from "../src/lib/rules";
 import { PAPER_MIN_SIZE_USD, PAPER_MAX_SIZE_USD } from "../src/lib/safety";
@@ -275,5 +275,28 @@ describe("scoreTrade", () => {
       expect(researchCategoryFor("Will Team A win the CS2 major?", "cs2")).toBeUndefined();
       expect(researchCategoryFor("Will the Lakers win the NBA finals?", "nba")).toBeUndefined();
     });
+  });
+});
+
+describe("swarm boost basis — distinct wallets, not rows (rec-7b517287d149)", () => {
+  it("distinctSwarmCount dedupes: one wallet's repeat fills is 1 wallet, not a swarm", () => {
+    expect(distinctSwarmCount(["0xaaa", "0xaaa", "0xaaa", "0xaaa", "0xaaa"])).toBe(1);
+    expect(distinctSwarmCount(["0xaaa", "0xbbb", "0xccc"])).toBe(3);
+    expect(distinctSwarmCount([null, undefined, "0xaaa", "0xaaa"])).toBe(1);
+    expect(distinctSwarmCount([])).toBe(0);
+  });
+
+  it("swarmCount 1 (one wallet, 3+ rows) does not add the +25 boost or the Swarm reason", () => {
+    const base = scoreTrade({ ...GOOD_INPUT, currentPrice: 0.502 }, DEFAULT_RULES);
+    const one = scoreTrade({ ...GOOD_INPUT, currentPrice: 0.502, swarmCount: 1 }, DEFAULT_RULES);
+    expect(one.copyScore).toBe(base.copyScore);
+    expect(one.reasons.some((r) => r.includes("Swarm"))).toBe(false);
+  });
+
+  it("swarmCount 3 adds +25 and the reason names the DISTINCT-wallet basis", () => {
+    const base = scoreTrade({ ...GOOD_INPUT, currentPrice: 0.502 }, DEFAULT_RULES);
+    const three = scoreTrade({ ...GOOD_INPUT, currentPrice: 0.502, swarmCount: 3 }, DEFAULT_RULES);
+    expect(three.copyScore).toBe(base.copyScore + 25);
+    expect(three.reasons.some((r) => r.includes("3 distinct wallets"))).toBe(true);
   });
 });

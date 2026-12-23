@@ -68,6 +68,19 @@ function clamp(v: number, lo = 0, hi = 100): number {
   return Math.min(hi, Math.max(lo, v));
 }
 
+/**
+ * rec-7b517287d149 (user-approved 2026-12-22T14:13Z): the swarm boost is a CROWD signal, so the
+ * trigger counts DISTINCT wallets in the prior hour, never ObservedTrade rows. One wallet filling
+ * 3-35 times used to read as a swarm: 51/51 live-era swarm legs had 1 distinct wallet, 0/1,077
+ * live-era C-200 decisions had >=3 distinct, and the tagged legs read -13.97pp outcome excess
+ * CI [-24.81,-1.36] n=40 against +0.46pp for non-swarm.
+ */
+export function distinctSwarmCount(walletAddresses: Array<string | null | undefined>): number {
+  const seen = new Set<string>();
+  for (const w of walletAddresses) if (w) seen.add(w);
+  return seen.size;
+}
+
 export function scoreTrade(input: TradeScoreInput, rules: Rules): TradeScoreResult {
   const reasons: string[] = [];
   const risks: string[] = [];
@@ -210,7 +223,9 @@ export function scoreTrade(input: TradeScoreInput, rules: Rules): TradeScoreResu
   // adjusted score.
   if (input.swarmCount && input.swarmCount >= 3) {
     copyScore += 25; // Massive boost for cluster signals
-    reasons.push(`Swarm Detected: ${input.swarmCount} top wallets taking this side in the last hour`);
+    // rec-7b517287d149 (approved 2026-12-22): the count is DISTINCT wallets (score-trades.ts
+    // counts distinct walletAddress), so the reason names that basis.
+    reasons.push(`Swarm Detected: ${input.swarmCount} distinct wallets taking this side in the last hour`);
   }
   if (input.tradeSize && input.tradeSize > 10000) {
     reasons.push("Whale-Wake Front-Run: Deploying Maker limit order slightly ahead of flow");
