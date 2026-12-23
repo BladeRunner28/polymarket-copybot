@@ -188,7 +188,23 @@ def excess_ci(rows, seed=7):
     }
 
 
+_BASIS_SHOWN = False
+
+
+def _print_basis():
+    global _BASIS_SHOWN
+    if _BASIS_SHOWN:
+        return
+    _BASIS_SHOWN = True
+    print("  [basis EXIT: gross/net/ROI/grossROI/netROI = realizedPnl (net of stamped fee) / "
+          "simulatedPositionSize; no hit sign]")
+    print("  [basis OUTCOME: hit = share of legs where OutcomeReview.finalOutcome names the leg's "
+          "own token; px = mean entryPrice (break-even); ex = hit% - mean entryPrice in pp; "
+          "population = live-era C-200 deduped isDemo=0 settled; clock = openedAt; level = one deduped leg]")
+
+
 def line(label, sub, width=24):
+    _print_basis()
     if not sub:
         print(f"    {label:{width}s} (none)")
         return None
@@ -231,6 +247,7 @@ def main():
     rules82 = json.loads(rs[82]["rulesJson"])
     rules81 = json.loads(rs[81]["rulesJson"])
 
+    _print_basis()
     print("PROFIT REVIEW 2026-12-23 -- committed instrument (scripts/profit-20261223.py)")
     print(f"  read at {now.strftime('%Y-%m-%d %H:%M')} UTC; settled deduped legs={len(rows)}; "
           f"max openedAt={m(max(r['openedAt'] for r in rows))} UTC")

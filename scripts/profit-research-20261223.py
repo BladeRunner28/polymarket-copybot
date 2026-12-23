@@ -226,6 +226,9 @@ for r in pp['filled_by_band_ci']:
         r['band'], r['n'], r['cost'], r['roi_pct'], r['ci95'][0], r['ci95'][1], r['ex_top3_roi_pct']))
 
 print('\n=== VERTICAL SPLIT, FILL-CONFIRMED ===')
+print("  [basis EXIT: win = share of legs with realizedPnl > 0; be = abs(mean loss)/(mean win+abs(mean loss)); "
+      "roi = realizedPnl / simulatedPositionSize (GROSS of fees); population = fill-confirmed filled deduped "
+      "isDemo=0 closed+resolved; clock = openedAt; level = one deduped leg]")
 for k in ('question', 'sports', 'esports', 'other'):
     r = vert_a[k]
     print('  %-8s n=%3d cost=$%8.2f pnl=$%8.2f roi=%6.1f%% win=%4.1f%% be=%4.1f%% ex_top3=%s' % (
@@ -406,6 +409,9 @@ with open(ROOT + '/data/c200-printthrough.jsonl') as fh:
                 best[iid] = (score, leg)
 mlegs = [v[1] for v in best.values()]
 ann = [l for l in mlegs if l.get('tapeSilent') is not True and l.get('reached60') is not None]
+print("  [basis TAPE-REACH: sell-side = share of analysable intents whose recorded l2 tape reached 60s on the sell side "
+      "(data/c200-printthrough.jsonl reached60 / sellSideReached60) -- a FILL-REACH proxy, NOT a win rate and NOT a "
+      "PnL sign; population = dispatched C-200 intents, tape-silent excluded; clock = dispatchedAt; level = one intent]")
 for name, lo, hi in (('pre-cutover', 0, CUTOVER), ('post-cutover', CUTOVER, 9e12)):
     s = [l for l in ann if lo <= ts(l['dispatchedAt']) < hi]
     hit = [l for l in s if l.get('sellSideReached60')]
