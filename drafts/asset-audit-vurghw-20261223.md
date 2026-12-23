@@ -1,5 +1,14 @@
 # Asset audit — `nadirblazesoar/vurghw` (2026-12-23)
 
+**Revision note (2026-12-23, after building `scripts/pm-logic-arb-probe.py`):** two numbers in the
+first version of this audit were wrong and are corrected in place — (1) the Polymarket VWAP-50 figure
+(1.9607) was a defect in my probe, not book depth: the CLOB `/books` `asks` array arrives
+most-expensive-first and my sorter walked it backwards, printing ~2.0 gross for every pair; sorted
+correctly, VWAP at 5/10/25/50 shares bottoms at **1.0010**. (2) The fee bar I quoted (0.9091) came
+from the retired archive-era `0.10·min(p,1−p)` law; the current law `rate·p·(1−p)` puts the net bar
+at **0.965–0.980** for a balanced basket. **The verdict is unchanged** — the tightest gross observed
+on either venue is 1.0005, and no bar in that range is cleared.
+
 **Verdict: ❌ DROP — seeded mirror on a known promo farm; the body is a real 15.5 kLOC Windows
 Polymarket+Kalshi bot, and its headline strategy claim is refuted on live books of both venues.**
 No recommendation raised (pure DROP).
@@ -65,8 +74,9 @@ CLOB books from `clob.polymarket.com/books`, **287 with two-sided asks**:
 
 - `ask(YES) + ask(NO)` at top of book: **min 1.0010**, median 1.0020, max 1.3520
 - gross < 1.0000: **0** · net < 1.0000: **0**
-- VWAP for 50 shares (the donor's own size convention): 281 pairs, **min 1.9607**, median 1.9980 —
-  walking 50 shares through real depth costs ~2× the payout
+- VWAP at 5 / 10 / 25 / 50 shares: **min 1.0010 at every size** — the touch is deep enough that
+  even 50 shares price at the top of book (see the revision note: an earlier draft of this file
+  quoted 1.9607 here, which was a sort defect in my probe, not depth)
 
 A box arb priced at 1.0005 that needs `≈0.965` to clear Kalshi's own taker fee is not a thin edge,
 it is no edge. Both strategies are dead on both venues today.
@@ -95,10 +105,12 @@ it is no edge. Both strategies are dead on both venues today.
 - The Kalshi probe covers **2,400 of the open book at one instant**; the claim could hold on a thin
   illiquid market for seconds. That is not what "+1.1 % per cycle" markets, and it is not closer than
   the 0.9990 gross best case the ladder probe found on Polymarket the same minute.
-- Fee schedules: our own taker model is `0.1 · min(p, 1−p)` per share (archive-era schedule per
-  `src/lib/shadow-jev.ts:478`); the bar for a balanced YES+NO basket is therefore gross < 1/1.1 =
-  **0.9091**, or < 0.968 using the 3.27 % fee ratio our own ledger shows on filled legs. **Nothing
-  observed clears even the looser bar.**
+- Fee schedules: the **current** law is `fee/share = rate · p · (1−p)` (`src/lib/fee.ts`, rates
+  0.07 crypto / 0.04 politics-finance / 0.05 default), so a balanced YES+NO basket costs
+  `0.5 · rate` and the net bar is **gross < 1 − 0.5·rate = 0.965 – 0.980** depending on the slug.
+  (`0.10 · min(p,1−p)` in `src/lib/shadow-jev.ts:478` is the RETIRED archive-era schedule; an earlier
+  draft of this file quoted its 0.9091 bar — corrected here.) **Nothing observed clears the looser
+  bar either**: the tightest gross anywhere was 1.0005 on Kalshi.
 
 ## Provenance / links
 

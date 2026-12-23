@@ -1,5 +1,13 @@
 # Asset audit — `memikk/crypto-arb-scanner` (2026-12-23)
 
+**Revision note (2026-12-23, after building `scripts/pm-logic-arb-probe.py`):** the fee bar quoted in
+the first version (0.9091) came from the RETIRED archive-era law `0.10·min(p,1−p)`; the current venue
+law is `rate·p·(1−p)` (`src/lib/fee.ts`, 0.07 crypto / 0.04 politics-finance / 0.05 default), which
+puts the net bar for a balanced YES+NO basket at **gross < 1 − 0.5·rate = 0.965–0.980**. Also, a
+VWAP-50 figure of 1.9607 in the first version was a sort defect in my own probe (CLOB `/books` `asks`
+arrive most-expensive-first); correct VWAP bottoms at 1.0010. **The verdict is unchanged**, and the
+ladder's best gross (0.9990) clears nothing in the 0.965–0.980 range.
+
 **Verdict: ❌ DROP — off-lane (CEX/DEX crypto arbitrage, Turkish TRY venues), no licence, no tests,
 single author, one push. Its one lane-relevant module (a Polymarket CLOB scanner) contains a
 mathematically sound monotone-ladder trade, and that trade is refuted net of fees on live books.**
@@ -59,10 +67,11 @@ Polymarket, this session: 400 active binary order-book markets, 800 CLOB books.
 
 The three sub-1.000 pairs are the **Chainlink** ladder at 0.9990 — one tenth of a cent, net 0.9999.
 
-**Fee hurdle**: our taker model is `fee/share = 0.1 · min(p, 1−p)` (`src/lib/shadow-jev.ts:478`,
-archive-era schedule). For a balanced YES+NO basket the fee is `0.1·(a+b)`, so net-positive needs
-**gross < 1/1.1 = 0.9091**; using the 3.27 % fee ratio our own ledger shows on filled legs, the looser
-bar is **gross < 0.968**. Nothing observed clears either — the tightest gross found anywhere was 0.9990.
+**Fee hurdle**: the current law is `fee/share = rate · p · (1−p)` (`src/lib/fee.ts`; 0.07 crypto /
+0.04 politics-finance / 0.05 default), so a balanced YES+NO basket costs `0.5 · rate` and
+net-positive needs **gross < 1 − 0.5·rate = 0.965 – 0.980** by slug. Nothing observed clears it — the
+tightest gross found anywhere was 0.9990 (a tenth of a cent), and the forward probe now measures this
+daily (`scripts/pm-logic-arb-probe.py`).
 
 ### The trap I walked into first (recorded, because it is the reusable lesson)
 
