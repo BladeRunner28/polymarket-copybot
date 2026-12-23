@@ -28,6 +28,10 @@ TWO ERAS OF TASK SET (amended 2026-12-23 after the first run):
   Success TIES are reported in `bar_verdicts` but never auto-applied: ties keep the incumbent until the
   operator promotes.
 
+OUTCOME (2026-12-23): the operator promoted or-qwen4. The Hermes `standard` route (the delegation default)
+now runs openrouter/qwen/qwen4-35b-a3b; the previous incumbent is kept as the `deepseek-std` route as the
+one-edit revert path. Re-run this script before any further promotion.
+
 Run: python3 scripts/model-ladder-ab.py [--out data/model-ladder-ab.json]
 """
 from __future__ import annotations
