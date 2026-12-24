@@ -34,5 +34,15 @@
   "at": "2026-12-23T02:03:20.712224Z",
   "evidence": "scripts/score-trades.ts:513 swarmCount now counts DISTINCT walletAddress in the prior hour (prisma distinct + distinctSwarmCount(); src/lib/scoring/trade.ts) and the reason names 'N distinct wallets'. Re-measured live era (ruleSetVersion>=68, level=decision): n=1,079 C-200 paper decisions, distinct wallets in prior 1h = {0:6, 1:1061, 2:12, >=3:0} -> zero historical decisions change. 3 new tests in tests/trade-scoring.test.ts; tsc clean, vitest 1460/1460 / 134 files.",
   "commit": "b331225d"
+ },
+ "rec-7a7dbbbe44f1": {
+  "at": "2026-12-23T20:30:00Z",
+  "commit": "",
+  "evidence": "REFUTED by the rec's own decision rule (ship only if a live collector currently passes through a template-shaped value without saying so) -> guard dropped, nothing shipped. pm-edge-scan.py reads no credential (six keyless sources; X UNAVAILABLE via xurl auth probe). In-repo credential read sites: 6 sites in 5 scripts (odds-gaps.py ODDS_API_KEY, bookmaker-odds-record.py ODDSRELAY_TOKEN, mark-shadow-jev.ts/shadow-jev.ts OPENROUTER_API_KEY, model-ladder-ab.py DEEPSEEK/ZAI/OPENROUTER, congress-polarity-dryrun.py CONGRESS_GOV_API_KEY, report_agent_state.py INTERNAL_API_SECRET). 0 of 23 KEY/TOKEN/SECRET vars in polymarket-copybot/.env (4) and ~/.hermes/.env (19) match a template shape. Measured placeholder behaviour: odds-gaps --list-sports with a placeholder ODDS_API_KEY -> HTTP 401 traceback exit 1 (loud); other sites return typed error / [skip live] / counted failed calls. clock = 2026-12-23T20:2x CST, level = one credential value / one read site."
+ },
+ "rec-75c080bcfbe1": {
+  "at": "2026-12-23T20:34:00Z",
+  "commit": "835b6560",
+  "evidence": "SHIPPED in scripts/pm-edge-scan.py provenance_check() with --self-test 21/21 PASS. Live 2026-12-24T02:1xZ over the six scan queries (53 candidates): 5 promo-homepage repos rejected at 0 API calls, 9 clean repos kept fully verified (18 API calls); owner caches show >=100 public repos on 194-242-56-10.sslip.io per farm owner; TheWingTheWong/dutchbook preserved after excluding shared page hosts (*.github.io = 8 of 53 candidates). Two real scans after the fix: github=OK(-11 filtered, 1 unverified) then OK(-9 filtered), NEW=0. py_compile OK; tsc clean; vitest 1466/1466 in 135 files; census PASS. Follow-up carded: edge-corpus-promo-row-cleanup (8 rows already in the corpus)."
  }
 }
