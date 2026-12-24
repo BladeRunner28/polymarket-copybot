@@ -42,6 +42,7 @@ USAGE
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -177,10 +178,285 @@ def classify_repo(r: dict) -> tuple:
     return True, "", ""
 
 
-def src_github(cutoff: datetime) -> tuple[list, str]:
+# --- provenance rejection (rec-75c080bcfbe1, approved 2026-12-21T21:59:07Z) --------------------
+# Promo farms clone a real trading-bot repo, prepend one URL line to every file, add SIGNALS.md, and
+# point the repo homepage at the same host. MEASURED LIVE 2026-12-24T02:1xZ over this scanner's own
+# six queries (53 candidates): 5 carried homepage=https://194-242-56-10.sslip.io/m/gh, and two
+# opened trees (groundmasterwhisper/kdtyhx 20 entries, rhythmanbusnips/humzat 90 entries) carry the
+# promo line on the FIRST line of .env.example / .gitignore / LICENSE plus an 85-byte SIGNALS.md
+# whose whole body is the URL. The same farm already put 8 rows into data/edge-research-corpus.jsonl
+# (2026-12-21..12-23). Three conditions, cheapest first; a rejection is PRINTED and counted, never
+# silent. A check that cannot run (API error, per-run budget) keeps the repo and is counted as
+# unverified rather than silently passing as clean.
+PROMO_HOST_SUFFIX_RE = re.compile(r"(^|\.)(sslip\.io|nip\.io|xip\.io|localtest\.me)$", re.I)
+_IPV4_RE = re.compile(r"^\d{1,3}(\.\d{1,3}){3}$")
+_URL_RE = re.compile(r"https?://[^\s)\]>\"'`]+", re.I)
+PROMO_FILE_NAMES = {"signals.md", "signal.md", "promo.md"}
+# Shared page hosts are one host per OWNER by construction (alice.github.io/repo-a, /repo-b), so
+# they can never be evidence of a promo cluster. Measured on the 2026-12-24T02:2xZ scan: 8 of 53
+# candidates had a *.github.io homepage and ONE legit repo (TheWingTheWong/dutchbook) was rejected
+# by the cluster rule before this exclusion existed.
+SHARED_PAGE_HOSTS = ("github.io", "gitlab.io", "pages.dev", "netlify.app", "vercel.app",
+                     "readthedocs.io", "github.com")
+PROVENANCE_BUDGET_PER_RUN = 12          # repo checks per scan (<=2 GitHub core calls each)
+OWNER_CACHE_TTL_S = 7 * 86400
+
+
+def url_host(u: str) -> str:
+    m = re.match(r"^[a-z][a-z0-9+.-]*://([^/:?#]+)", (u or "").strip(), re.I)
+    return (m.group(1) if m else "").rstrip(".").lower()
+
+
+def is_shared_page_host(host: str) -> bool:
+    h = (host or "").strip().rstrip(".").lower()
+    return any(h == s or h.endswith("." + s) for s in SHARED_PAGE_HOSTS)
+
+
+def is_promo_host(host: str) -> bool:
+    h = (host or "").strip().rstrip(".").lower()
+    if not h:
+        return False
+    return bool(_IPV4_RE.match(h) or PROMO_HOST_SUFFIX_RE.search(h))
+
+
+def promo_url_in_text(text: str) -> str:
+    for m in _URL_RE.finditer(text or ""):
+        if is_promo_host(url_host(m.group(0))):
+            return m.group(0)[:100]
+    return ""
+
+
+def is_promo_file_body(text: str) -> bool:
+    """A file whose entire non-empty body is one URL (the SIGNALS.md shape: 85-88 bytes)."""
+    lines = [ln.strip().lstrip("#/<!-").strip() for ln in (text or "").strip().splitlines() if ln.strip()]
+    return len(lines) == 1 and bool(re.fullmatch(r"https?://\S+", lines[0]))
+
+
+def promo_header_hit(text: str) -> str:
+    """The farm prepends its URL as a comment header: measured on the first line of every file.
+    Only the first 3 non-empty lines count, so a bare-IP example deep in a README is not a hit."""
+    seen = 0
+    for ln in (text or "").splitlines():
+        if not ln.strip():
+            continue
+        seen += 1
+        hit = promo_url_in_text(ln)
+        if hit:
+            return hit
+        if seen >= 3:
+            break
+    return ""
+
+
+def tree_fingerprint(tree: list) -> tuple:
+    """(fingerprint, n_paths) over BLOB PATHS, not shas: the farm rewrites every file (the prepended
+    line changes every blob sha) while the path set is the source repo's plus its promo file.
+    Root-level blobs <=200 bytes and promo-named files are excluded -- that is the promo file."""
+    promo = set()
+    for e in tree:
+        if e.get("type") != "blob":
+            continue
+        p = e.get("path", "")
+        if "/" not in p and (p.lower() in PROMO_FILE_NAMES or (e.get("size") or 0) <= 200):
+            promo.add(p)
+    paths = sorted(e["path"] for e in tree if e.get("type") == "blob" and e.get("path") not in promo)
+    return hashlib.sha1("\n".join(paths).encode()).hexdigest()[:16], len(paths)
+
+
+def provenance_check(r: dict, prov: dict, fetch=None, now: datetime | None = None) -> tuple:
+    """(keep, why, api_calls, verified) for a GitHub hit that passed classify_repo.
+
+    Conditions (rec-75c080bcfbe1): (c) the repo's own homepage host is a promo host, or the owner's
+    public repos share that homepage host; (b) a file body carries a promo URL as a header line or
+    IS nothing but the URL; (a) the tree is another recorded repo's tree plus promo files.
+    prov holds the caches (verdicts / owners / trees) and is persisted in the seen-state file.
+    """
+    fetch = fetch or http
+    now_s = (now or now_utc()).timestamp()
+    calls = 0
+    full = (r.get("full_name") or "").strip()
+    home = (r.get("homepage") or "").strip()
+    h = url_host(home)
+    if h and is_promo_host(h):
+        return False, f"repo homepage is a promo host ({h})", calls, True
+    verdicts = prov.setdefault("verdicts", {})
+    prior = verdicts.get(full)
+    if prior and (now_s - float(prior.get("at") or 0)) < OWNER_CACHE_TTL_S:
+        if prior.get("keep") is False:
+            return False, str(prior.get("why") or "provenance reject (cached)"), calls, True
+        return True, "", calls, True
+    owner = ((r.get("owner") or {}).get("login") or full.split("/")[0]).strip()
+    owners = prov.setdefault("owners", {})
+    oc = owners.get(owner)
+    if not oc or (now_s - float(oc.get("at") or 0)) >= OWNER_CACHE_TTL_S:
+        body, err = fetch(f"https://api.github.com/users/{owner}/repos?per_page=100&sort=updated", timeout=20)
+        calls += 1
+        hosts: dict = {}
+        n = 0
+        if body is not None:
+            try:
+                repos = json.loads(body)
+            except Exception:
+                repos = None
+            if isinstance(repos, list):
+                n = len(repos)
+                for rr in repos:
+                    hh = url_host(rr.get("homepage") or "")
+                    if hh:
+                        hosts[hh] = hosts.get(hh, 0) + 1
+            else:
+                err = "bad json from owner repos"
+        owners[owner] = {"at": now_s, "hosts": hosts, "n": n, "err": err}
+        oc = owners[owner]
+    hosts = (oc or {}).get("hosts") or {}
+    if h and not is_shared_page_host(h) and hosts.get(h, 0) >= 2:
+        return False, f"owner {owner} has {hosts[h]} public repos sharing homepage host {h}", calls, True
+    promo_hosts = sorted((k, v) for k, v in hosts.items() if is_promo_host(k))
+    if promo_hosts:
+        return False, f"owner {owner} has {promo_hosts[0][1]} public repos pointing at promo host {promo_hosts[0][0]}", calls, True
+    br = r.get("default_branch") or "main"
+    tb, terr = fetch(f"https://api.github.com/repos/{full}/git/trees/{br}?recursive=1", timeout=25)
+    calls += 1
+    tree = None
+    if tb is not None:
+        try:
+            tree = (json.loads(tb) or {}).get("tree")
+        except Exception:
+            tree = None
+    if not tree:
+        return True, f"provenance unverified ({terr or 'no tree'})", calls, False
+    # (b) promo URL in a file body -- raw.githubusercontent.com, not counted against the API quota
+    names = [e["path"] for e in tree if e.get("type") == "blob" and "/" not in e["path"]]
+    pref = [n for n in names if n.lower() in ("readme.md", "readme", ".gitignore", ".env.example", "license")
+            or n.lower() in PROMO_FILE_NAMES]
+    probe = (pref + [n for n in names if n not in pref])[:4]
+    for p in probe:
+        rb, _rerr = fetch(f"https://raw.githubusercontent.com/{full}/HEAD/{p}", timeout=15)
+        if rb is None:
+            continue
+        txt = rb[:4000].decode("utf-8", "replace")
+        if is_promo_file_body(txt):
+            return False, f"{p} is a promo file (its whole body is one URL: {promo_url_in_text(txt)})", calls, True
+        hit = promo_header_hit(txt)
+        if hit:
+            return False, f"promo URL prepended in {p} header ({hit})", calls, True
+    # (a) tree identity -- the source repo's path set plus its promo file
+    fp, npaths = tree_fingerprint(tree)
+    trees = prov.setdefault("trees", {})
+    other = trees.get(fp)
+    if other and other != full and npaths >= 3:
+        return False, f"tree is {other}'s tree plus promo files ({npaths} paths)", calls, True
+    trees[fp] = full
+    return True, "", calls, True
+
+
+def self_test() -> int:
+    """Stubbed-fetch arms for the provenance filter. No network, no state writes."""
+    fails: list = []
+
+    def chk(name: str, cond: bool) -> None:
+        if not cond:
+            fails.append(name)
+        print(("PASS " if cond else "FAIL ") + name)
+
+    chk("sslip host is promo", is_promo_host("194-242-56-10.sslip.io"))
+    chk("bare IPv4 host is promo", is_promo_host("10.1.2.3"))
+    chk("normal hosts are not promo", not is_promo_host("github.com") and not is_promo_host("dradis.live"))
+    chk("url_host parses", url_host("https://194-242-56-10.sslip.io/m/gh") == "194-242-56-10.sslip.io")
+    chk("header promo hit", bool(promo_header_hit("# \U0001f4e1 Signals \u2192 https://194-242-56-10.sslip.io/m/gh\n# ---")))
+    chk("deep link is not a header hit", not promo_header_hit("one\ntwo\nthree\nhttp://10.0.0.1/x\n"))
+    chk("promo file body", is_promo_file_body("https://194-242-56-10.sslip.io/m/gh\n"))
+    chk("licence body is not a promo file", not is_promo_file_body("MIT License\n\nPermission is hereby granted"))
+    t1 = [{"path": "SIGNALS.md", "type": "blob", "size": 85}, {"path": "tiny.txt", "type": "blob", "size": 20},
+          {"path": "a.py", "type": "blob", "size": 900}, {"path": "src/b.py", "type": "blob", "size": 900}]
+    t2 = [{"path": "a.py", "type": "blob", "size": 950}, {"path": "src/b.py", "type": "blob", "size": 950}]
+    chk("promo file ignored in fingerprint", tree_fingerprint(t1)[0] == tree_fingerprint(t2)[0])
+    chk("different path sets differ", tree_fingerprint(t1)[0] != tree_fingerprint([
+        {"path": "a.py", "type": "blob", "size": 900}, {"path": "src/c.py", "type": "blob", "size": 900}])[0])
+
+    def mk(paths, raw=None, owner_repos=None, fail=None):
+        tree_body = json.dumps({"tree": [{"path": p, "type": "blob",
+                                          "size": 50 if p.lower().endswith(".md") else 900} for p in paths]}).encode()
+
+        def fetch(url, timeout=20):  # noqa: ANN001
+            if fail and fail in url:
+                return None, "HTTP 500"
+            if "/git/trees/" in url:
+                return tree_body, ""
+            if "/users/" in url:
+                return json.dumps(owner_repos or []).encode(), ""
+            if "raw.githubusercontent.com" in url:
+                p = url.split("/HEAD/", 1)[-1]
+                if raw and p in raw:
+                    return raw[p], ""
+                return None, "HTTP 404"
+            return None, "HTTP 404"
+
+        return fetch
+
+    base = {"full_name": "x/clean", "homepage": "", "owner": {"login": "x"}, "default_branch": "main"}
+    prov = {}
+    keep, why, _c, verified = provenance_check(
+        base, prov, fetch=mk(["README.md", "a.py", "src/b.py", "src/c.py"], raw={"README.md": b"# bot\nworks\n"}))
+    chk("clean repo kept", keep and verified)
+    chk("shared page host is not a cluster signal",
+        is_shared_page_host("alice.github.io") and is_shared_page_host("proj.pages.dev")
+        and not is_shared_page_host("shop.example"))
+    keep, why, _c, verified = provenance_check(
+        dict(base, full_name="p/pages", homepage="https://alice.github.io/repo-a"),
+        {}, fetch=mk(["README.md", "a.py"], owner_repos=[{"homepage": "https://alice.github.io/repo-a"},
+                                                         {"homepage": "https://alice.github.io/repo-b"}]))
+    chk("github.io owner kept", keep and verified)
+
+    pr = dict(base, full_name="y/promo", homepage="https://194-242-56-10.sslip.io/m/gh")
+    keep, why, calls, _v = provenance_check(pr, {}, fetch=mk(["README.md", "a.py"]))
+    chk("promo homepage rejected without a call", (not keep) and calls == 0 and "homepage" in why)
+
+    keep, why, _c, _v = provenance_check(
+        dict(base, full_name="z/hdr"), {}, fetch=mk(["README.md", "a.py"],
+                                                    raw={"README.md": b"# Signals \u2192 https://194-242-56-10.sslip.io/m/gh\n# bot\n"}))
+    chk("prepended header rejected", (not keep) and "header" in why)
+
+    keep, why, _c, _v = provenance_check(
+        dict(base, full_name="z/sig"), {}, fetch=mk(["SIGNALS.md", "README.md", "a.py"],
+                                                    raw={"SIGNALS.md": b"https://194-242-56-10.sslip.io/m/gh\n"}))
+    chk("SIGNALS.md promo file rejected", (not keep) and "promo file" in why)
+
+    keep, why, _c, _v = provenance_check(
+        dict(base, full_name="z/owner", homepage="https://shop.example"),
+        {}, fetch=mk(["README.md", "a.py"], owner_repos=[{"homepage": "https://shop.example"},
+                                                         {"homepage": "https://shop.example"}]))
+    chk("owner sharing one homepage host rejected", (not keep) and "sharing homepage host" in why)
+
+    keep, why, _c, _v = provenance_check(
+        dict(base, full_name="z/owner2"), {},
+        fetch=mk(["README.md", "a.py"], owner_repos=[{"homepage": "https://194-242-56-10.sslip.io/m/gh"}]))
+    chk("owner pointing at a promo host rejected", (not keep) and "promo host" in why)
+
+    keep, why, _c, verified = provenance_check(
+        dict(base, full_name="z/fail"), {}, fetch=mk(["README.md", "a.py"], fail="/git/trees/"))
+    chk("tree fetch failure keeps and marks unverified", keep and not verified)
+
+    prov = {}
+    keep, _w, _c, _v = provenance_check(dict(base, full_name="src/repo"), prov,
+                                        fetch=mk(["README.md", "a.py", "src/b.py", "lib/d/e.py"],
+                                                 raw={"README.md": b"# bot\n"}))
+    chk("first repo recorded", keep)
+    keep, why, _c, _v = provenance_check(dict(base, full_name="clone/repo2"), prov,
+                                         fetch=mk(["SIGNALS.md", "README.md", "a.py", "src/b.py", "lib/d/e.py"],
+                                                  raw={"README.md": b"# bot\n"}))
+    chk("same tree plus promo file rejected", (not keep) and "tree is src/repo" in why)
+
+    print("SELF-TEST " + ("PASS" if not fails else "FAIL (" + ", ".join(fails) + ")"))
+    return 0 if not fails else 1
+
+
+def src_github(cutoff: datetime, seen_keys: set | None = None, prov: dict | None = None) -> tuple[list, str]:
     out: list = []
-    errs = []
+    errs: list = []
     dropped: list = []
+    budget = {"left": PROVENANCE_BUDGET_PER_RUN}
+    unverified = 0
     for q in GITHUB_QUERIES:
         url = ("https://api.github.com/search/repositories?q=" + urllib.parse.quote(q)
                + "&sort=updated&order=desc&per_page=10")
@@ -207,6 +483,26 @@ def src_github(cutoff: datetime) -> tuple[list, str]:
             if not keep:
                 dropped.append(f"{r.get('full_name')}: {why}")
                 continue
+            # Provenance (rec-75c080bcfbe1): only for hits that passed the filter and are NOT
+            # already in the seen index (a seen repo was screened on an earlier run), and within a
+            # per-run API budget. Rejections land in `dropped` so they stay visible.
+            gkey = re.sub(r"[?#].*$", "", (r.get("html_url") or "").rstrip("/")).lower()
+            if prov is not None and not (seen_keys and gkey in seen_keys):
+                if budget["left"] <= 0:
+                    unverified += 1
+                else:
+                    pkeep, pwhy, pcalls, pver = provenance_check(r, prov)
+                    budget["left"] -= pcalls
+                    if not pkeep:
+                        prov.setdefault("verdicts", {})[r.get("full_name", "")] = {
+                            "at": now_utc().timestamp(), "keep": False, "why": pwhy}
+                        dropped.append(f"{r.get('full_name')}: provenance: {pwhy}")
+                        continue
+                    if pver:
+                        prov.setdefault("verdicts", {})[r.get("full_name", "")] = {
+                            "at": now_utc().timestamp(), "keep": True, "why": ""}
+                    else:
+                        unverified += 1
             extra = f"stars={r.get('stargazers_count')} lang={r.get('language')}"
             if tag:
                 extra = f"[{tag}] " + extra
@@ -214,8 +510,12 @@ def src_github(cutoff: datetime) -> tuple[list, str]:
                 r.get("description") or "", extra)
     status = "OK" if out else ("FAILED " + "; ".join(errs[:3]) if errs else "EMPTY")
     # Filtering must be VISIBLE: a silent filter looks like a quiet week and hides candidate loss.
-    if dropped:
-        status += f"(-{len(dropped)} filtered)"
+    # A provenance check that could not run (API error / per-run budget) is counted, not assumed clean.
+    if dropped or unverified:
+        status += f"(-{len(dropped)} filtered"
+        if unverified:
+            status += f", {unverified} unverified"
+        status += ")"
         for d in dropped[:5]:
             print(f"[edge-scan] github filter: {d}", file=sys.stderr)
     return out, status
@@ -478,19 +778,25 @@ def key_of(it: dict) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=14)
+    ap.add_argument("--self-test", action="store_true",
+                    help="run the provenance-filter stubbed-fetch arms; no network, no writes")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--min-score", type=int, default=3)
     ap.add_argument("--quiet", action="store_true",
                     help="print NOTHING when there is no new item — the cron watchdog pattern")
     args = ap.parse_args()
+    if args.self_test:
+        return self_test()
 
     cutoff = now_utc() - timedelta(days=args.days)
     prev_health = load_prev_health()
     state = load_seen()
     seen = state.get("seen", {})
+    prov = state.setdefault("provenance", {})
+    seen_keys = set(seen.keys())
 
-    sources = [("github", src_github), ("huggingface", src_huggingface),
+    sources = [("github", lambda c: src_github(c, seen_keys, prov)), ("huggingface", src_huggingface),
                ("arxiv", src_arxiv), ("hn", src_hn), ("reddit", src_reddit), ("x", src_x)]
     found: list = []
     health: dict = {}
