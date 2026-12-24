@@ -137,7 +137,27 @@ def excess_ci(rows, iters=2000, seed=7):
             "ci": [round(vals[int(0.025 * len(vals))], 2), round(vals[int(0.975 * len(vals))], 2)]}
 
 
+_BASIS_SHOWN = False
+
+
+def _print_basis():
+    """Name the basis of every printed probability metric (census gate; no number is touched)."""
+    global _BASIS_SHOWN
+    if _BASIS_SHOWN:
+        return
+    _BASIS_SHOWN = True
+    print("  [basis EXIT: gross/net/ROI/grossROI/netROI/winners/losers = realizedPnl (GROSS of fee) "
+          "and NET = realizedPnl - fee, over simulatedPositionSize (DOLLARS at risk); "
+          "label = realizedPnl sign]")
+    print("  [basis OUTCOME: hit = share of legs where OutcomeReview.finalOutcome names the leg's own "
+          "token; legs with no review row on a resolved market are inferred from the payoff sign and "
+          "are labelled +inferred in D5/D6 (the count itself is not printed; self-check I bounds it at "
+          "<=10% of labelled legs); px = mean entryPrice (break-even); ex = hit% - mean entryPrice in "
+          "pp; population = live-era C-200 deduped isDemo=0 settled; clock = openedAt; level = one deduped leg]")
+
+
 def line(label, sub, width=22):
+    _print_basis()
     if not sub:
         print(f"    {label:{width}s} (none)")
         return None, None
@@ -184,6 +204,7 @@ def main():
     rules = json.loads(rs[vmax]["rulesJson"])
     rules_prev = json.loads(rs[vmax - 1]["rulesJson"])
 
+    _print_basis()
     print("PROFIT REVIEW 2026-12-24 -- committed instrument (scripts/profit-20261224.py)")
     print(f"  read at {now.strftime('%Y-%m-%d %H:%M')} UTC; settled deduped legs={len(rows)}; "
           f"max openedAt={m(max(r['openedAt'] for r in rows))} UTC")
@@ -315,6 +336,7 @@ def main():
     s8 = stats(cs80)
     print(f"  cs>=80 non-swarm: uniform-$1-stake EV/risk {100 * ev:+.1f}%  vs  actual NET ROI "
           f"{s8['net_roi']:+.1f}%  ({s8['n']} legs, cost ${s8['cost']:.2f})")
+    _print_basis()
     for lo, hi in [(0.0, 0.2), (0.2, 0.4), (0.4, 0.6), (0.6, 0.8)]:
         s = [r for r in cs80 if lo <= r["entryPrice"] < hi]
         if not s:
