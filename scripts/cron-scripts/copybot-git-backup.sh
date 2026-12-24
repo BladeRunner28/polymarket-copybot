@@ -28,6 +28,22 @@ if [ -f "$COPYBOT_DB" ] && command -v sqlite3 >/dev/null 2>&1; then
   echo "sqlite: journal_mode=${mode} wal_checkpoint(TRUNCATE)=${ck:-<no output>}"
 fi
 
+# --- Hermes cron FLEET DEFINITION snapshot (self-audit 2026-12-24, Lane B) ------------
+# ~/.hermes/cron/jobs.json is the ONLY place the ~74 scheduled jobs' definitions live
+# (schedule, script, prompt, deliver / failure_deliver). It is not a git repo and not in
+# REPOS above, so a disk loss or a bad edit takes the whole fleet with no version to restore
+# from: the 2026-12-23 repair of 3 jobs' delivery lanes and the 2026-12-24 repair of 9 more
+# lived in that file alone. Snapshot the DEFINITION fields (not per-tick state, which would
+# make every night a 268 KB diff) into the repo so this backup versions it. Never fatal to
+# the backup — a failed snapshot is reported loudly, not treated as clean.
+if [ -f /Users/xsnyde2/.hermes/cron/jobs.json ]; then
+  if ! python3 /Users/xsnyde2/polymarket-copybot/scripts/cron-defs-snapshot.py \
+      /Users/xsnyde2/.hermes/cron/jobs.json \
+      /Users/xsnyde2/polymarket-copybot/data/hermes-cron-defs.json; then
+    echo "⚠️  hermes cron defs: snapshot FAILED — the job fleet definition is NOT versioned tonight"
+  fi
+fi
+
 changed=0
 failed=0
 
