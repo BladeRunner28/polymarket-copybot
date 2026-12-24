@@ -1,14 +1,32 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T22:05:00-06:00",
+  "updatedAt": "2026-12-24T03:38:49-06:00",
   "counts": {
-    "pending": 0,
+    "pending": 1,
     "approved": 226,
     "declined": 1,
     "excluded": 18,
     "retired": 12
   },
   "items": [
+    {
+      "id": "apr-rec-ad6d80024061",
+      "lane": "R",
+      "status": "pending",
+      "title": "Add overround + Shin/proportional margin removal as a tested de-vig helper (donor: prediction-market-quant, MIT)",
+      "proposal": "Reimplement three pure functions behind our own gates in a new src/lib/devig.ts: overround(prices)=sum-1; removeMarginProportional(prices)=p/sum; removeMarginShin(prices) solved from Shin's 1992 published definition (iterative z so the sum of de-vigged probabilities is 1), checked value-by-value against the donor's MIT implementation and covered by unit tests re-derived from the definition. Then a PRE-REGISTERED measurement before anything reads it: apply the three methods to the multi-outcome (neg-risk) events our snapshots already hold, and score each de-vigged probability against resolved outcomes on Brier + log loss versus the raw price-implied baseline. Adopt as a feature only if a \u2026",
+      "evidence": "Donor StaRKCrypto/prediction-market-quant: 16 files / 2,777 LOC, real MIT LICENSE file, zero dependencies, twin Python+JS. Verified by my own run: node --test 17 pass 0 fail; python -m unittest 38 tests OK (py3.9.6). Its fee law core.py:95 fee = shares*fee_rate*(p*(1-p))**exponent is identical to src/lib/fee.ts at exponent=1 and reads rate+exponent from the venue feeSchedule; docstring states makers pay no fee. break_even_win_rate = effective_buy_price = all-in cost per share, which agrees with our 2026-12-22 population fix f3b02c65. GAP CHECK in our repo (src + scripts): overround 0 hits, removeMargin 0 hits, \\bshin\\b 0 hits; we already have brier (ml1-bar.ts, isotonic.ts), logLoss (shadow-",
+      "revert": "Delete src/lib/devig.ts and its test file. Nothing else reads it, no config, ledger, ruleset or DB is touched.",
+      "source": "inbox:rec-ad6d80024061",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-ad6d80024061",
+      "requestedBy": "copybot-asset-audit",
+      "createdAt": "2026-12-24T03:38:49-06:00",
+      "decidedAt": null,
+      "decidedVia": null,
+      "kanbanTaskId": null
+    },
     {
       "id": "apr-research-xyonium-reach-mcp",
       "lane": "R",
