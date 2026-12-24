@@ -874,9 +874,13 @@ async function main() {
         // The cap is set ABOVE the current book deliberately: the job here is to STOP THE GROWTH,
         // not to liquidate. With a 115-day median TTR on this book, a cap below 1,263 would halt
         // new entries for months. 0 disables the rail entirely (pre-v64 behaviour).
+        // 2026-12-23 (apr-rec-02edf6b34f1b, operator-approved): the count is scoped to
+        // isDemo:false. 18 DEMO legs (isDemo=1, opened Jun-Jul, permanently open) sat in it,
+        // so the v82 pause (standardMaxOpenPositions 263) read 281/263 and could not lift
+        // until the book fell 19 legs further. The approved number now means what it says.
         if (botId === "STANDARD" && rules.standardMaxOpenPositions > 0) {
           const stdOpen = await prisma.paperTrade.count({
-            where: { botId: "STANDARD", status: "open" },
+            where: { botId: "STANDARD", status: "open", isDemo: false },
           });
           if (stdOpen >= rules.standardMaxOpenPositions) {
             log(
