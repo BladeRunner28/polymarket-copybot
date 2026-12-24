@@ -1,32 +1,14 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T16:46:09-06:00",
+  "updatedAt": "2026-12-23T22:05:00-06:00",
   "counts": {
-    "pending": 1,
-    "approved": 225,
+    "pending": 0,
+    "approved": 226,
     "declined": 1,
     "excluded": 18,
     "retired": 12
   },
   "items": [
-    {
-      "id": "apr-rec-8797e0aa11f8",
-      "lane": "R",
-      "status": "pending",
-      "title": "Measure the fee class of our own C-200 fills before any maker/taker ledger change (donor: polymarket-btc-bot)",
-      "proposal": "Pre-registered forward measurement, NO ledger change: for the next 100 filled C-200 legs record (a) the venue's structured fee class for that market (feeType + feeSchedule.rate, the capture paper-ledger-fee-fidelity already scopes) and (b) whether the sidecar's modeled fill is maker-class (maker_credit() > 0, rust-sidecar/src/main.rs:96). Then print the same book's net PnL under three stampings: taker at our proxy rate (today $91.02 on $2,786.21 = 3.27%, n=271), venue feeType rate, and maker-zero. DECISION RULE: if >=30% of measured fills are maker-class AND the venue publishes a lower fee class for those markets, propose the ledger change as a Lane A item quoting the measured net delta; if \u2026",
-      "evidence": "Donor Ishant5436/polymarket-btc-bot: 15,228 LOC Python, 169 tests pass in 4.90s, no LICENSE file, no test CI. Trades Polymarket 5-minute BTC Up/Down post-only: maker 0% + rebates, taker '~1.56% dynamic'. Live keyless probe 2026-12-23: btc-updown-5m-1798065600 quoted bid 0.39/ask 0.40, spread $0.01, liquidity $16.3k; the two prior buckets traded $56.1k and $78.5k. Under our law src/lib/fee.ts (fee/notional = rate*(1-p)) the taker fee at p=0.40 with the crypto rate 0.07 is 4.2% of notional = ~4x the spread, so the fee class dominates. MarketSnapshot already holds 790 'Bitcoin Up or Down' rows but PaperTrade has exactly 1 ($10 cost, gross -$9.97, fee $0.49).",
-      "revert": "Adds one probe script plus one JSONL artifact and changes nothing in the ledger, ruleset, sizing or gates. Delete both files to revert.",
-      "source": "inbox:rec-8797e0aa11f8",
-      "origin": "inbox",
-      "blockKind": null,
-      "refId": "rec-8797e0aa11f8",
-      "requestedBy": "copybot-asset-audit",
-      "createdAt": "2026-12-23T16:44:50-06:00",
-      "decidedAt": null,
-      "decidedVia": null,
-      "kanbanTaskId": null
-    },
     {
       "id": "apr-research-xyonium-reach-mcp",
       "lane": "R",
@@ -4144,6 +4126,25 @@
       "requestedBy": "copybot-asset-audit",
       "createdAt": "2026-12-23T10:57:13-06:00",
       "decidedAt": "2026-12-23T16:57:50.799Z",
+      "decidedVia": "approvals-inbox",
+      "kanbanTaskId": null,
+      "choice": null
+    },
+    {
+      "id": "apr-rec-8797e0aa11f8",
+      "lane": "R",
+      "status": "approved",
+      "title": "Measure the fee class of our own C-200 fills before any maker/taker ledger change (donor: polymarket-btc-bot)",
+      "proposal": "Pre-registered forward measurement, NO ledger change: for the next 100 filled C-200 legs record (a) the venue's structured fee class for that market (feeType + feeSchedule.rate, the capture paper-ledger-fee-fidelity already scopes) and (b) whether the sidecar's modeled fill is maker-class (maker_credit() > 0, rust-sidecar/src/main.rs:96). Then print the same book's net PnL under three stampings: taker at our proxy rate (today $91.02 on $2,786.21 = 3.27%, n=271), venue feeType rate, and maker-zero. DECISION RULE: if >=30% of measured fills are maker-class AND the venue publishes a lower fee class for those markets, propose the ledger change as a Lane A item quoting the measured net delta; if \u2026",
+      "evidence": "Donor Ishant5436/polymarket-btc-bot: 15,228 LOC Python, 169 tests pass in 4.90s, no LICENSE file, no test CI. Trades Polymarket 5-minute BTC Up/Down post-only: maker 0% + rebates, taker '~1.56% dynamic'. Live keyless probe 2026-12-23: btc-updown-5m-1798065600 quoted bid 0.39/ask 0.40, spread $0.01, liquidity $16.3k; the two prior buckets traded $56.1k and $78.5k. Under our law src/lib/fee.ts (fee/notional = rate*(1-p)) the taker fee at p=0.40 with the crypto rate 0.07 is 4.2% of notional = ~4x the spread, so the fee class dominates. MarketSnapshot already holds 790 'Bitcoin Up or Down' rows but PaperTrade has exactly 1 ($10 cost, gross -$9.97, fee $0.49).",
+      "revert": "Adds one probe script plus one JSONL artifact and changes nothing in the ledger, ruleset, sizing or gates. Delete both files to revert.",
+      "source": "inbox:rec-8797e0aa11f8",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-8797e0aa11f8",
+      "requestedBy": "copybot-asset-audit",
+      "createdAt": "2026-12-23T16:44:50-06:00",
+      "decidedAt": "2026-12-23T23:19:03.080Z",
       "decidedVia": "approvals-inbox",
       "kanbanTaskId": null,
       "choice": null
