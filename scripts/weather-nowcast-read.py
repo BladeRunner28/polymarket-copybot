@@ -405,7 +405,7 @@ def main() -> int:
         verdict = ("CLAIM: market worse than ensemble" if (days >= MIN_DAYS and lo_ll > 0) else
                    "CLAIM: market better than ensemble" if (days >= MIN_DAYS and hi_ll < 0) else
                    "INSUFFICIENT SAMPLE" if days < MIN_DAYS else "NO SIGNIFICANT DIFFERENCE")
-        print(f"  {venue:<11} bundles={len(s)} days={days}  "
+        print(f"  {venue:<11} bundles={len(s)} days={days}  [OUTCOME basis] "
               f"logloss market-ensemble={m_ll:+.4f} 95%CI[{lo_ll:+.4f},{hi_ll:+.4f}] | "
               f"Brier Δ={m_br:+.4f} 95%CI[{lo_br:+.4f},{hi_br:+.4f}]  -> {verdict}")
         q2[venue] = {"n": len(s), "days": days, "logloss_delta": m_ll, "logloss_ci": [lo_ll, hi_ll],

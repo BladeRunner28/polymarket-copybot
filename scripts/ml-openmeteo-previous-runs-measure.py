@@ -288,7 +288,7 @@ def analyze(cache: Path, show_leaky=False):
                 for thr in range(int(r["Mh"]) + 1, int(r["Mh"]) + 13):
                     tot += 1
                     hit += (v >= thr) == (r["A"] >= thr)
-            print(f"  {hname}: {100.0 * hit / max(tot, 1):.2f}%  n={tot}")
+            print(f"  {hname}: {100.0 * hit / max(tot, 1):.2f}%  n={tot}  [OUTCOME basis]")
     analyze_panel_b(settled, params_for(rows)[0])
 
 

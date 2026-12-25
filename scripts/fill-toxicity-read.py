@@ -628,7 +628,7 @@ def main():
         c, h = boot_auc_ci(y, vals, reps=min(args.boot, 500))
         rows.append((label, a, c, h, sum(1 for v in vals if v is not None)))
     rows.sort(key=lambda r: -abs(r[1] - 0.5))
-    print(f"{'feature':38s} {'AUC':>6s}  {'95% CI':>15s}    n")
+    print(f"{'feature':38s} {'AUC':>6s}  {'95% CI':>15s}    n  [MARK basis]")
     for label, a, c, h, nv in rows:
         print(f"{label:38s} {a:6.3f}  [{f3(c):>6s},{f3(h):>6s}]  {nv:4d}")
 
@@ -680,7 +680,7 @@ def main():
     p0 = predict(w0, B0)
     auc0 = auc(yte, p0)
     c0, h0 = boot_auc_ci(yte, p0, reps=args.boot)
-    print(f"\nM0 PRICE-BAND-ONLY BASELINE ({len(n0)} params): OOS AUC {f4(auc0)} "
+    print(f"\nM0 PRICE-BAND-ONLY BASELINE ({len(n0)} params): OOS AUC {f4(auc0)} [MARK basis] "
           f"[{f3(c0)}, {f3(h0)}]")
     print(f"   band edges (price quantiles 20/40/60/80): {[round(e, 3) if e is not None else None for e in band_edges]}")
 
@@ -713,7 +713,7 @@ def main():
         cm, hm = boot_auc_ci(yte, pm, reps=args.boot)
         models.append(dict(name=nm, spec=spec, w=wm, names=namem, auc=am,
                            ci=(cm, hm), pred=pm, filltime="FILL-TIME" in nm))
-        print(f"{nm:32s} OOS AUC {f4(am)} [{f3(cm)}, {f3(hm)}]   "
+        print(f"{nm:32s} OOS AUC {f4(am)} [{f3(cm)}, {f3(hm)}] [MARK basis]   "
               f"({len(namem)} params, lam={lam})")
 
     scored = [m for m in models if m["auc"] is not None and not m["filltime"]]
@@ -726,16 +726,16 @@ def main():
     print(f"\n--- vs baseline (decision-time models only) ---")
     for m in scored:
         d = None if auc0 is None else m["auc"] - auc0
-        print(f"  {m['name']:32s} OOS AUC {f4(m['auc'])}  minus M0 = {f4(d)}")
+        print(f"  {m['name']:32s} OOS AUC {f4(m['auc'])}  minus M0 = {f4(d)}  [MARK basis]")
     if fill_only:
         m = fill_only[0]
         d = None if auc0 is None else m["auc"] - auc0
-        print(f"  {m['name']:32s} OOS AUC {f4(m['auc'])}  minus M0 = {f4(d)}  "
+        print(f"  {m['name']:32s} OOS AUC {f4(m['auc'])}  minus M0 = {f4(d)}  [MARK basis] "
               f"(NOT usable to gate a quote -- slippage is known only after the fill)")
     d, dl, dh = boot_diff_ci(yte, best["pred"], p0, reps=args.boot)
     print(f"\nBEST decision-time model = {best['name']}")
-    print(f"  dAUC vs price-band baseline = {f4(d)}  95% CI [{f3(dl)}, {f3(dh)}]")
-    print(f"  pre-registered bar: dAUC > +{PRICE_BAR}")
+    print(f"  dAUC vs price-band baseline = {f4(d)}  95% CI [{f3(dl)}, {f3(dh)}]  [MARK basis]")
+    print(f"  pre-registered bar: dAUC > +{PRICE_BAR}  [MARK basis]")
     primary = dict(delta=d, lo=dl, hi=dh, auc=best["auc"], name=best["name"])
 
     # permutation null on the best model
@@ -776,7 +776,7 @@ def main():
         dd = None if (am is None or a0 is None) else am - a0
         split_results.append((frac, am, a0, dd))
         print(f"  split at {day(lab[s-1]['openedAt'])}  train={s:3d} test={n-s:3d}  "
-              f"M2 AUC {f4(am)}  M0 AUC {f4(a0)}  delta {f4(dd)}")
+              f"M2 AUC {f4(am)}  M0 AUC {f4(a0)}  delta {f4(dd)}  [MARK basis]")
 
     # ------------------------------------------------------------------ 5. label sensitivity
     print("\n=== 5. SENSITIVITY TO LABEL DEFINITION (same split, same features) ===")
@@ -809,15 +809,15 @@ def main():
     print(f"  class balance            : {kpos} adverse / {n-kpos} benign")
     print(f"  n < 500                  : {'YES -> UNDERPOWERED' if n < 500 else 'no'}")
     se = 1.2533 / math.sqrt(min(kpos, n - kpos)) if 0 < kpos < n else float("nan")
-    print(f"  Hanley-McNeil SE of an AUC at this n : ~{se:.3f} "
+    print(f"  Hanley-McNeil SE of an AUC at this n : ~{se:.3f} [MARK basis] "
           f"(a 0.02 effect is {0.02/se:.2f} SE)")
 
     deltas = [dd for _, _, _, dd in split_results if dd is not None]
     same_sign = bool(deltas) and all(dd > 0 for dd in deltas)
     print("\n=== 7. VERDICT ===")
-    print(f"  primary split (70/30) dAUC      : {f4(primary['delta'])} "
+    print(f"  primary split (70/30) dAUC      : {f4(primary['delta'])} [MARK basis] "
           f"CI [{f3(primary['lo'])}, {f3(primary['hi'])}]")
-    print(f"  split-point dAUCs               : {[round(dd,3) for dd in deltas]}")
+    print(f"  split-point dAUCs               : {[round(dd,3) for dd in deltas]}  [MARK basis]")
     print(f"  delta > {PRICE_BAR} at the primary split : "
           f"{'yes' if (primary['delta'] is not None and primary['delta'] > PRICE_BAR) else 'no'}")
     print(f"  bootstrap lower bound > 0       : "

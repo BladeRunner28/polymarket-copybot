@@ -43,6 +43,16 @@ both passes (the metric word on line 2, the console.log on line 1): join_emits()
 start line; a metric word that lives ONLY inside a SLUG or a PATH is not a metric word; the prose
 phrase "hit hard page cap" is not an arm. Measured: population 122 -> 128 files, arms 355 -> 371,
 all 371 named, 0 unnamed.
+
+2026-12-25 (Lane B, ITEM 114, card label-basis-banner-family-unverifiable): NAMING RULE TIGHTENED.
+An arm is now NAMED only if its own printed statement carries a basis token, OR a file banner names
+it AND derive() CONFIRMS that declared family against the label derivation the code computes.
+Before: 161 arms named by their own token, 247 by banner/proximity, 0 unnamed; 54 arms in 17 files
+sat under a banner derive() could not confirm (fams == []) and 33 of them (13 files) carried no own
+token -- 31 named only by the unconfirmed banner, 2 only by a neighbour's token within 12 lines.
+All 33 got their own inline token read off the code (parenthetical, never the [basis X: ...] form,
+which is a BANNER). After: 194 own-token + 220 banner-confirmed, 0 UNNAMED, 0 MISMATCH,
+population 146 files / 414 arms.
 """
 import io
 import os
@@ -472,8 +482,17 @@ def header_layout_vars(lines, skip=None):
     return out
 
 
-def classify(lines, skip=None, join=False):
-    """Arms in one file: (line, text, named?) for every printed probability metric."""
+def classify(lines, skip=None, join=False, fams=None):
+    """Arms in one file: (line, text, named?) for every printed probability metric.
+
+    2026-12-25 (Lane B, card label-basis-banner-family-unverifiable): NAMED now means the arm's
+    own printed statement carries a basis token, OR a file banner names it and derive() CONFIRMS
+    that declared family against the label derivation the code actually computes. Proximity to a
+    neighbouring token line (i - last <= 12) and a banner whose family derive() cannot confirm
+    both name nothing any more: 33 arms in 13 files were named by those two routes.
+    """
+    if fams is None:
+        fams = derive(lines)
     metric, last, banner = [], -1000, None
     seq = logical_py(lines, skip) if join else [(i, l, i, None) for i, l in enumerate(lines, 1)
                                                 if i not in (skip or set())]
@@ -517,7 +536,7 @@ def classify(lines, skip=None, join=False):
                            for h in fmthelp):
             if NOT_ARM.search(s) or NOT_ARM2.search(s) or be_only(s):
                 continue
-            named = (i - last <= 12) or banner is not None
+            named = bool(TOKEN_RE.search(s)) or (banner is not None and banner in fams)
             metric.append((i, s, named))
             continue
         header = HEADER_HIT.search(s)
@@ -538,7 +557,7 @@ def classify(lines, skip=None, join=False):
         if not header and not (METRIC.search(SLUG.sub(" ", PATHLIKE.sub(" ", s)))
                                or HITARM.search(SLUG.sub(" ", PATHLIKE.sub(" ", s)))):
             continue
-        named = (i - last <= 12) or banner is not None
+        named = bool(TOKEN_RE.search(s)) or (banner is not None and banner in fams)
         metric.append((i, s, named))
     unnamed = [(i, s) for i, s, named in metric if not named]
     return metric, unnamed
@@ -758,9 +777,9 @@ def audit(root):
         py = rel.endswith(".py")
         if not py:
             lines = join_emits(lines, skip)
-        metric, unnamed = classify(lines, skip, join=py)
-        banner = file_banner(lines, skip, py)
         fams = derive(lines)
+        metric, unnamed = classify(lines, skip, join=py, fams=fams)
+        banner = file_banner(lines, skip, py)
         # 2026-11-30 (Lane B): a file measured ZERO times is not a clean file. If the only place
         # it prints its metric is a column header whose values land on the rows below, name it.
         if not metric:
@@ -848,6 +867,7 @@ def self_test():
         len(fh) == 1 and len(fhu) == 1)
     fhn, fhnu = classify(['def fmt_ex(r):',
                           '    return f"n={n:4d} hit={hit:5.1f}% px={px:.3f}"', '',
+                          'y = 1 if finalOutcome == "Yes" else 0',
                           'print("[basis OUTCOME: venue label]")',
                           'print(f"  {bl}  {fmt_ex(excess_ci(s))}")'], join=True)
     arm("...and is clean once a banner names the file", len(fhn) == 1 and not fhnu)
@@ -865,7 +885,8 @@ def self_test():
                         '      f"actual {won/len(res)*100:.1f}%")'], join=True)
     arm("a breakeven line that ALSO prints the ACTUAL rate is counted AND fails unnamed",
         len(ac) == 1 and len(acu) == 1)
-    acn, acnu = classify(['print("[basis OUTCOME: venue winner]")',
+    acn, acnu = classify(['y = 1 if finalOutcome == "Yes" else 0',
+                          'print("[basis OUTCOME: venue winner]")',
                           'print(f"  break-even hit rate = mean price {bk*100:.1f}%; actual {w*100:.1f}%")'],
                          join=True)
     arm("...and is clean once a banner names it", len(acn) == 1 and not acnu)
@@ -885,7 +906,8 @@ def self_test():
     hr, hru = classify(['print(f"   <0.20 n= 111 ROI= +20.9% hitR={h:>4.1f}% avgPx=0.113")'])
     arm("hitR= form (invisible before 2026-12-17) is counted AND fails unnamed",
         len(hr) == 1 and len(hru) == 1)
-    hrn, hrnu = classify(['print("[basis EXIT: realizedPnl sign]")',
+    hrn, hrnu = classify(['won = 1 if realizedPnl > 0 else 0',
+                          'print("[basis EXIT: realizedPnl sign]")',
                           'print(f"   <0.20 n= 111 ROI= +20.9% hitR={h:>4.1f}% avgPx=0.113")'])
     arm("...and is clean once a banner names it", len(hrn) == 1 and not hrnu)
     arm("derive sees a single-quoted unspaced pnl comparison as EXIT",
@@ -900,7 +922,8 @@ def self_test():
                         "    print(f\"  {'x':13}{'1':>7}\")"], join=True)
     arm("a header-variable table (invisible before 2026-12-19) is counted AND fails unnamed",
         len(hv) == 1 and len(hvu) == 1)
-    hvn, hvnu = classify(['print("[basis OUTCOME: venue winner]")',
+    hvn, hvnu = classify(['y = 1 if finalOutcome == "Yes" else 0',
+                          'print("[basis OUTCOME: venue winner]")',
                           "def bands(legs):",
                           "    hdr = f\"  {'lane':13}{'labHit':>7}{'tokHit':>7}\"",
                           "    print(hdr)"], join=True)
@@ -921,6 +944,7 @@ def self_test():
             "scripts/zz-new-instrument.py" in rels)
         arm("...and FAILS the gate while unnamed", any("zz-new" in f[0] for f in fails))
         open(os.path.join(td, "scripts", "zz-new-instrument.py"), "w").write(
+            'y = 1 if finalOutcome == "Yes" else 0\n'
             'print("[basis OUTCOME: venue winner]")\nprint(f"  AUC {auc:.4f} hit {hit:.1f}%")\n')
         _, fails2 = audit(td)[:2]
         arm("...and PASSES once the banner names it",
@@ -1009,6 +1033,7 @@ def self_test():
         arm("...and FAILS the gate while it names no basis",
             any(f[0] == "src/lib/zz-split3.ts" for f in fails8))
         with open(os.path.join(td, "src", "lib", "zz-split3.ts"), "w") as fh:
+            fh.write('const y = row.realizedPnl > 0 ? 1 : 0;\n')
             fh.write('console.log("[basis EXIT: pnl>0]")\n')
             fh.write("console.log(\n")
             fh.write("  `  AUC ${fmt(a)} Brier ${fmt(b)}`\n")
@@ -1035,6 +1060,7 @@ def self_test():
             t9[0] == 1)
         arm("...and FAILS while it names no basis", any(f[0].endswith("zz-cont.py") for f in fails9))
         with open(os.path.join(td, "scripts", "zz-cont.py"), "w") as fh:
+            fh.write('y = 1 if finalOutcome == "Yes" else 0\n')
             fh.write('print("[basis OUTCOME: venue winner]")\n')
             fh.write('print(f"  band {b:8s} n={len(s):4d} "\n')
             fh.write('      f"hit {100*h/len(s):5.1f}%")\n')
@@ -1083,7 +1109,8 @@ def self_test():
     # 2026-12-24 (Lane B, card label-basis-banner-covers-other-arms): the FILE-level banner
     # read was line-based for .py while the arm scan was statement-based, so a banner printed
     # as a multi-line print was invisible (measured: refusal-counterfactual.py, 6 arms).
-    mb = ['print(', '    "[basis OUTCOME: multi-line banner, names the arms below]"', ')',
+    mb = ['y = 1 if finalOutcome == "Yes" else 0',
+          'print(', '    "[basis OUTCOME: multi-line banner, names the arms below]"', ')',
           'print(f"  hit {x:.1f}%")']
     mb_metric, mb_un = classify(mb, string_lines(mb), join=True)
     arm("a multi-line print banner names its arms",
@@ -1092,6 +1119,19 @@ def self_test():
     arm("...and a multi-line banner inside a docstring still names nothing",
         len(classify(docb, string_lines(docb), join=True)[1]) == 1
         and file_banner(docb, string_lines(docb), True) is None)
+    # 2026-12-25 (Lane B, card label-basis-banner-family-unverifiable): a banner whose declared
+    # family derive() cannot confirm no longer names anything.
+    unb, unbu = classify(['print("[basis OUTCOME: venue winner]")', 'print(f"  hit {h:.1f}%")'],
+                         join=True)
+    arm("a banner whose family derive() cannot confirm leaves the arm UNNAMED",
+        len(unb) == 1 and len(unbu) == 1)
+    conb, conbu = classify(['y = 1 if tok.get("winner") == "Yes" else 0',
+                            'print("[basis OUTCOME: venue winner]")',
+                            'print(f"  hit {h:.1f}%")'], join=True)
+    arm("...and the same banner NAMES it once derive() confirms the family",
+        len(conb) == 1 and not conbu)
+    own, ownu = classify(['print(f"  hit {h:.1f}%  [OUTCOME basis]")'], join=True)
+    arm("an arm's OWN inline token names it with no banner at all", len(own) == 1 and not ownu)
     print("SELF-TEST " + ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 

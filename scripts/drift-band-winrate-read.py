@@ -295,7 +295,7 @@ def main():
     print("\n   4c. CONTROL — pooled quintiles using the WHOLE-SAMPLE band win rate (LOOK-AHEAD, printed only)")
     whole = {b: (sum(1 for r in rs if r["value"] > 0) / float(len(rs)) if rs else 0.0)
              for b, rs in by_band.items()}
-    print("   whole-sample band win rates: %s"
+    print("   whole-sample band win rates [OUTCOME basis]: %s"
           % ", ".join("%s %0.2f" % (b, w) for b, w in sorted(whole.items())))
     print("   (the card forbids using these as the axis; they are here to show the arm the")
     print("    as-of discipline replaces, and to make an accidental look-ahead read visible.)")
@@ -313,9 +313,9 @@ def main():
         mono = [p["mean"] for p in pooled]
         rising = all(b >= a for a, b in zip(mono, mono[1:]))
         falling = all(b <= a for a, b in zip(mono, mono[1:]))
-        print("   pooled quintile means (low->high as-of win rate): %s"
+        print("   pooled quintile means (low->high as-of win rate, OUTCOME basis): %s"
               % " | ".join("Q%d $%+.2f (n=%d)" % (p["q"], p["mean"], p["n"]) for p in pooled))
-        print("   monotone rising with the band's as-of win rate: %s | monotone falling: %s"
+        print("   monotone rising with the band's as-of win rate [OUTCOME basis]: %s | monotone falling: %s"
               % (rising, falling))
         print("   (a POSITIVE transfer of the external claim needs the FORGONE value to RISE with the")
         print("    band win rate; a flat series is the null and adds nothing to the tolerance call.)")

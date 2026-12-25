@@ -729,9 +729,9 @@ def mirror_report():
               "edge_share": -0.08, "ci": [-0.22, 0.05]}
     against = {"legs": 53, "settled": 48, "markets": 33, "hit": "9/29", "rate": 0.310,
                "edge_share": 0.05, "ci": [-0.07, 0.20]}
-    print("   as measured  : toward %+.2f/share (%.1f%% hit) | against %+.2f/share (%.1f%% hit)"
+    print("   as measured  [EXIT basis]: toward %+.2f/share (%.1f%% hit) | against %+.2f/share (%.1f%% hit)"
           % (toward["edge_share"], 100 * toward["rate"], against["edge_share"], 100 * against["rate"]))
-    print("   after a flip : toward %+.2f/share (%.1f%% hit) | against %+.2f/share (%.1f%% hit)"
+    print("   after a flip  [EXIT basis]: toward %+.2f/share (%.1f%% hit) | against %+.2f/share (%.1f%% hit)"
           % (against["edge_share"], 100 * against["rate"], toward["edge_share"], 100 * toward["rate"]))
     print("   -> the flipped read (%.2f/share, CI [%+.2f,%+.2f]) is the SAME two cohorts"
           % (against["edge_share"], against["ci"][0], against["ci"][1]))

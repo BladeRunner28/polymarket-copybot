@@ -339,11 +339,11 @@ def main():
                  ("%.3f" % a["ci"]["hi"]) if a["ci"]["hi"] is not None else "n/a",
                  ("%.2f" % a["ci"]["p_pos"]) if a["ci"]["p_pos"] is not None else "n/a"))
     s = res["subset_n500"]
-    print("  SUBSET calibration n>=%d (n=%d): Brier rho=%s  excess rho=%s"
+    print("  SUBSET calibration n>=%d (n=%d): Brier rho=%s  excess rho=%s [OUTCOME basis]"
           % (MIN_N_SUBSET, s["n"],
              ("%.3f" % s["calibration_brier"]["rho"]) if s["calibration_brier"]["rho"] is not None else "n/a",
              ("%.3f" % s["calibration_excess_posthoc"]["rho"]) if s["calibration_excess_posthoc"]["rho"] is not None else "n/a"))
-    print("  Brier confound: corr(brier, mean price) = %.3f over n=%d wallets"
+    print("  Brier confound: corr(brier, mean price) = %.3f over n=%d wallets [OUTCOME basis]"
           % (res["brier_confound"]["corr_brier_vs_mean_price"] or 0.0, res["brier_confound"]["n"]))
     print("VERDICT (bar rho>=%.2f, CI excluding 0, primary arm): %s -- %s"
           % (v["bar"], "MET" if v["met"] else "NOT MET", v["why"]))

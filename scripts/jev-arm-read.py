@@ -326,7 +326,7 @@ def main() -> int:
             if not sub:
                 continue
             yy = [s["label"] for s in sub]
-            print(f"  {str(act):6s} n={len(sub):5d} win {pct(sum(yy) / len(yy)):>6s} "
+            print(f"  {str(act):6s} n={len(sub):5d} win {pct(sum(yy) / len(yy)):>6s} [OUTCOME basis] "
                   f"mean PnL/leg {statistics.mean([net_pnl(s['price'], s['label']) for s in sub]):+.4f}")
 
     # ---- per-category at n>=MIN_N -----------------------------------------------------------

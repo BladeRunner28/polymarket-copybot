@@ -212,7 +212,7 @@ def show(label, rows, k=3, ci=True):
     s["ci"] = cluster_ci(rows) if ci else None
     print(f"{label:30s} n={s['n']:5d} mkts={s['markets']:5d} cost=${s['cost']:9.0f} "
           f"pnl={s['pnl']:+9.0f} roi={s['roi']:+7.1f}% ex-top{k}={s['ex_topk_roi']:+7.1f}% "
-          f"win={s['win_pct']:5.1f}% be={s['be_pct'] or 0:4.1f}% CI {s['ci']}")
+          f"win={s['win_pct']:5.1f}% be={s['be_pct'] or 0:4.1f}% CI {s['ci']} [EXIT basis]")
     return s
 
 

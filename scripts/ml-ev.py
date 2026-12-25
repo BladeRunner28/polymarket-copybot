@@ -150,7 +150,7 @@ def main():
                 rows.append({"arm": label, "model": mname, "policy": tname, "n": r["n"],
                              "hit": round(r["hit"], 3), "mean_edge": round(r["mean_edge"], 4),
                              "roi": round(r["roi"], 4), "roi_ci95": ci, "pnl_per_bet": round(r["roi"], 4)})
-                print(f"  {mname:11s} {tname:8s} n={r['n']:6,} hit={r['hit']:.3f} "
+                print(f"  {mname:11s} {tname:8s} n={r['n']:6,} hit={r['hit']:.3f} [OUTCOME basis] "
                       f"edge={r['mean_edge']:+.4f} ROI={r['roi']:+.4f} CI{ci}")
 
         # control: copybot's own selection, scored with the same accounting
@@ -161,7 +161,7 @@ def main():
             rows.append({"arm": label, "model": "copybot-actual", "policy": "acted", "n": r["n"],
                          "hit": round(r["hit"], 3), "mean_edge": None,
                          "roi": round(r["roi"], 4), "roi_ci95": ci, "pnl_per_bet": round(r["roi"], 4)})
-            print(f"  {'copybot':11s} {'acted':8s} n={r['n']:6,} hit={r['hit']:.3f} "
+            print(f"  {'copybot':11s} {'acted':8s} n={r['n']:6,} hit={r['hit']:.3f} [OUTCOME basis] "
                   f"ROI={r['roi']:+.4f} CI{ci}   <-- control")
 
     out = pd.DataFrame(rows)

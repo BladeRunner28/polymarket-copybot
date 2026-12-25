@@ -74,7 +74,7 @@ function main() {
   console.log("ML-1 ISOTONIC-PRICE READ (read-only; no BAR change, no promotion)");
   console.log("[basis EXIT: label y = pnl_net_entry > 0 (our leg made money at exit) — NOT the venue winner; population = the frozen ML-1 time split (train <= 2026-08-21, test after, purged on ticket-terminal stamp), level = one deduped leg, clock = decision_at; isotonic fitted on TRAIN rows only; Brier delta = raw-price Brier minus isotonic Brier, so POSITIVE means isotonic is better]");
   console.log(
-    `  pre-registered rule: isotonic-price beats raw price by >= ${ISOTONIC_BAR} Brier on the frozen test legs -> ` +
+    `  pre-registered rule: isotonic-price beats raw price by >= ${ISOTONIC_BAR} Brier on the frozen test legs [EXIT basis] -> ` +
       "propose restating BAR as candidate-vs-price+isotonic; else raw price is defended and the question closes"
   );
   console.log(`  boundary ${new Date(BOUNDARY).toISOString()} | bootstrap ${iters} iters, seed 20261011, clustered by market_id`);
@@ -134,9 +134,9 @@ function main() {
       clearsPreRegisteredBar: passes,
     };
     console.log(`\n  VERDICT (${label.split(" — ")[0]}): test n=${isoRow.n}`);
-    console.log(`    raw price   Brier ${fmt(priceBrier)} AUC ${fmt(priceAuc)}`);
-    console.log(`    isotonic    Brier ${fmt(isoBrier)} AUC ${fmt(isoAuc)}`);
-    console.log(`    delta (price - isotonic) Brier ${fmt(delta)} CI [${fmt(ci.low)}, ${fmt(ci.high)}] P(>0) ${fmt(ci.pGreater, 3)} vs pre-registered bar ${ISOTONIC_BAR}: ${passes ? "PASS" : "FAIL"}`);
+    console.log(`    raw price   Brier ${fmt(priceBrier)} AUC ${fmt(priceAuc)} [EXIT basis]`);
+    console.log(`    isotonic    Brier ${fmt(isoBrier)} AUC ${fmt(isoAuc)} [EXIT basis]`);
+    console.log(`    delta (price - isotonic) Brier ${fmt(delta)} CI [${fmt(ci.low)}, ${fmt(ci.high)}] P(>0) ${fmt(ci.pGreater, 3)} vs pre-registered bar ${ISOTONIC_BAR} [EXIT basis]: ${passes ? "PASS" : "FAIL"}`);
     return verdict;
   };
 

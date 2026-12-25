@@ -151,14 +151,14 @@ def main(argv=None):
              100.0 * tape_sell / max(len(legs), 1)))
     for v in sorted(vert):
         c = vert[v]
-        print("  %-11s n=%4d reached=%5.1f%% sell-side=%5.1f%%"
+        print("  %-11s n=%4d reached=%5.1f%% sell-side=%5.1f%%  [MARK basis]"
               % (v, c["n"], 100.0 * c["hit"] / max(c["n"], 1), 100.0 * c["sell"] / max(c["n"], 1)))
     if spreads:
         print("BOOK ARM (>=50min coverage): n=%d  median spread %.2f  zero-spread %.1f%%"
               % (book_n, statistics.median(spreads),
                  100.0 * sum(1 for s in spreads if s <= 0) / len(spreads)))
         for k in ("taker@level", "maker@bid", "maker@bid+1c"):
-            print("  %-14s hit %d/%d = %.1f%%" % (k, book_hits[k], book_n, 100.0 * book_hits[k] / book_n))
+            print("  %-14s hit %d/%d = %.1f%%  [MARK basis]" % (k, book_hits[k], book_n, 100.0 * book_hits[k] / book_n))
     per_day = tape_sell / float(days)
     print("sell-side fill rate %.2f legs/day -> 200 legs in %.0f days (card bar: 30)"
           % (per_day, 200.0 / per_day if per_day else float("inf")))

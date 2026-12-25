@@ -298,7 +298,7 @@ def main():
         tot = sum(cost_of(l) for l in ls)
         print(f"\n  [{name}]  ${tot:,.2f} at risk in {len(ls)} legs")
         print(f"    {'tier':<8}{'legs':>5}{'cost':>10}{'share':>8}{'PnL':>10}{'ROI':>8}"
-              f"{'ROI 95% CI':>22}{'win%':>7}{'meanW':>8}{'meanL':>8}{'BE hit':>8}{'geo':>8}")
+              f"{'ROI 95% CI':>22}{'win%':>7}{'meanW':>8}{'meanL':>8}{'BE hit':>8}{'geo':>8} [EXIT basis]")
         for lo, hi, tname in TIERS:
             tl = [l for l in ls if lo <= cost_of(l) < hi]
             if not tl:
@@ -333,7 +333,7 @@ def main():
             a = anatomy(bl)
             print(f"    {bname:<20}{len(bl):>4} legs  ${bc:>8,.2f}  {money(bp):>9}  "
                   f"{pct(bp/bc*100):>7}  win {a['wr']*100:.0f}%  meanW {a['mw']:+.1f}  "
-                  f"meanL {a['ml']:+.1f}  BE {a['be']*100:.0f}%  geo {pct(a['gm']*100)}"
+                  f"meanL {a['ml']:+.1f}  BE {a['be']*100:.0f}%  geo {pct(a['gm']*100)} [EXIT basis]"
                   f"  {sorted(set(x['botId'] for x in bl))}")
     # the size distribution inside the $100 tier, by band, positions basis
     hundo = [l for l in pos if cost_of(l) >= 99.5]

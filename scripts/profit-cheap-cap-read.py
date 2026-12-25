@@ -171,7 +171,7 @@ def main():
             continue
         s = cell_stats(cell, days)
         ci = "[%+.0f,%+.0f]" % s["ci"] if s["ci"] else "n/a"
-        print("  %-13s %3d legs $%6.0f clip/leg $%5.1f  %+7.1f%%  $%+7.2f/day  hit %.0f%%  meanpx %.3f  (breakeven %.0f%%)"
+        print("  %-13s %3d legs $%6.0f clip/leg $%5.1f  %+7.1f%%  $%+7.2f/day  hit %.0f%%  meanpx %.3f  (breakeven %.0f%%) [EXIT basis]"
               % (name, s["n"], s["risk"], s["risk"] / s["n"], 100 * s["roi"], s["per_day"],
                  100 * s["hit"], s["meanpx"], 100 * s["meanpx"]))
         print("  %-13s   ex-top-1 %+7.1f%%  ex-top-3 %+7.1f%%  CI %s"
