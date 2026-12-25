@@ -44,5 +44,23 @@
   "at": "2026-12-23T20:34:00Z",
   "commit": "835b6560",
   "evidence": "SHIPPED in scripts/pm-edge-scan.py provenance_check() with --self-test 21/21 PASS. Live 2026-12-24T02:1xZ over the six scan queries (53 candidates): 5 promo-homepage repos rejected at 0 API calls, 9 clean repos kept fully verified (18 API calls); owner caches show >=100 public repos on 194-242-56-10.sslip.io per farm owner; TheWingTheWong/dutchbook preserved after excluding shared page hosts (*.github.io = 8 of 53 candidates). Two real scans after the fix: github=OK(-11 filtered, 1 unverified) then OK(-9 filtered), NEW=0. py_compile OK; tsc clean; vitest 1466/1466 in 135 files; census PASS. Follow-up carded: edge-corpus-promo-row-cleanup (8 rows already in the corpus)."
+ },
+ "rec-c9b6bdf38d7b": {
+  "at": "2026-12-22T15:10:00Z",
+  "ruleset": "v79",
+  "commit": "8f294e92",
+  "evidence": "RECORDED 2026-12-24 by the backlog worker: already executed before this run. RuleSet v79 (8f294e92) -- band-only revert of the v77 0.40-0.60 relax: c200SkipBandRange '' -> '0.4-0.6', c200MainPathMinEntryPrice 0.20 untouched. Verified live in RuleSet v82 rulesJson (c200SkipBandRange='0.4-0.6', c200MainPathMinEntryPrice=0.2). The inbox listing kept surfacing it only because no record had been written here."
+ },
+ "rec-66af948ffd79": {
+  "at": "2026-12-22T15:10:00Z",
+  "ruleset": "v79",
+  "commit": "8f294e92",
+  "evidence": "RECORDED 2026-12-24: executed as the --band-only revert path of v79 (8f294e92) \u2014 the revert touched c200SkipBandRange only and left c200MainPathMinEntryPrice 0.20 in place. Verified in the active RuleSet v82."
+ },
+ "rec-02edf6b34f1b": {
+  "at": "2026-12-24T05:10:00Z",
+  "ruleset": "v82",
+  "commit": "ffda984a",
+  "evidence": "RECORDED 2026-12-24: the STANDARD open-position cap now counts NON-DEMO legs (commit ffda984a, 'STANDARD open-position cap counts NON-DEMO legs'). Was listed as approved-but-unexecuted because the fix landed without a record here."
  }
 }

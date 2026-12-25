@@ -65,7 +65,7 @@ rows = list(
     )
 )
 print("\nPRICE ARM (p = detection mid, label = realizedPnl>0) BY POPULATION BASIS")
-print(f"  {'subset':32s} {'n':>6s} {'base wr':>8s} {'Brier':>7s} {'AUC':>7s}")
+print(f"  {'subset':32s} {'n':>6s} {'base wr':>8s} {'Brier':>7s} {'AUC':>7s}   [basis EXIT: label = realizedPnl>0]")
 
 
 def show(name, sub):

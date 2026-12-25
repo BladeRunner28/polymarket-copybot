@@ -491,7 +491,7 @@ export function readArms(
     const eAuc = list.length >= 30 ? auc(list.map((l) => l.price), eLabels) : Number.NaN;
     eraRows.push({ era, n: list.length, priceAuc: eAuc, priceAucUsable: !Number.isNaN(eAuc), seenInTrain: trainEras.has(era) });
     console.log(
-      `    era ${(trainEras.has(era) ? "" : "*")}${era.padEnd(19)} n=${String(list.length).padStart(4)} price-only AUC ${fmt(eAuc)}` +
+      `    era ${(trainEras.has(era) ? "" : "*")}${era.padEnd(19)} n=${String(list.length).padStart(4)} price-only AUC (label EXIT: pnl_net_entry>0) ${fmt(eAuc)}` +
         (Number.isNaN(eAuc) ? " (too few rows or one class — not read)" : "")
     );
   }

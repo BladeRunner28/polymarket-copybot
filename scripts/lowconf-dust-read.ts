@@ -130,7 +130,7 @@ console.log(`  dust-inclusive        ${usd(s.basis.wouldHavePnlOneBetPerMarket)}
 console.log(`  ex-dust total         ${usd(totalExDust)}`);
 console.log(`  ex-dust, ex-top-10    ${usd(totalExDust - top10)}`);
 console.log(`  mean / median / trimmed(5%) per market: ${usd(totalExDust / exDust.length)} / ${usd(quantile(pnls, 0.5))} / ${usd(trimmedMean)}`);
-console.log(`  win rate (pnl>0)      ${pct(exDust.length ? wins / exDust.length : 0)} of ${exDust.length}`);
+console.log(`  win rate [basis EXIT: pnl>0]  ${pct(exDust.length ? wins / exDust.length : 0)} of ${exDust.length}`);
 console.log(`  deciles (p10..p90)    ${[0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9].map((q) => usd(quantile(pnls, q))).join(" ")}`);
 console.log(
   `  top market            ${sortedDesc[0]?.marketId ?? "—"} ${sortedDesc[0] ? usd(sortedDesc[0].pnl) : ""}` +

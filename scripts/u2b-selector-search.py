@@ -452,7 +452,7 @@ def render(res):
              res["date_range"][1] if res["date_range"] else "?"))
     bk = res.get("book") or {}
     if bk:
-        print("book: mean %s/leg | median %s | trim10 %s | sum %s | ex-top10 %s | win %.3f"
+        print("book: mean %s/leg | median %s | trim10 %s | sum %s | ex-top10 %s | win[EXIT: pnl>0] %.3f"
               % (pct(bk["mean_pnl_per_leg"]), pct(bk["median_pnl_per_leg"]),
                  pct(bk["trimmed_mean_10pct"]), pct(bk["sum_pnl"]), pct(bk["ex_top10_sum"]),
                  bk["win_rate"]))

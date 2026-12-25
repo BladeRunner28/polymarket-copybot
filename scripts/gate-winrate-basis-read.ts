@@ -164,7 +164,7 @@ async function main() {
     );
     if (s) {
       console.log(
-        `  SETTLE book     win rate ${pct(s.rate)} (${s.wins}/${s.n}), PnL ${usd(s.pnl)} on $${Math.round(s.cost).toLocaleString("en-US")} cost — COUNTERFACTUAL hold-to-settlement at our stake, fees/slippage 0`
+        `  SETTLE book     win rate ${pct(s.rate)} (${s.wins}/${s.n}), PnL ${usd(s.pnl)} on $${Math.round(s.cost).toLocaleString("en-US")} cost — COUNTERFACTUAL hold-to-settlement at our stake, fees/slippage 0 [basis OUTCOME: hold-to-settlement at the venue's winning token]`
       );
     }
     const d = c.disagreement;

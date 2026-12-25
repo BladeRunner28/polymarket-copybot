@@ -228,7 +228,7 @@ def analyse(lane, legs, scores):
           % (sum(1 for l in legs if l["status"] == "resolved"), sum(1 for l in legs if l["status"] == "closed")))
 
     results = {}
-    print("\n   %-24s %6s %22s %8s %7s %16s" % ("score (as stored)", "AUC", "95% CI (wallet-clustered)", "MDE±", "clears", "AUC within price quintiles"))
+    print("\n   %-24s %6s %22s %8s %7s %16s" % ("score (as stored)", "AUC", "95% CI (wallet-clustered)", "MDE±", "clears", "AUC within price quintiles [AUC label EXIT: won = pnl>0]"))
     for label in list(dict.fromkeys([s[0] for s in SCORE_COLS] + ["categoryFit (token)", "entryPrice"])):
         arr = np.array(scores.get(label, []), dtype=np.float64)
         if len(arr) != n:

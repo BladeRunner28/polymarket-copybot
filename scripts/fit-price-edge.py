@@ -341,7 +341,7 @@ def main():
         ranking[mname] = float(np.mean(vals)) if vals else 9.9
     order = sorted(ranking, key=lambda k: ranking[k])
     chosen = order[0]
-    print(f"\nmodel ranking by mean Brier: " +
+    print(f"\nmodel ranking by mean Brier (label EXIT: y_win = pnl>0): " +
           ", ".join(f"{k}={ranking[k]:.4f}" for k in order) + f"  -> chosen {chosen}")
 
     # acceptance test on the chosen model, worst-case across designs

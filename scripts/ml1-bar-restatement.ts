@@ -90,7 +90,7 @@ function readPopulation(label: string, role: string, legs: Leg[]) {
       (retiredDemand.brier < 0 ? "  <-- price is already ABOVE the retired ceiling" : "")
   );
   console.log(
-    `  per-era price-only AUC on the test side (pooled ${fmt(price.auc)}): ` +
+    `  per-era price-only AUC on the test side [basis EXIT: label pnl_net_entry>0] (pooled ${fmt(price.auc)}): ` +
       eras.map((e) => `${e.era} ${fmt(e.priceAuc)} (n=${e.n})`).join(" | ")
   );
 
@@ -159,7 +159,7 @@ function main() {
   // (b) Population drift, printed rather than folded into (a).
   const drift = { auc: barPop.priceOnly.auc - RECORDED_BAR_POP.auc, brier: barPop.priceOnly.brier - RECORDED_BAR_POP.brier };
   console.log(
-    `  DRIFT on that same file today: AUC ${fmt(barPop.priceOnly.auc)} / Brier ${fmt(barPop.priceOnly.brier)} vs recorded` +
+    `  DRIFT on that same file today [basis EXIT: label pnl_net_entry>0]: AUC ${fmt(barPop.priceOnly.auc)} / Brier ${fmt(barPop.priceOnly.brier)} vs recorded` +
       ` -> ${fmt(drift.auc)} AUC / ${fmt(drift.brier)} Brier, test n=${(barPop.provenance.match(/test n=(\d+)/) ?? [])[1] ?? "n/a"} vs ${RECORDED_BAR_POP.testN} recorded` +
       ` (the export has GROWN since 2026-09-13; this is population drift, not a wrong derivation)`
   );

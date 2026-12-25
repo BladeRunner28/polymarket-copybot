@@ -400,7 +400,7 @@ def report(legs, truth, filed_summary):
         b = block(xs)
         if not b["n"]:
             continue
-        print("  %-18s n=%3d  hit %5.1f%%  breakeven %5.1f%%  excess %+5.1fpp  PnL $%+8.2f  ROI %+7.1f%%"
+        print("  %-18s n=%3d  hit %5.1f%%  breakeven %5.1f%%  excess %+5.1fpp  PnL $%+8.2f  ROI %+7.1f%%   [basis OUTCOME: won = venue tokens[].winner]"
               % (label, b["n"], b["hit"], b["breakeven"], b["excess_pp"], b["pnl"], b["roi"]))
     print("  LABEL vs TOKEN disagreements: %d of %d tickets (%.1f%%)"
           % (len(disagree), len(tok), 100.0 * len(disagree) / len(tok) if tok else 0))

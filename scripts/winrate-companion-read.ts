@@ -92,7 +92,7 @@ async function main() {
   const roiRank = std.roi > c200.roi ? "STANDARD" : "BANKROLL_200";
   console.log(`\nread (computed on the settled basis above, same clock and level):`);
   console.log(
-    `      higher win rate -> ${rateRank} (${(100 * Math.max(std.winRate, c200.winRate)).toFixed(1)}% vs ${(100 * Math.min(std.winRate, c200.winRate)).toFixed(1)}%)`
+    `      higher win rate [basis EXIT: pnl>0] -> ${rateRank} (${(100 * Math.max(std.winRate, c200.winRate)).toFixed(1)}% vs ${(100 * Math.min(std.winRate, c200.winRate)).toFixed(1)}%)`
   );
   console.log(
     `      higher ROI      -> ${roiRank} (${Math.max(std.roi, c200.roi).toFixed(1)}% vs ${Math.min(std.roi, c200.roi).toFixed(1)}%)`

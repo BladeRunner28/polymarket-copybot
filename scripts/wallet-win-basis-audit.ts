@@ -409,8 +409,8 @@ async function main() {
   console.log(`\nWALLET WIN-BASIS AUDIT — ${report.generatedAt}`);
   console.log(`population: ${report.basis.population}; clock: ${report.basis.clock}; level: ${report.basis.level}`);
   console.log(
-    `LEGS ${legs.length} closed | booked wins (settlement flag) ${bookedWins.length} (${pct(bookedWins.length, legs.length)}) | ` +
-      `settlement-known ${settled.length} -> true win rate ${pct(settled.filter((l) => truthOf(l) === true).length, settled.length)}`
+    `LEGS ${legs.length} closed | booked wins [basis OUTCOME: settlement flag] ${bookedWins.length} (${pct(bookedWins.length, legs.length)}) | ` +
+      `settlement-known ${settled.length} -> true win rate [basis OUTCOME: venue settlement] ${pct(settled.filter((l) => truthOf(l) === true).length, settled.length)}`
   );
   console.log(
     `booked a WIN on a leg that settled LOST: ${blame} | booked a LOSS on a leg that settled WON: ${missed} ` +

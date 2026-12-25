@@ -559,7 +559,7 @@ def sec_fine(legs):
             continue
         w = sum(1 for l in s if booked(l) > 0)
         print(f"      {lo:.2f}-{hi:.2f}  n={len(s):4d}  ${sum(l['simulatedPositionSize'] for l in s):7,.0f}"
-              f"  win {w/len(s)*100:5.1f}%  ROI {fmt(s):34s}")
+              f"  win {w/len(s)*100:5.1f}%  ROI {fmt(s):34s}   [EXIT: win = booked>0]")
     print("      ex-top-N, booked/deployed:")
     for b in BAND_NAMES:
         s = [l for l in legs if band_of(l["entryPrice"]) == b and deployed(l)]

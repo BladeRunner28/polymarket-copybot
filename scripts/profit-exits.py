@@ -856,7 +856,7 @@ def live_close_alpha(c, rules, ver, since="2026-10-27"):
           f"alpha < 0 means they dodged losses.")
 
     print(f"\n   {'bot':13} {'band':10} {'legs':>5} {'cost':>8} {'exited':>9} {'held':>9} "
-          f"{'alpha':>9} {'alpha%':>8} {'win%':>5}")
+          f"{'alpha':>9} {'alpha%':>8} {'win%':>5}  [win% OUTCOME basis: s_clob==1]")
     for bot in ("BANKROLL_200", "STANDARD"):
         for b in ("<0.60", "0.60-0.80", "0.80-1.00"):
             g = [l for l in got if l["bot"] == bot and l["band"] == b]

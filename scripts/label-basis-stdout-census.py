@@ -705,6 +705,39 @@ def discover(root, extra=None, dirs=None, exts=None):
     return out
 
 
+def file_banner(lines, skip, py):
+    """The LAST declaration banner this file prints (None if it prints none).
+
+    2026-12-24 (Lane B, card label-basis-banner-covers-other-arms): the arm scan for .py
+    already reads LOGICAL statements (logical_py), but the FILE-level banner read below it
+    still read ONE PHYSICAL LINE, so a banner printed as
+        print(
+            "[basis OUTCOME: ...]"
+        )
+    (scripts/refusal-counterfactual.py L239-243) was invisible: the row printed decl "-" and
+    the banner-vs-family MISMATCH check was skipped. Measured before: 1 file / 6 arms in the
+    gated population carried a correct banner the detector never saw. .ts/.js/.sh lines are
+    already join_emits()-joined by the caller, so the physical scan is kept for them.
+    """
+    banner = None
+    if py:
+        for _i, s, _e, names in logical_py(lines, skip):
+            if names is not None and "print" in names:
+                d = DECL.search(s)
+                if d:
+                    banner = d.group(1).upper()
+        return banner
+    for i, l in enumerate(lines, 1):
+        if i in skip:
+            continue
+        s = l.strip()
+        if s and s[0] not in ("#", "*") and EMIT.search(s):
+            d = DECL.search(s)
+            if d:
+                banner = d.group(1).upper()
+    return banner
+
+
 def audit(root):
     """Full run: (rows, failures, totals). rows = (rel, basis, arms, named, unnamed, banner, fams)."""
     pop = dict(discover(root))
@@ -726,15 +759,7 @@ def audit(root):
         if not py:
             lines = join_emits(lines, skip)
         metric, unnamed = classify(lines, skip, join=py)
-        banner = None
-        for i, l in enumerate(lines, 1):
-            if i in skip:
-                continue
-            s = l.strip()
-            if s and s[0] not in ("#", "*") and EMIT.search(s):
-                d = DECL.search(s)
-                if d:
-                    banner = d.group(1).upper()
+        banner = file_banner(lines, skip, py)
         fams = derive(lines)
         # 2026-11-30 (Lane B): a file measured ZERO times is not a clean file. If the only place
         # it prints its metric is a column header whose values land on the rows below, name it.
@@ -1055,6 +1080,18 @@ def self_test():
         arm("...while a PROSE mention stays zero-arm, disclosed and not failed",
             t9[0] == 0 and not any("zz-table" in f[0] for f in fails9)
             and any(e[0] == "scripts/zz-table.py" for e in e9))
+    # 2026-12-24 (Lane B, card label-basis-banner-covers-other-arms): the FILE-level banner
+    # read was line-based for .py while the arm scan was statement-based, so a banner printed
+    # as a multi-line print was invisible (measured: refusal-counterfactual.py, 6 arms).
+    mb = ['print(', '    "[basis OUTCOME: multi-line banner, names the arms below]"', ')',
+          'print(f"  hit {x:.1f}%")']
+    mb_metric, mb_un = classify(mb, string_lines(mb), join=True)
+    arm("a multi-line print banner names its arms",
+        len(mb_metric) == 1 and not mb_un and file_banner(mb, string_lines(mb), True) == "OUTCOME")
+    docb = ['"""', 'print("[basis EXIT: docstring, never runs]")', '"""', 'print(f"  hit {x:.1f}%")']
+    arm("...and a multi-line banner inside a docstring still names nothing",
+        len(classify(docb, string_lines(docb), join=True)[1]) == 1
+        and file_banner(docb, string_lines(docb), True) is None)
     print("SELF-TEST " + ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 

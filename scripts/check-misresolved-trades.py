@@ -37,4 +37,4 @@ for outcome, cond, q, pnl in rows:
     print(f"   -> winning token(s): {winners}")
     lab = outcome.strip().upper()
     hit = any(lab and (lab in str(w).upper() or str(w).upper() in lab) for w in winners)
-    print(f"   -> label matches winner: {hit}")
+    print(f"   -> label matches winner: {hit}   [basis OUTCOME: label vs the venue's winning token]")
