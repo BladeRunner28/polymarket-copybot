@@ -358,14 +358,25 @@ def scan(mkts, events, books, size):
 
 
 def summarize(name, rows):
-    """Per-class summary, split by the share size the VWAP was priced at."""
+    """Per-class summary, split by the share size the VWAP was priced at.
+
+    DENOMINATORS (2026-12-25 audit): `rows` here is the size-slice concatenation, so
+    len(rows) counts a market once per size (4x for 4 sizes) and a monotone LADDER PAIR
+    once per pair (one row per (easy, hard) leg pair, several pairs share one easy leg).
+    - n        : size-slice rows (kept for compat; NOT a population count)
+    - n_rows   : same thing, explicitly labelled
+    - n_instants: distinct r["k"] -- a market (binary/negrisk) or ladder-pair (monotone)
+    - instants_net_edge_ge_*: distinct r["k"] clearing the bar at ANY size, i.e. the
+      count the pre-registered ADOPT bar is written in. (Was max-over-size of row counts.)
+    """
     if not rows:
-        return {"class": name, "n": 0, "by_size": {}}
+        return {"class": name, "n": 0, "n_rows": 0, "n_instants": 0, "by_size": {}}
     by_size = {}
     for r in rows:
         by_size.setdefault(r.get("size"), []).append(r)
 
-    out = {"class": name, "n": len(rows), "by_size": {}}
+    out = {"class": name, "n": len(rows), "n_rows": len(rows),
+           "n_instants": len({r["k"] for r in rows}), "by_size": {}}
     for sz in sorted(k for k in by_size if k is not None):
         sub = by_size[sz]
         edges = [r["edge_pct"] for r in sub]
@@ -378,8 +389,8 @@ def summarize(name, rows):
             "median_edge_pct": round(statistics.median(edges), 4),
             "best_edge_pct": best["edge_pct"],
             "best_example": (best.get("q") or best["k"])[:110],
-            "instants_net_edge_ge_1pct": sum(1 for r in sub if r["edge_pct"] >= 1.0),
-            "instants_net_edge_ge_2pct": sum(1 for r in sub if r["edge_pct"] >= 2.0),
+            "instants_net_edge_ge_1pct": len({r["k"] for r in sub if r["edge_pct"] >= 1.0}),
+            "instants_net_edge_ge_2pct": len({r["k"] for r in sub if r["edge_pct"] >= 2.0}),
             "ci90_mean_edge_pct": bootstrap_ci(edges, clusters),
         }
     # headline = the size with the best achievable net edge
@@ -390,15 +401,15 @@ def summarize(name, rows):
         "best_edge_pct": head["best_edge_pct"],
         "min_net": min(v["min_net"] for v in out["by_size"].values()),
         "min_gross": min(v["min_gross"] for v in out["by_size"].values()),
-        "instants_net_edge_ge_1pct": max(v["instants_net_edge_ge_1pct"] for v in out["by_size"].values()),
-        "instants_net_edge_ge_2pct": max(v["instants_net_edge_ge_2pct"] for v in out["by_size"].values()),
+        "instants_net_edge_ge_1pct": len({r["k"] for r in rows if r["edge_pct"] >= 1.0}),
+        "instants_net_edge_ge_2pct": len({r["k"] for r in rows if r["edge_pct"] >= 2.0}),
     })
     return out
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--quiet", action="store_true", help="print nothing unless a candidate clears 1%")
+    ap.add_argument("--quiet", action="store_true", help="print nothing unless a candidate clears 1 pct net edge")
     ap.add_argument("--no-write", action="store_true", help="do not append to data/pm-logic-arb-probe.json")
     args = ap.parse_args()
 
@@ -467,9 +478,9 @@ def main():
         if not s.get("n"):
             print("  %-22s n=0 (no priced sample this pass)" % name)
             continue
-        print("  %-22s n=%-5d best net edge %+7.2f%% at %gsh | min gross %.4f min net %.4f | "
+        print("  %-22s rows=%-5d instants=%-4d best net edge %+7.2f%% at %gsh | min gross %.4f min net %.4f | "
               "instants >=1%%: %d >=2%%: %d"
-              % (name, s["n"], s["best_edge_pct"], s["best_size"], s["min_gross"], s["min_net"],
+              % (name, s["n_rows"], s["n_instants"], s["best_edge_pct"], s["best_size"], s["min_gross"], s["min_net"],
                  s["instants_net_edge_ge_1pct"], s["instants_net_edge_ge_2pct"]))
         for sz in sorted(s["by_size"], key=float):
             v = s["by_size"][sz]
@@ -478,6 +489,8 @@ def main():
     print("  bar: ADOPT >= %d instants at >= %.1f%% net edge w/ CI90 low > 0 | REFUTE if 0 instants >= %.1f%% "
           "over %d days" % (BAR["adopt_min_distinct_instants"], BAR["adopt_min_net_edge_pct"],
                             BAR["refute_if_zero_instants_above_net_edge_pct"], BAR["refute_window_days"]))
+    print("  basis: rows = market x size-slice rows; instants = distinct markets (MONOTONE_LADDER:"
+          " distinct ladder pairs, not markets); this run only -- the 7-day bar needs the runs[] history")
     print("  instants clearing net edge >= 1.0%% across all three classes: %d" % total_above)
     return 0
 
