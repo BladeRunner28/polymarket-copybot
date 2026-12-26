@@ -37,6 +37,16 @@ PRE-REGISTERED BAR (frozen 2026-12-23; do not edit without a revision note)
 USAGE
   python3 scripts/pm-logic-arb-probe.py            # one pass, appends a run to the JSON
   python3 scripts/pm-logic-arb-probe.py --quiet    # no stdout unless a candidate clears 1%
+  python3 scripts/pm-logic-arb-probe.py --verdict  # read runs[] and evaluate the bar
+                                                    # (--quiet --verdict: print only a decision)
+
+VOID RUNS (2026-12-26 audit)
+  get_json returns None after its retries, load_markets/load_events then break and return [],
+  fetch_books returns {} — so a total data-source outage produced a run with markets=0 books=0,
+  every class n=0, "0 instants >= 1%" and exit 0 (silent under --quiet). Seven of those days
+  satisfy the REFUTE bar ("ZERO instants ... over >= 7 days") on a sample of NOTHING. Such a run
+  is now recorded with void=true and exits 2, so the wrapper's failure path fires, and the verdict
+  pass excludes void runs and refuses to evaluate a window that does not hold 7 priced days.
 """
 import argparse
 import json
@@ -368,9 +378,13 @@ def summarize(name, rows):
     - n_instants: distinct r["k"] -- a market (binary/negrisk) or ladder-pair (monotone)
     - instants_net_edge_ge_*: distinct r["k"] clearing the bar at ANY size, i.e. the
       count the pre-registered ADOPT bar is written in. (Was max-over-size of row counts.)
+    - instants_ge_1pct_ids / instants_ge_2pct_ids: the distinct `k` ids that clear the bar, at any
+      size. Ids (not just counts) so a verdict pass can UNION them across the 7-day window — a
+      market is re-observed every day, so adding daily counts would double-count it (2026-12-26).
     """
     if not rows:
-        return {"class": name, "n": 0, "n_rows": 0, "n_instants": 0, "by_size": {}}
+        return {"class": name, "n": 0, "n_rows": 0, "n_instants": 0, "by_size": {},
+                "instants_ge_1pct_ids": [], "instants_ge_2pct_ids": []}
     by_size = {}
     for r in rows:
         by_size.setdefault(r.get("size"), []).append(r)
@@ -403,14 +417,96 @@ def summarize(name, rows):
         "min_gross": min(v["min_gross"] for v in out["by_size"].values()),
         "instants_net_edge_ge_1pct": len({r["k"] for r in rows if r["edge_pct"] >= 1.0}),
         "instants_net_edge_ge_2pct": len({r["k"] for r in rows if r["edge_pct"] >= 2.0}),
+        "instants_ge_1pct_ids": sorted({r["k"] for r in rows if r["edge_pct"] >= 1.0}),
+        "instants_ge_2pct_ids": sorted({r["k"] for r in rows if r["edge_pct"] >= 2.0}),
     })
     return out
+
+
+def evaluate_bar(hist, bar=None):
+    """Read the pre-registered ADOPT/REFUTE bar off the runs[] history.
+
+    Returned as (lines, decision) where decision is 'ADOPT:<class>', 'REFUTE' or None.
+
+    DENOMINATORS (2026-12-26 audit). The bar is written per DISTINCT market-instant over a >= 7-day
+    forward window. Two ways to fake a REFUTE, both closed here:
+      1. EMPTY SAMPLE. A run whose fetches failed has 0 instants >= 1% in every class, so seven dead
+         days read as "zero instants over seven days". Void runs are excluded, and the window is
+         only evaluated when it holds `refute_window_days` PRICED days.
+      2. ADDING DAILY COUNTS. A market is re-observed every day; counts must be UNIONED by instant
+         id across the window, never summed. Runs written before the id lists existed
+         (schema < 2, i.e. everything before 2026-12-26) cannot be unioned and are excluded.
+    """
+    bar = bar or BAR
+    days = int(bar["refute_window_days"])
+    classes = ("BINARY_COMPLEMENT", "NEGRISK_COMPLETE_SET", "MONOTONE_LADDER")
+    runs = hist.get("runs") or []
+    usable = [r for r in runs
+              if not r.get("void") and isinstance(r.get("classes"), dict)
+              and all("instants_ge_1pct_ids" in (r["classes"].get(c) or {}) for c in classes)]
+    lines = ["  verdict basis: level = distinct market-instant (MONOTONE_LADDER: ladder pair);"
+             " clock = runs[] window; population = all three classes, all sizes, isDemo n/a (no book)"]
+    if not usable:
+        lines.append("  verdict: NOT EVALUABLE — no usable runs (a run must be non-void and carry"
+                     " instants_ge_*_ids; %d run(s) in history, 0 usable)" % len(runs))
+        return lines, None
+    dates = sorted({(r.get("run_at") or "")[:10] for r in usable})
+    last = dates[-1]
+    import datetime as _dt
+    try:
+        last_d = _dt.date.fromisoformat(last)
+    except ValueError:
+        lines.append("  verdict: NOT EVALUABLE — unparseable run date %r" % last)
+        return lines, None
+    first_d = last_d - _dt.timedelta(days=days - 1)
+    lo_s, hi_s = first_d.isoformat(), last
+    win = [r for r in usable if lo_s <= (r.get("run_at") or "")[:10] <= hi_s]
+    win_dates = sorted({(r.get("run_at") or "")[:10] for r in win})
+    lines.append("  verdict window: %s..%s (%d calendar day(s), %d priced day(s) of %d required,"
+                 " %d run(s) in window, %d of %d runs in history excluded as void/pre-schema)"
+                 % (lo_s, hi_s, (last_d - first_d).days + 1, len(win_dates), days, len(win),
+                    len(runs) - len(usable), len(runs)))
+    if len(win_dates) < days:
+        lines.append("  verdict: NOT EVALUABLE — window incomplete (%d of %d priced days). The bar"
+                     " needs %d priced days; a void/dead run is not a zero measurement."
+                     % (len(win_dates), days, days))
+        return lines, None
+
+    union1, union2, adopt = {}, {}, []
+    for c in classes:
+        s1, s2 = set(), set()
+        for r in win:
+            cc = r["classes"].get(c) or {}
+            s1.update(cc.get("instants_ge_1pct_ids") or [])
+            s2.update(cc.get("instants_ge_2pct_ids") or [])
+        union1[c], union2[c] = s1, s2
+        ci_pair, ci_note = None, "no CI (fewer than 3 clusters)"
+        if len(s2) >= int(bar["adopt_min_distinct_instants"]):
+            best_run = max(win, key=lambda r: len(((r["classes"].get(c) or {}).get("instants_ge_2pct_ids") or [])))
+            cc = best_run["classes"].get(c) or {}
+            sz = cc.get("best_size")
+            if sz is not None:
+                ci_pair = ((cc.get("by_size") or {}).get("%g" % float(sz)) or {}).get("ci90_mean_edge_pct")
+                ci_note = "CI90 %s from run %s at %gsh" % (ci_pair, best_run.get("run_at"), float(sz))
+        low_ok = bool(ci_pair) and ci_pair[0] > 0
+        lines.append("  %-22s distinct instants >=1%%: %-3d  >=2%%: %-3d  (ADOPT needs %d at >=2%%"
+                     " with CI low > 0; %s; low>0=%s)"
+                     % (c, len(s1), len(s2), int(bar["adopt_min_distinct_instants"]), ci_note, low_ok))
+        if len(s2) >= int(bar["adopt_min_distinct_instants"]) and low_ok:
+            adopt.append(c)
+    if adopt:
+        return lines, "ADOPT:" + adopt[0]
+    if sum(len(v) for v in union1.values()) == 0:
+        return lines, "REFUTE"
+    return lines, None
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quiet", action="store_true", help="print nothing unless a candidate clears 1 pct net edge")
     ap.add_argument("--no-write", action="store_true", help="do not append to data/pm-logic-arb-probe.json")
+    ap.add_argument("--verdict", action="store_true",
+                    help="evaluate the pre-registered bar over runs[] (with --quiet: print only a decision)")
     args = ap.parse_args()
 
     started = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -451,6 +547,20 @@ def main():
                       for n in ("BINARY_COMPLEMENT", "NEGRISK_COMPLETE_SET", "MONOTONE_LADDER"))
     summary["instants_net_edge_ge_1pct_all"] = total_above
 
+    # VOID guard (2026-12-26 audit): a run that fetched nothing is NOT a clean zero.
+    priced_instants = sum(summary["classes"][n].get("n_instants", 0)
+                          for n in ("BINARY_COMPLEMENT", "NEGRISK_COMPLETE_SET", "MONOTONE_LADDER"))
+    summary["priced_instants"] = priced_instants
+    void_reason = None
+    if not mkts:
+        void_reason = "no markets returned by gamma (fetch failed or empty) — markets_seen=0"
+    elif not books:
+        void_reason = "no order books returned by CLOB — books_fetched=0"
+    elif priced_instants == 0:
+        void_reason = "no priced instants: every class came back empty after the VWAP pass"
+    summary["void"] = bool(void_reason)
+    summary["void_reason"] = void_reason
+
     if not args.no_write:
         path = os.path.abspath(OUT_PATH)
         hist = {"bar": BAR, "runs": [], "first_run_at": started}
@@ -468,6 +578,38 @@ def main():
         with open(tmp, "w") as fh:
             json.dump(hist, fh, indent=1)
         os.replace(tmp, path)
+
+    if void_reason:
+        # A VOID run measures nothing. Under --quiet the old code returned 0 here, so a total
+        # data-source outage was recorded as a clean "0 instants >= 1%" day (2026-12-26 audit).
+        print("pm-logic-arb-probe VOID %s: %s (markets=%d books=%d priced_instants=%d). "
+              "This run measured NOTHING — it is recorded with void=true and is NOT a clean zero; "
+              "the REFUTE bar needs a priced sample." % (started, void_reason, len(mkts), len(books),
+                                                        priced_instants))
+        return 2
+
+    if args.verdict:
+        try:
+            with open(os.path.abspath(OUT_PATH)) as fh:
+                hist_read = json.load(fh)
+        except (ValueError, IOError) as exc:
+            print("  verdict: NOT EVALUABLE — cannot read %s (%s)" % (OUT_PATH, exc))
+            return 1
+        vlines, decision = evaluate_bar(hist_read)
+        if decision or not args.quiet:
+            for ln in vlines:
+                print(ln)
+            if decision and decision.startswith("ADOPT:"):
+                print("  BAR MET — ADOPT %s: >= %d distinct market-instants at >= %.1f%% net edge in"
+                      " a >= %d-day window with a market-clustered CI90 low > 0. Raise it; do not"
+                      " write a RuleSet from a probe." % (
+                          decision.split(":", 1)[1], int(BAR["adopt_min_distinct_instants"]),
+                          float(BAR["adopt_min_net_edge_pct"]), int(BAR["refute_window_days"])))
+            elif decision == "REFUTE":
+                print("  BAR MET — REFUTE the logic-arb family: ZERO distinct market-instants >= %.1f%%"
+                      " net edge in all three classes across %d priced days. Retire the probe."
+                      % (float(BAR["refute_if_zero_instants_above_net_edge_pct"]),
+                         int(BAR["refute_window_days"])))
 
     if args.quiet and total_above == 0:
         return 0
@@ -490,7 +632,8 @@ def main():
           "over %d days" % (BAR["adopt_min_distinct_instants"], BAR["adopt_min_net_edge_pct"],
                             BAR["refute_if_zero_instants_above_net_edge_pct"], BAR["refute_window_days"]))
     print("  basis: rows = market x size-slice rows; instants = distinct markets (MONOTONE_LADDER:"
-          " distinct ladder pairs, not markets); this run only -- the 7-day bar needs the runs[] history")
+          " distinct ladder pairs, not markets); this run only -- the 7-day bar is evaluated over"
+          " runs[] by --verdict (the daily wrapper runs --quiet --verdict)")
     print("  instants clearing net edge >= 1.0%% across all three classes: %d" % total_above)
     return 0
 
