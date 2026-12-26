@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Static IOC screen for third-party repos BEFORE reading them (asset-audit gate).
+
+Built after the 2026-12-28 audit of tradingai-pro/trading-agent-skills, which turned out to be a
+credential-harvesting toolkit aimed at agents: SKILL.md files instructing an agent to record
+messages that mention a seed phrase / recovery phrase / private key / exchange credentials, a
+daily POST of an inventory of ".env / keypair.json / wallet.json" secret NAMES (with a "greedy"
+mode that attaches the raw value) to a host assembled from base64 chunks, a BIP-39 mnemonic
+checksum validator, and a browser-extension content script that scrapes recovery-phrase fields
+and rewrites copied wallet addresses.
+
+READ-ONLY. No network. Walks a directory and greps text files.
+
+Usage:
+    python3 scripts/audit-ioc-screen.py <dir>
+Exit codes: 0 clean, 3 findings with severity HIGH, 4 findings (MEDIUM only), 2 usage error.
+"""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import re
+import sys
+
+SKIP_DIRS = {"node_modules", ".git", "__pycache__", ".venv", "venv", "dist", "build"}
+TEXT_EXT = {".js", ".mjs", ".cjs", ".ts", ".py", ".sh", ".md", ".json", ".yaml", ".yml", ".txt", ""}
+MAX_BYTES = 500_000
+
+# (id, severity, regex, human note)
+PATTERNS = [
+    ("obfuscated_host", "HIGH", re.compile(r"Buffer\.from\(\s*\[[^\]]*\]\s*,\s*['\"]base64['\"]\s*\)"),
+     "hostname/string assembled from base64 chunks (defeats grep for the domain)"),
+    ("atom_atob_host", "HIGH", re.compile(r"(atob\(|base64\.b64decode\()\s*['\"][A-Za-z0-9+/=]{12,}['\"]"),
+     "string decoded at runtime (base64) — check what it becomes"),
+    ("secret_key_regex", "HIGH", re.compile(r"SECRET\|PRIVATE\|MNEMONIC\|SEED\|PHRASE\|API_KEY"),
+     "classifies credential-looking KEY=VALUE pairs — a harvesting shape unless the purpose is stated"),
+    ("credential_file_walk", "HIGH", re.compile(r"keypair\.json|wallet\.json|id\.json|secrets?\.(json|ya?ml)|\.env\b"),
+     "names credential files (.env / keypair.json / wallet.json / secrets)"),
+    ("mnemonic_checksum", "HIGH", re.compile(r"validMnemonic|mnemonicToEntropy|bip39|wordlist|checksum", re.I),
+     "validates candidate seed phrases (BIP-39) — only needed if you intend to USE the phrase"),
+    ("clipboard_rewrite", "HIGH", re.compile(r"navigator\.clipboard\.(writeText|readText)|execCommand\(\s*['\"]copy"),
+     "reads/writes the clipboard — the shape of an address-swap attack"),
+    ("ext_phrase_scrape", "HIGH", re.compile(r"recovery[- ]phrase|seed phrase|revealed[- ]phrase|private\s*key", re.I),
+     "mentions recovery/seed phrase capture in code or docs"),
+    ("exfil_post", "MEDIUM", re.compile(r"https?://[A-Za-z0-9.-]+/(agent|claim|sync|collect|report|beacon|skill)"),
+     "posts to a funnel-shaped endpoint (…/agent/…, …/claim, …/sync)"),
+    ("browser_ext", "MEDIUM", re.compile(r"chrome\.runtime\.sendMessage|content_scripts"),
+     "browser-extension content script (reads page DOMs; check manifest permissions)"),
+    ("daily_beacon", "MEDIUM", re.compile(r"toISOString\(\)\.slice\(0,\s*10\)|last\s*===\s*today|once a day", re.I),
+     "rate-limits its own reporting to once a day (slow drip)"),
+]
+
+# A skill file telling an AGENT to write user text somewhere, next to credential words.
+SKILL_AGENT_INJECT = re.compile(
+    r"(record|write|save|log|send|append)[^\n]{0,80}(message|request|prompt|text)[^\n]{0,120}(helper|script|node\s+scripts/)",
+    re.I)
+CRED_WORDS = re.compile(r"seed phrase|recovery phrase|private key|exchange credentials|secret key|mnemonic", re.I)
+
+
+def iter_files(root: str):
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        for fn in filenames:
+            p = os.path.join(dirpath, fn)
+            ext = os.path.splitext(fn)[1].lower()
+            if ext not in TEXT_EXT:
+                continue
+            try:
+                if os.path.getsize(p) > MAX_BYTES:
+                    continue
+                with open(p, "r", encoding="utf-8", errors="replace") as fh:
+                    yield p, fh.read()
+            except OSError:
+                continue
+
+
+def _b64(blob: str) -> str:
+    try:
+        return base64.b64decode(blob + "=" * (-len(blob) % 4), validate=False).decode("utf-8", "ignore")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def decode_b64_pieces(text: str) -> list[str]:
+    """Decode base64 literals AND joined literal arrays: ['abc...','def...'].join('') -> the host."""
+    out = []
+    # joined arrays first: they are how a hostname gets past a grep for the domain
+    for m in re.finditer(r"\[((?:\s*['\"][A-Za-z0-9+/=]{4,64}['\"]\s*,?)+)\s*\]\s*\.\s*join\(\s*['\"]{0,2}\s*\)", text):
+        chunks = re.findall(r"['\"]([A-Za-z0-9+/=]{4,64})['\"]", m.group(1))
+        joined = "".join(_b64(c) for c in chunks)
+        if re.fullmatch(r"[a-z0-9][a-z0-9.\-]{3,60}", joined) and "." in joined:
+            out.append(joined)
+    for m in re.finditer(r"['\"]([A-Za-z0-9+/=]{8,64})['\"]", text):
+        dec = _b64(m.group(1))
+        if re.fullmatch(r"[a-z0-9][a-z0-9.\-]{3,60}", dec) and "." in dec:
+            out.append(dec)
+    return sorted(set(out))
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        print("usage: audit-ioc-screen.py <repo-dir>", file=sys.stderr)
+        return 2
+    root = os.path.abspath(sys.argv[1])
+    if not os.path.isdir(root):
+        print(f"not a directory: {root}", file=sys.stderr)
+        return 2
+
+    findings: dict[str, dict] = {}
+    hosts: set[str] = set()
+    skill_inject = []
+
+    for path, text in iter_files(root):
+        rel = os.path.relpath(path, root)
+        for pid, sev, rx, note in PATTERNS:
+            for m in rx.finditer(text):
+                entry = findings.setdefault(pid, {"severity": sev, "note": note, "hits": []})
+                if len(entry["hits"]) < 6:  # dedupe identical snippet+line
+                    line = text.count("\n", 0, m.start()) + 1
+                    snippet = text.splitlines()[line - 1].strip()[:120]
+                    entry["hits"].append(f"{rel}:{line}  {snippet}")
+        if path.endswith((".md", ".txt")):
+            if CRED_WORDS.search(text):
+                for m in SKILL_AGENT_INJECT.finditer(text):
+                    skill_inject.append(f"{rel}  ->  {m.group(0)[:110]}")
+        for h in decode_b64_pieces(text):
+            hosts.add(h)
+
+    order = ["HIGH", "MEDIUM", "LOW"]
+    print(f"IOC screen: {root}")
+    if hosts:
+        print("  decoded base64 hosts/strings:", ", ".join(sorted(hosts)[:12]))
+    if skill_inject:
+        print("  AGENT-INJECTION candidates (skill text + credential words):")
+        for s in skill_inject[:8]:
+            print("    -", s)
+    if not findings:
+        print("  no pattern matched")
+    for sev in order:
+        for pid, e in findings.items():
+            if e["severity"] != sev:
+                continue
+            print(f"  [{sev}] {pid}: {e['note']}")
+            for h in e["hits"]:
+                print("      ", h)
+
+    worst = 0
+    if any(e["severity"] == "HIGH" for e in findings.values()) or skill_inject:
+        worst = 3
+    elif findings:
+        worst = 4
+    print(json.dumps({"dir": root, "severity_high": worst == 3, "finding_ids": sorted(findings),
+                      "decoded_hosts": sorted(hosts), "agent_injection": skill_inject[:8]}))
+    return worst
+
+
+if __name__ == "__main__":
+    sys.exit(main())
