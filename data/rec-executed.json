@@ -66,7 +66,7 @@
  "rec-51b9d2983c5c": {
   "at": "2026-12-25T20:15:00Z",
   "ruleset": "v83",
-  "commit": "PENDING",
+  "commit": "7e417514",
   "evidence": "EXECUTED 2026-12-25 20:1x CST by the backlog worker under the operator approval apr-rec-51b9d2983c5c (decided 2026-12-25T19:29:37Z via the approvals inbox): scripts/apply-v83-c200-longshot-factor-1.ts set c200LongshotBandFactor 3.5 -> 1.0 so the v81 $5 sub-0.20 band clip is the size that BOOKS. Measured pre-apply (prisma/dev.db mode=ro, BANKROLL_200 isDemo=0, level=one leg, clock=2026-12-25 20:0x CST): post-v81 (ruleSetVersion>=81) sub-0.20 legs n=5, 4 booked $17.37 (cost $74.43, 0 filled); live-era (rv>=68) fillStatus='filled' settled sub-0.20 n=57, 56 booked >$5.05, cost $2,535.19, realised -$811.23. mapBankroll200Size(5, px 0.15, longshot) 17.3671 -> 4.9620 (identical to the 0.20-0.40 band's booked $4.96). No other band, field or PaperTrade row touched. Revert: npx tsx scripts/apply-v83-c200-longshot-factor-1.ts --revert --yes."
  }
 }
