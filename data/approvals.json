@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T22:05:01-06:00",
+  "updatedAt": "2026-12-25T22:05:01-06:00",
   "counts": {
     "pending": 0,
-    "approved": 229,
+    "approved": 230,
     "declined": 1,
     "excluded": 18,
     "retired": 12
@@ -4202,6 +4202,25 @@
       "requestedBy": "copybot-backlog-worker",
       "createdAt": "2026-12-24T09:05:53-06:00",
       "decidedAt": "2026-12-25T01:12:23.741Z",
+      "decidedVia": "approvals-inbox",
+      "kanbanTaskId": null,
+      "choice": null
+    },
+    {
+      "id": "apr-rec-51b9d2983c5c",
+      "lane": "A",
+      "status": "approved",
+      "title": "Make the approved $5 sub-0.20 cap the size that books \u2014 the band map re-inflates it to $17.37 (3/3 legs since v81)",
+      "proposal": "Set c200LongshotBandFactor 3.5 -> 1.0 for the probe window (equivalently move the v81 band clip after mapBankroll200Size at src/lib/paper.ts:211 instead of before it at scripts/score-trades.ts:1143), so a short-TTR sub-0.20 leg books about $4.96 instead of $17.37. No other band moves: c200MainPathMinEntryPrice 0.20 already blocks main-path sub-0.20 entries, and the 0.20-0.40 clip already binds. Revert: field back to 3.5.",
+      "evidence": "scripts/profit-20261225.py sections A/C1-C4 (prisma/dev.db mode=ro, C-200 deduped isDemo=0). v81 (apr-rec-471f07be55d0, approved 2026-12-22 10:15Z) capped C-200 sub-0.20 at a $5 probe clip; the clip is min()'d onto the decision size 10.00 -> 5.00 and then mapBankroll200Size multiplies it by 3.5, so all 3/3 post-v81 sub-0.20 legs booked $17.37 = 3.47x cap (0 filled, 1 resolved unfilled, 2 open). In 0.20-0.40 the map is x1.0 and the cap binds: 23/23 post-v81 legs at $4.96. Cost of the gap: 36 of 37 live-era filled settled non-swarm sub-0.20 legs booked >$5.05 ($749.73 of the band's $754.70 cost); last-7d settled filled non-swarm NET is -$76.30 and the five $20.00 sub-0.20 legs opened 12-19..12",
+      "revert": "Set c200LongshotBandFactor back to 3.5 in the next RuleSet version (one field), or git revert the clip-ordering patch; the v81 approval's own revert clause is unchanged (30 filled sub-0.20 legs, keep only if clustered excess CI excludes zero on the loss side).",
+      "source": "inbox:rec-51b9d2983c5c",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-51b9d2983c5c",
+      "requestedBy": "profit-recs",
+      "createdAt": "2026-12-25T07:47:24-06:00",
+      "decidedAt": "2026-12-25T19:29:37.458Z",
       "decidedVia": "approvals-inbox",
       "kanbanTaskId": null,
       "choice": null
