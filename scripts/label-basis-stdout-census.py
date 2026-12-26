@@ -221,6 +221,39 @@ CENSUS = {
  "scripts/label-basis-audit.py": "all three, side by side (this is the oracle)",
 }
 
+# 2026-12-26 (Lane B, backlog worker ITEM 115): the ZERO-ARM disclosure below has been re-nominated
+# by every run since ITEM 97 without a per-file verdict, so "12 of 148 files measured zero times"
+# read the same on day 1 and day 30. Every zero-arm file was read line by line on 2026-12-26 and
+# given a verdict here; a zero-arm file that is NOT in this map prints UNREVIEWED, so a new one
+# cannot hide behind the list. This is a disclosure, not a failure condition: a file whose only
+# metric word sits in prose is honest, and the arm scan is the gate.
+ZERO_ARM_VERDICT = {
+    "scripts/analyze-band-exit-exemption.ts":
+        "PROSE: 0 metric word-lines; prints per-row settlementSource + dollar sums, no rate",
+    "scripts/archive-wallet-overlap.py":
+        "SQL IDENTIFIER: the only word-line is the duckdb table named `hit` (L36 build time)",
+    "scripts/archive-wallet-persistence-bandneutral.py":
+        "JSON PAYLOAD: band_table win_rate inside json.dumps; basis printed at L54 (OUTCOME olab==wlab)",
+    "scripts/archive-wallet-persistence.py":
+        "JSON PAYLOAD: overall_winrate/excess inside json.dumps; basis printed in the pre-dump banner",
+    "scripts/kalshi-1c-queue-estimate.py":
+        "PROSE: 'when hit' in a question heading (L469); prints depth shares, no win rate",
+    "scripts/kalshi-contract-equivalence.py":
+        "PROSE: 'top hit' in a matcher heading (L1134); no rate printed",
+    "scripts/label-basis-stdout-census.py":
+        "SELF: this instrument's own banner line (L1144)",
+    "scripts/page-budget-read.ts":
+        "PROSE: 'hit hard page cap' inside a paging table row (L198); prints counts, no rate",
+    "scripts/pma-refresh-baseline.py":
+        "PROSE: names the PMA analysis it shells out to (L49); prints ROWS/TRADES only",
+    "scripts/profit-cheap-clock-tenor.py":
+        "BREAKEVEN ARITHMETIC: prints 'break-even hit = mean px' (L262) beside PnL $, no observed rate",
+    "scripts/profit-fee-booking-preflight.py":
+        "PROSE: says the series' win rate stays byte-identical (L356); prints fee $ tables",
+    "scripts/winrate-companion-census.py":
+        "SELF: instrument headings + its own PASS line (L183/L194); prints no rate",
+}
+
 DISCOVERY_DIRS = ("scripts", "scripts/cron-scripts", "scripts/cron-gates", "src/lib", "src/app")
 DISCOVERY_EXTS = (".py", ".ts", ".sh", ".js")
 
@@ -1165,9 +1198,15 @@ def main(argv):
     if zero:
         print("ZERO-ARM FILES %d of %d -- measured ZERO times; PASS says NOTHING about them:"
               % (len(zero), len(rows)))
+        unrev = 0
         for rel, _a in zero:
             n = sum(1 for e in explained if e[0] == rel)
-            print("  %-58s %2d metric word-line(s), 0 arms" % (rel, n))
+            v = ZERO_ARM_VERDICT.get(rel)
+            if v is None:
+                unrev += 1
+                v = "UNREVIEWED -- read this file before trusting the zero"
+            print("  %-58s %2d metric word-line(s), 0 arms | %s" % (rel, n, v))
+        print("  zero-arm verdicts: %d reviewed, %d UNREVIEWED" % (len(zero) - unrev, unrev))
     # 2026-11-27 (Lane B): every line that carries a metric WORD and is not an arm now names the
     # rule that excluded it. The list is printed in full, so removing a file from BLIND can never be
     # a silent edit: either a basis token appeared, or one of these named rules applies.

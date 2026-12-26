@@ -110,5 +110,13 @@ for tag, tbl in (("all", "paired"), ("no_mm", "paired_nomm")):
         SELECT d, COUNT(*) wallets, ROUND(AVG(exc_a)*100,2) excA_pct, ROUND(AVG(exc_b)*100,2) excB_pct
         FROM q GROUP BY 1 ORDER BY 1""").fetchall()
 
+# 2026-12-26 (Lane B, ITEM 115): the JSON payload below carries overall_winrate / overall_excess /
+# quartile win-rate cells, all computed from win = (outcome_label == winning_outcome_label) in the
+# archive parquet -- an OUTCOME label read, NOT a PnL sign. Nothing on the payload said so.
+print("[basis OUTCOME: win_rate/excess = share of archived BUY fills whose outcome_label == "
+      "winning_outcome_label (venue label from the daily_aligned parquet, NOT realizedPnl); "
+      "excess = win - price; population = our wallets' BUY fills, labelled assets, price 0.05-0.95, "
+      "deduped by archive asset; clock = block_timestamp, halves split at each wallet's midpoint; "
+      "level = one archived fill]")
 json.dump(out, open("/tmp/arch_persistence.json", "w"), indent=1, default=str)
 print(json.dumps(out, indent=1, default=str))
