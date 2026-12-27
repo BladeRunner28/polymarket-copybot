@@ -26,6 +26,7 @@ import {
   DEFAULT_SOURCE_POLICY,
   planPages,
   markPaged,
+  weekdayHoursBetween,
   type SourceEmission,
 } from "../src/lib/source-liveness";
 
@@ -377,5 +378,69 @@ describe("planPages — the page is a state machine, not a hope", () => {
     );
     // Marking a source that is not in the state is a no-op, not a phantom entry.
     expect(markPaged({}, "ghost", NOW)).toEqual({});
+  });
+});
+
+describe("businessHoursOnly — a publication-day feed cannot emit on a weekend (2026-12-27)", () => {
+  // Measured live that Sunday: govinfo_fr_notice last wrote Fri 2026-12-25T18:23:50Z and the
+  // Federal Register documents API had 0 RULE/PRORULE documents dated 2026-12-24 … 2026-12-27
+  // (25 dated 2026-12-28). Wall silence 42.9 h, weekday silence 5.6 h.
+  const liveNow = new Date("2026-12-27T13:15:00Z");
+  const liveLast = new Date("2026-12-25T18:23:50Z");
+  const gov = (lastEmitAt: Date | null): SourceEmission => ({
+    source: "govinfo_fr_notice",
+    rows: 1_819,
+    opinionatedRows: 1,
+    windowRows: 41,
+    windowOpinionated: 1,
+    lastEmitAt,
+  });
+
+  it("weekdayHoursBetween counts Mon–Fri hours only", () => {
+    // Fri 18:23:50Z → Sat 00:00Z = 5.6 h; the weekend contributes nothing.
+    expect(weekdayHoursBetween(liveLast, liveNow)).toBeCloseTo(5.6, 1);
+    // A full Mon–Fri week is unchanged: 120 h of weekday time between two Mondays.
+    const mon = new Date("2026-12-21T00:00:00Z");
+    const nextMon = new Date("2026-12-28T00:00:00Z");
+    expect(weekdayHoursBetween(mon, nextMon)).toBeCloseTo(120, 5);
+    // Backwards and equal spans are zero, never negative.
+    expect(weekdayHoursBetween(liveNow, liveLast)).toBe(0);
+    expect(weekdayHoursBetween(liveNow, liveNow)).toBe(0);
+  });
+
+  it("the live Sunday case no longer pages — 42.9h wall is 5.6h of weekday time", () => {
+    const r = classifySource(gov(liveLast), liveNow);
+    expect(r.silentHours).toBeCloseTo(42.9, 1);
+    expect(r.policySilenceHours).toBeCloseTo(5.6, 1);
+    expect(r.status).toBe("OK");
+    expect(r.pageRequired).toBe(false);
+  });
+
+  it("a weekend alone can never trip the 24h policy, though it can on the wall clock", () => {
+    const fri20 = new Date("2026-12-25T20:00:00Z");
+    const sat23 = new Date("2026-12-26T23:00:00Z"); // 27 h wall, 4 h weekday
+    const r = classifySource(gov(fri20), sat23);
+    expect(r.silentHours).toBeCloseTo(27, 5);
+    expect(r.policySilenceHours).toBeCloseTo(4, 5);
+    expect(r.status).toBe("OK");
+  });
+
+  it("a genuinely dead weekday feed still pages, and the reason names the weekday clock", () => {
+    // Last emit Fri 12-18 18:00Z, read Mon 12-28 13:00Z: 6 h + 120 h + 13 h = 139 h weekday time.
+    const r = classifySource(gov(new Date("2026-12-18T18:00:00Z")), new Date("2026-12-28T14:00:00Z"));
+    expect(r.status).toBe("SILENT");
+    expect(r.pageRequired).toBe(true);
+    expect(r.reasons.join(" ")).toContain("weekday clock");
+    expect(r.policySilenceHours!).toBeGreaterThan(24);
+  });
+
+  it("a source on the wall clock is untouched by the weekday helper", () => {
+    // congress_gov_api keeps the wall clock: 27 h over a weekend still pages.
+    const r = classifySource(
+      { ...mk(), lastEmitAt: new Date("2026-12-25T20:00:00Z") },
+      new Date("2026-12-26T23:00:00Z")
+    );
+    expect(r.policySilenceHours).toBeCloseTo(27, 5);
+    expect(r.status).toBe("SILENT");
   });
 });

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T13:15:08.115Z",
+  "generatedAt": "2026-12-27T13:15:09.430Z",
   "windowDays": 7,
   "basis": {
     "population": "RegulatorySignal rows",
@@ -9,9 +9,28 @@
   },
   "readings": [
     {
+      "source": "govinfo_fr_notice",
+      "status": "SILENT",
+      "silentHours": 42.85527,
+      "policy": {
+        "cadenceHours": 6,
+        "maxSilenceHours": 24
+      },
+      "policyMeasured": true,
+      "rows": 1834,
+      "opinionatedRows": 3,
+      "windowRows": 127,
+      "windowOpinionated": 3,
+      "lastEmitAt": "2026-12-25T18:23:50.458Z",
+      "reasons": [
+        "SILENT 42.9h (1.8d) since 2026-12-25T18:23:50.458Z — policy 24h (4× its 6h cadence)"
+      ],
+      "pageRequired": true
+    },
+    {
       "source": "quiver_congress_trade",
       "status": "RETIRED",
-      "silentHours": 2654.4817075,
+      "silentHours": 2678.482072777778,
       "policy": {
         "cadenceHours": 6,
         "maxSilenceHours": 24
@@ -30,7 +49,7 @@
     {
       "source": "reddit_trumpstrades",
       "status": "RETIRED",
-      "silentHours": 1648.1718433333333,
+      "silentHours": 1672.172208611111,
       "policy": {
         "cadenceHours": 6,
         "maxSilenceHours": 24
@@ -47,39 +66,30 @@
       "pageRequired": false
     },
     {
-      "source": "govinfo_fr_notice",
-      "status": "OK",
-      "silentHours": 18.854904722222223,
-      "policy": {
-        "cadenceHours": 6,
-        "maxSilenceHours": 24
-      },
-      "policyMeasured": true,
-      "rows": 1834,
-      "opinionatedRows": 3,
-      "windowRows": 146,
-      "windowOpinionated": 3,
-      "lastEmitAt": "2026-12-25T18:23:50.458Z",
-      "reasons": [],
-      "pageRequired": false
-    },
-    {
       "source": "congress_gov_api",
       "status": "OK",
-      "silentHours": 0.75555,
+      "silentHours": 0.6220869444444445,
       "policy": {
         "cadenceHours": 6,
         "maxSilenceHours": 24
       },
       "policyMeasured": true,
-      "rows": 2245,
-      "opinionatedRows": 2245,
+      "rows": 2265,
+      "opinionatedRows": 2265,
       "windowRows": 120,
       "windowOpinionated": 120,
-      "lastEmitAt": "2026-12-26T12:29:48.135Z",
+      "lastEmitAt": "2026-12-27T12:37:49.917Z",
       "reasons": [],
       "pageRequired": false
     }
   ],
-  "pages": []
+  "pages": [
+    {
+      "source": "govinfo_fr_notice",
+      "status": "SILENT",
+      "reason": "SILENT 42.9h (1.8d) since 2026-12-25T18:23:50.458Z — policy 24h (4× its 6h cadence)",
+      "send": true,
+      "why": "new alarm"
+    }
+  ]
 }

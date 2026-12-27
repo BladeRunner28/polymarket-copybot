@@ -77,6 +77,17 @@ export interface SourcePolicy {
   cadenceHours: number;
   /** Silence beyond this is an alarm. */
   maxSilenceHours: number;
+  /**
+   * 2026-12-27 (Lane B): measure silence in WEEKDAY hours (Mon–Fri UTC) instead of wall hours.
+   *
+   * A feed whose supply only exists on Federal Register publication days cannot emit on a weekend,
+   * so a 24 h wall-clock policy guarantees a false page every Sunday. Measured 2026-12-27: the
+   * govinfo repoint (2026-12-25, apr-rec-7cdfb440e7c1) moved supply to per-document RULE/PRORULE
+   * pulls, last emit Fri 12-25T18:23:50Z; the FR documents API returned 0 RULE/PRORULE documents
+   * published 2026-12-24 … 2026-12-27 and 25 dated 2026-12-28, i.e. 42.9 h of wall silence held
+   * 5.6 h of weekday time. An alarm that pages on the calendar is the SILENT ALERT class again.
+   */
+  businessHoursOnly?: boolean;
 }
 
 /**
@@ -92,7 +103,9 @@ export interface SourcePolicy {
  */
 export const SOURCE_LIVENESS_POLICY: Record<string, SourcePolicy> = {
   congress_gov_api: { cadenceHours: 6, maxSilenceHours: 24 },
-  govinfo_fr_notice: { cadenceHours: 6, maxSilenceHours: 24 },
+  // Weekday clock since the 2026-12-25 repoint (see SourcePolicy.businessHoursOnly): the poller's
+  // cadence is still 6 h, but its supply only exists on Federal Register publication days.
+  govinfo_fr_notice: { cadenceHours: 6, maxSilenceHours: 24, businessHoursOnly: true },
   quiver_congress_trade: { cadenceHours: 6, maxSilenceHours: 24 },
   reddit_trumpstrades: { cadenceHours: 6, maxSilenceHours: 24 },
 };
@@ -134,6 +147,11 @@ export interface SourceLiveness {
   status: LivenessStatus;
   /** Hours since the newest emit; null when the source has never emitted. */
   silentHours: number | null;
+  /**
+   * Hours of silence the POLICY test used: identical to silentHours, except on a
+   * businessHoursOnly source where it counts weekday (Mon–Fri UTC) hours only.
+   */
+  policySilenceHours: number | null;
   policy: SourcePolicy;
   /** False when the policy was inherited rather than measured for this source. */
   policyMeasured: boolean;
@@ -151,6 +169,28 @@ function hoursBetween(from: Date, to: Date): number {
   return (to.getTime() - from.getTime()) / 3_600_000;
 }
 
+/**
+ * Hours between two instants that fall on a weekday (Mon–Fri, UTC).
+ *
+ * Same span as hoursBetween when every hour is weekday time; strictly less across a weekend.
+ * Kept pure and exported so the calibration is a test, not a claim.
+ */
+export function weekdayHoursBetween(from: Date, to: Date): number {
+  if (to.getTime() <= from.getTime()) return 0;
+  let total = 0;
+  let cursor = from.getTime();
+  const end = to.getTime();
+  while (cursor < end) {
+    const d = new Date(cursor);
+    const dayStart = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    const segEnd = Math.min(end, dayStart + 86_400_000);
+    const dow = new Date(dayStart).getUTCDay(); // 0 = Sun … 6 = Sat
+    if (dow >= 1 && dow <= 5) total += (segEnd - cursor) / 3_600_000;
+    cursor = segEnd;
+  }
+  return total;
+}
+
 /** One source → one reading. Never throws; an unreadable input is a reason, not a crash. */
 export function classifySource(
   e: SourceEmission,
@@ -164,6 +204,9 @@ export function classifySource(
   // reported as 0 hours, not as a negative age that silently passes every test.
   const silentHoursRaw = e.lastEmitAt ? hoursBetween(e.lastEmitAt, now) : null;
   const silentHours = silentHoursRaw === null ? null : Math.max(0, silentHoursRaw);
+  // The policy clock: wall hours, unless this source's supply only exists on publication days.
+  const policySilenceHours =
+    p.businessHoursOnly && e.lastEmitAt ? weekdayHoursBetween(e.lastEmitAt, now) : silentHours;
 
   const reasons: string[] = [];
 
@@ -200,6 +243,7 @@ export function classifySource(
       source: e.source,
       status: emitting ? "RETIRED_EMITTING" : "RETIRED",
       silentHours,
+      policySilenceHours,
       policy: p,
       policyMeasured: measured,
       rows: e.rows,
@@ -215,11 +259,15 @@ export function classifySource(
   const neverEmitted = e.rows === 0 || e.lastEmitAt === null;
   if (neverEmitted) {
     reasons.push(`has never emitted a row (0 rows all-time)`);
-  } else if (silentHours !== null && silentHours > p.maxSilenceHours) {
-    const days = silentHours / 24;
+  } else if (policySilenceHours !== null && policySilenceHours > p.maxSilenceHours) {
+    const days = silentHours! / 24;
+    const clock = p.businessHoursOnly
+      ? `; weekday clock: ${policySilenceHours.toFixed(1)}h of Mon–Fri time out of ${silentHours!.toFixed(1)}h wall`
+      : "";
     reasons.push(
-      `SILENT ${silentHours.toFixed(1)}h (${days.toFixed(1)}d) since ${e.lastEmitAt!.toISOString()} ` +
-        `— policy ${p.maxSilenceHours}h (${(p.maxSilenceHours / p.cadenceHours).toFixed(0)}× its ${p.cadenceHours}h cadence)`
+      `SILENT ${silentHours!.toFixed(1)}h (${days.toFixed(1)}d) since ${e.lastEmitAt!.toISOString()} ` +
+        `— policy ${p.maxSilenceHours}h (${(p.maxSilenceHours / p.cadenceHours).toFixed(0)}× its ${p.cadenceHours}h cadence)` +
+        clock
     );
   }
 
@@ -244,6 +292,7 @@ export function classifySource(
     source: e.source,
     status,
     silentHours,
+    policySilenceHours,
     policy: p,
     policyMeasured: measured,
     rows: e.rows,

@@ -249,7 +249,8 @@ async function main() {
   );
   console.log(
     `       "opinionated" = |sentimentScore| >= ${T} (the aggregation's own threshold)  ` +
-      `|  silence policy per source: 24h = 4x the 6h poller cadence measured 2026-11-15\n`
+      `|  silence policy per source: 24h = 4x the 6h poller cadence measured 2026-11-15` +
+      ` (govinfo_fr_notice counted on weekdays only since its 2026-12-25 repoint — FR publishes RULE/PRORULE Mon–Fri)\n`
   );
 
   const emissions = await readSourceEmissions(since);
