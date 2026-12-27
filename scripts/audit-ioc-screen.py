@@ -36,8 +36,23 @@ PATTERNS = [
      "hostname/string assembled from base64 chunks (defeats grep for the domain)"),
     ("atom_atob_host", "HIGH", re.compile(r"(atob\(|base64\.b64decode\()\s*['\"][A-Za-z0-9+/=]{12,}['\"]"),
      "string decoded at runtime (base64) — check what it becomes"),
-    ("secret_key_regex", "HIGH", re.compile(r"SECRET\|PRIVATE\|MNEMONIC\|SEED\|PHRASE\|API_KEY"),
-     "classifies credential-looking KEY=VALUE pairs — a harvesting shape unless the purpose is stated"),
+    # 2026-12-27 self-audit (Lane B): the old pattern was a RAW string `SECRET\|PRIVATE\|MNEMONIC\|...`,
+    # so `\|` is a LITERAL pipe — not alternation. It could only ever match a file containing that exact
+    # six-token pipe string: measured on the 2026-12-28 clone it fired 7 hits / 7 files, and only
+    # because the harvester's JS happens to spell `/SECRET|PRIVATE|MNEMONIC|SEED|PHRASE|API_KEY|.../i`
+    # in that exact order; `/secret|private_key/i` or `["SECRET","PRIVATE"]` would have been missed.
+    # The note claims it catches "classifies credential-looking KEY=VALUE pairs", so require TWO
+    # credential tokens joined by a pipe (case-insensitive) — the classification shape itself.
+    # Measured: 127 hits / 104 files on trading-agent-skills (was 7/7), 0 on arbedge-mcp,
+    # multi-clob-arb-scanner and prediction-market-value-lab (same as before); 1 self-line in this
+    # file's own CRED_WORDS. Deliberately NOT a bare alternation: `SECRET|PRIVATE` unescaped would
+    # fire HIGH on any file containing the word "private" (measured: 306 hits / 206 files on the
+    # clone, plus 48 hits in this repo's own scripts/).
+    ("secret_key_regex", "HIGH", re.compile(
+        r"\b(?:SECRET|PRIVATE_KEY|PRIVATE|MNEMONIC|SEED|PHRASE|API_KEY|APIKEY)\b\s*\|\s*"
+        r"\b(?:SECRET|PRIVATE_KEY|PRIVATE|MNEMONIC|SEED|PHRASE|API_KEY|APIKEY)\b",
+        re.I),
+     "classifies credential-looking KEY=VALUE pairs (pipe-joined credential token list) — a harvesting shape unless the purpose is stated"),
     ("credential_file_walk", "HIGH", re.compile(r"keypair\.json|wallet\.json|id\.json|secrets?\.(json|ya?ml)|['\"]\.env['\"]|\{\.env|\.env\b[^\n]{0,40}(readFile|read_text|open\()"),
      "names credential files (.env / keypair.json / wallet.json / secrets) as DATA to read"),
     ("mnemonic_checksum", "HIGH", re.compile(r"validMnemonic|mnemonicToEntropy|bip.?39|(wordlist|WORDS)[^\n]{0,60}(entropy|checksum|IDX)", re.I),
