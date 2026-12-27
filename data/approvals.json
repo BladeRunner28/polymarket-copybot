@@ -1,14 +1,36 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T22:05:01-06:00",
+  "updatedAt": "2026-12-26T22:05:02-06:00",
   "counts": {
-    "pending": 0,
-    "approved": 230,
+    "pending": 1,
+    "approved": 232,
     "declined": 1,
     "excluded": 18,
     "retired": 12
   },
   "items": [
+    {
+      "id": "apr-rec-8d2418a722dd",
+      "lane": "A",
+      "status": "pending",
+      "title": "PICK: retire or re-bar the Kalshi shadow-expectancy model \u2014 OOS selected -34.04 vs rejected +20.60",
+      "proposal": "Option (a): retire as a routing-attribution instrument \u2014 freeze data/shadow-score-model.json at the 12-22 fit, stop printing a selected/rejected split and stop quoting its in-sample +18.8% ROI. Option (b): hold to a pre-registered bar \u2014 keep accruing but auto-retire at n_settled>=60 if selected exTop1 spread stays <0.",
+      "evidence": "OOS clock since fit 2026-12-22T18:36: selected n=30 (29 settled) pnl -34.04, roi -17.2%, win 13.8%; rejected n=14 (12 settled) +20.60, roi +36.6%. Raw spread -53.7pp, exTop1 -43.7pp (sel -52.66 / rej +8.48). n_settled 29 < 30 bar so formally insufficient, but the spread flipped from +11.3pp exTop1 at the 12-25 read and is no longer one-trade noise.",
+      "revert": "No code or DB change: retiring freezes the model file and drops the split from the daily report; reinstating = re-run scripts/shadow-expectancy-model.py.",
+      "source": "inbox:rec-8d2418a722dd",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-8d2418a722dd",
+      "requestedBy": "hermes-kalshi-shadow-daily",
+      "createdAt": "2026-12-26T18:30:43-06:00",
+      "decidedAt": null,
+      "decidedVia": null,
+      "kanbanTaskId": null,
+      "options": [
+        "a|retire now \u2014 freeze model, drop selected/rejected split",
+        "b|hold to n_settled>=60 with pre-registered auto-retire if selected exTop1 spread<0"
+      ]
+    },
     {
       "id": "apr-research-xyonium-reach-mcp",
       "lane": "R",
@@ -4224,6 +4246,48 @@
       "decidedVia": "approvals-inbox",
       "kanbanTaskId": null,
       "choice": null
+    },
+    {
+      "id": "apr-rec-2b422f2634b5",
+      "lane": "A",
+      "status": "approved",
+      "title": "Fail the v45 category blacklist CLOSED when the activity row omits eventSlug (blank marketCategory)",
+      "proposal": "In src/lib/adapters/polymarket.ts:42 categoryFields() sets marketCategory only from the venue eventSlug and returns undefined otherwise; score-trades.ts:904-909 then skips BOTH the v45 category blacklist and the v45 per-slug cap because the guard is 'if (t.marketCategory && botBlacklist.includes(...))'. Fall back to the marketId slug prefix (marketId.split('-')[0]) when eventSlug is absent. One clause, no threshold/size change; it only restores the gate that already exists.",
+      "evidence": "2026-12-25 20:00:01 CDT: one copy-eligible ObservedTrade row for cs2-lvg-mornin-2026-12-25 stored marketCategory='' while every sibling row that day stored 'cs2' -> no v45 blacklist line -> C-200 booked $17.37 @0.16332 on the short-TTR lane -> filled, settled -$17.37. The same market WAS blocked as 'v45 blacklist category \"cs2\"' twice earlier the same day (14:19, 15:58). 30d: 17 blank-marketCategory copy-eligible rows of 17,047 (0.10%); 3 became paper_copy, all cs2 (-$22.33 realized). Lifetime: 116 legs copied from blank-category rows, -$604.23 realized. 'cs2' is on c200Blacklist in the active RuleSet v83.",
+      "revert": "git revert the one-clause fallback in src/lib/adapters/polymarket.ts (categoryFields) and restart copybot-monitor-score; no DB, RuleSet or trading change.",
+      "source": "inbox:rec-2b422f2634b5",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-2b422f2634b5",
+      "requestedBy": "copybot-tuning-review",
+      "createdAt": "2026-12-26T07:03:25-06:00",
+      "decidedAt": "2026-12-26T22:17:34.581Z",
+      "decidedVia": "approvals-inbox",
+      "kanbanTaskId": null,
+      "choice": null
+    },
+    {
+      "id": "apr-rec-85644e0186e4",
+      "lane": "A",
+      "status": "approved",
+      "title": "Close item 3 (the $100 clip cap) as implemented: its 40-filled-leg refutation bar can no longer accrue",
+      "proposal": "Mark approved item 3 (cap the $100 clip) CLOSED as implemented-and-dormant. Evidence: all 23 filled $100-tier legs are sub-0.20 -- the band the v81/v83 $5 cap removed -- and the tier has booked no leg >= $90 since 2026-12-02 12:29Z (24.1 days); 261 legs opened since 12-12 with a max clip of $20. Static record: 23 legs, -$809.85, -35.2% of cost = 80.9% of the gross filled loss; forward clock stuck at 6/40 filled with 0 open. No RuleSet change, no figure moves.",
+      "evidence": "scripts/profit-research-20261226.py (19/19 self-checks PASS) sections ITEM 3 REFUTATION-CLOCK REALISM and $100 CLIP; drafts/profit-research-20261226.md; ledger entry 39",
+      "revert": "n/a (bookkeeping only; reopens if any leg >= $90 books)",
+      "source": "inbox:rec-85644e0186e4",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-85644e0186e4",
+      "requestedBy": "copybot-profit-research",
+      "createdAt": "2026-12-26T08:20:09-06:00",
+      "decidedAt": "2026-12-26T22:17:53.096Z",
+      "decidedVia": "approvals-inbox",
+      "kanbanTaskId": null,
+      "options": [
+        "a|Close item 3 as implemented (recommended)",
+        "b|Keep item 3 open on the 6/40 clock"
+      ],
+      "choice": "a"
     },
     {
       "id": "apr-t_4c19adfb",
