@@ -6,7 +6,10 @@ The research agent's job is to NOTICE candidates (GitHub radar / Reddit / papers
 job is to READ them. This file is the hand-off, so an audit cannot be lost when a daily brief fails and
 cannot be duplicated when a repo resurfaces in the radar every day.
 
-  seed    [--min-stars 5] [--max-age-days 90]   enqueue radar candidates that clear the bar
+  seed    [--min-stars 5] [--max-age-days 90] [--gate-budget 24] [--self-test]
+                                                enqueue radar candidates that clear the bar (static bar +
+                                                two GitHub quality checks: >80% .html/.png tree bytes,
+                                                newest 5 commits all the Actions bot)
   add     --id owner/repo [--stars N] [--license X] [--note ...] [--force]
   pending [--limit 2]                           claim the next N items (status -> auditing)
   complete <id> --verdict V --report PATH [--recommend TEXT --decision-rule TEXT]
@@ -31,6 +34,8 @@ import fnmatch
 import re
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -88,7 +93,132 @@ def already_drafted(rid: str) -> bool:
     return False
 
 
+# --- radar seed gate quality checks (rec-073c0c5620cb, approved Lane B 2026-12-21) -------------
+# The 11-25 lori1635/krypolybot audit found the static bar (licence != none, stars >= 5,
+# pushed <= 90d) admits repos whose only "activity" is a self-committing CI bot and whose tree is
+# mostly download-page media. Two cheap rejections, both read off the GitHub API at seed time.
+GATE_API = "https://api.github.com"
+GATE_BUDGET_DEFAULT = 24          # max API calls per seed run (keyless: 60/hr)
+GATE_CALLS_PER_REPO = 3           # /repos + /git/trees + /commits
+MEDIA_EXT = (".html", ".htm", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp")
+MEDIA_BYTE_SHARE_MAX = 0.80
+BOT_AUTHORS = ("github-actions[bot]", "actions")   # the GitHub Actions automation identity
+BOT_COMMITS_N = 5
+
+
+def gh_get(url: str, timeout: int = 20) -> tuple:
+    """(json, err). Never raises -- a gate error is data, not an exception."""
+    req = urllib.request.Request(url, headers={"User-Agent": "medusa-copybot/1.0",
+                                               "Accept": "application/vnd.github+json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as fh:
+            return json.loads(fh.read()), ""
+    except urllib.error.HTTPError as e:
+        return None, "HTTP %d" % e.code
+    except Exception as e:
+        return None, "%s: %s" % (type(e).__name__, str(e)[:60])
+
+
+def media_byte_share(tree: list) -> tuple:
+    """(media share of blob bytes, total blob bytes, media bytes). Blobs only; size 0 counts as 0."""
+    blobs = [e for e in (tree or []) if e.get("type") == "blob"]
+    tot = sum(e.get("size") or 0 for e in blobs)
+    bad = sum(e.get("size") or 0 for e in blobs if str(e.get("path", "")).lower().endswith(MEDIA_EXT))
+    return ((bad / tot) if tot else 0.0), tot, bad
+
+
+def bot_only_commits(commits: list, n: int = BOT_COMMITS_N) -> bool:
+    """True only when n commits are present and every one is authored by the Actions automation."""
+    cs = (commits or [])[:n]
+    if len(cs) < n:
+        return False
+    logins = [((c.get("author") or {}).get("login") or "") for c in cs]
+    return all(l in BOT_AUTHORS for l in logins)
+
+
+def seed_gate_checks(rid: str, budget: int, gh=None) -> tuple:
+    """(reject_reason|None, gate_note|None, calls_used) for a repo that cleared the static bar.
+
+    (a) reject when >80% of tree bytes are .html/.png-class media (a download landing page);
+    (b) reject when the newest 5 commits are all authored by github-actions[bot] / the actions org
+    (pushed_at is a CI heartbeat, not human activity).
+    On an API error or an exhausted budget the repo is neither rejected nor silently dropped: it is
+    enqueued with a visible "gate-unverified (...)" note.
+    """
+    gh = gh or gh_get
+    if budget < GATE_CALLS_PER_REPO:
+        return None, "gate-unverified (budget)", 0
+    repo, err = gh(GATE_API + "/repos/" + rid)
+    if not isinstance(repo, dict):
+        return None, "gate-unverified (repo: %s)" % (err or "no json"), 1
+    br = repo.get("default_branch") or "main"
+    tree_j, terr = gh(GATE_API + "/repos/" + rid + "/git/trees/" + br + "?recursive=1")
+    if not isinstance(tree_j, dict):
+        return None, "gate-unverified (tree: %s)" % (terr or "no json"), 2
+    share, tot, bad = media_byte_share(tree_j.get("tree"))
+    if tot and share > MEDIA_BYTE_SHARE_MAX:
+        return "%.0f%% of tree bytes are .html/.png (%d/%d B)" % (share * 100, bad, tot), None, 2
+    cs, cerr = gh(GATE_API + "/repos/" + rid + "/commits?per_page=%d" % BOT_COMMITS_N)
+    if not isinstance(cs, list):
+        return None, "gate-unverified (commits: %s)" % (cerr or "no json"), 3
+    if bot_only_commits(cs):
+        return "newest %d commits are all the Actions bot (no human activity)" % BOT_COMMITS_N, None, 3
+    return None, None, 3
+
+
+def _gate_self_test() -> int:
+    """Offline boundary test: each rejection must fire on its own arm and NOT on the boundary."""
+    checks = []
+
+    def chk(name, cond):
+        checks.append((name, bool(cond)))
+
+    def tree(*pairs):
+        return [{"type": "blob", "path": p, "size": s} for p, s in pairs]
+
+    chk("media 81pct rejects", media_byte_share(tree(("a.png", 810), ("b.py", 190)))[0] > MEDIA_BYTE_SHARE_MAX)
+    chk("media 80pct is the boundary (kept)", abs(media_byte_share(tree(("a.png", 800), ("b.py", 200)))[0] - 0.8) < 1e-9)
+    chk("zero-byte tree has no share", media_byte_share(tree(("a.py", 0)))[1] == 0)
+    bot = [{"author": {"login": "github-actions[bot]"}}] * BOT_COMMITS_N
+    chk("all-bot commits reject", bot_only_commits(bot))
+    chk("actions org login rejects", bot_only_commits([{"author": {"login": "actions"}}] * BOT_COMMITS_N))
+    chk("one human commit keeps it", not bot_only_commits(bot[:4] + [{"author": {"login": "someone"}}]))
+    chk("short history keeps it", not bot_only_commits(bot[:3]))
+    chk("no commits keeps it", not bot_only_commits(None))
+
+    def fake(repo=None, tree_j=None, commits=None, err=""):
+        def gh(url):
+            if url.endswith("/repos/ok/r"):
+                return repo, err
+            if "/git/trees/" in url:
+                return tree_j, err
+            return commits, err
+        return gh
+
+    r, n, c = seed_gate_checks("ok/r", 24, fake(repo={"default_branch": "main"},
+                                                 tree_j={"tree": tree(("x.html", 900), ("x.py", 100))},
+                                                 commits=[{"author": {"login": "human"}}]))
+    chk("seed_gate_checks rejects media", r and "tree bytes" in r and n is None and c == 2)
+    r, n, c = seed_gate_checks("ok/r", 24, fake(repo={"default_branch": "main"},
+                                                 tree_j={"tree": tree(("x.py", 1000))}, commits=bot))
+    chk("seed_gate_checks rejects bot activity", r and "Actions bot" in r and c == 3)
+    r, n, c = seed_gate_checks("ok/r", 24, fake(repo={"default_branch": "main"},
+                                                 tree_j={"tree": tree(("x.py", 1000))},
+                                                 commits=[{"author": {"login": "human"}}]))
+    chk("clean repo passes with no note", r is None and n is None and c == 3)
+    r, n, c = seed_gate_checks("ok/r", 24, fake(repo=None, err="HTTP 404"))
+    chk("API error neither rejects nor drops silently", r is None and bool(n) and "gate-unverified" in n and c == 1)
+    r, n, c = seed_gate_checks("ok/r", 2)
+    chk("budget floor", r is None and n == "gate-unverified (budget)" and c == 0)
+    bad = [k for k, v in checks if not v]
+    print("gate self-test: %d/%d checks pass" % (len(checks) - len(bad), len(checks))
+          + ("" if not bad else " — FAIL %s" % bad))
+    return 0 if not bad else 1
+
+
 def cmd_seed(a: argparse.Namespace) -> int:
+    if getattr(a, "self_test", False):
+        return _gate_self_test()
     if not FACTSHEET.exists():
         print(f"no fact sheet at {FACTSHEET} — run the collector first (or pass --from)", file=sys.stderr)
         return 1
@@ -96,6 +226,8 @@ def cmd_seed(a: argparse.Namespace) -> int:
     q = load()
     today = datetime.now(timezone.utc).date()
     added, skipped, checked = [], [], 0
+    gate_budget = a.gate_budget
+    unverified: list[str] = []
     for line in text.splitlines():
         m = RADAR_RE.match(line)
         if not m:
@@ -124,6 +256,11 @@ def cmd_seed(a: argparse.Namespace) -> int:
         if already_drafted(rid):
             skipped.append(f"{rid} — already mentioned in drafts/")
             continue
+        g_reason, g_note, used = seed_gate_checks(rid, gate_budget)
+        gate_budget -= used
+        if g_reason:
+            skipped.append(rid + " — gate: " + g_reason)
+            continue
         q["items"].append({
             "id": rid, "url": m.group("url") or f"https://github.com/{rid}",
             "stars": stars, "license": lic, "pushed": pushed,
@@ -131,6 +268,9 @@ def cmd_seed(a: argparse.Namespace) -> int:
             "verdict": None, "report": None, "note": (m.group("rest") or "").strip(" ·")[:160],
         })
         added.append(rid)
+        if g_note:
+            q["items"][-1]["gate"] = g_note
+            unverified.append(rid)
     save(q)
     # Novelty is what REC 1 actually cares about ("0 usable" really meant "0 NEW usable"), so log it.
     reasons: dict[str, int] = {}
@@ -144,9 +284,14 @@ def cmd_seed(a: argparse.Namespace) -> int:
     except OSError as e:
         print(f"  (seed log not written: {e})", file=sys.stderr)
     print(f"seeded: {len(added)} added from {checked} radar slots "
-          f"(bar: licence ≠ none, ★≥{a.min_stars}, pushed ≤{a.max_age_days}d, not already queued/drafted)")
+          f"(bar: licence ≠ none, ★≥{a.min_stars}, pushed ≤{a.max_age_days}d, tree ≤80% .html/.png, newest 5 commits not all Actions-bot, not already queued/drafted)")
     for x in added:
         print(f"  + {x}")
+    gate_rejections = [s for s in skipped if " — gate: " in s]
+    if gate_rejections or unverified:
+        print(f"  gate: {len(gate_rejections)} rejected, {len(unverified)} unverified (API)")
+    for s in gate_rejections:
+        print(f"  gate reject: {s}")
     if skipped and a.verbose:
         print(f"  skipped {len(skipped)}: " + "; ".join(skipped[:12]))
     return 0
@@ -729,7 +874,11 @@ def main() -> int:
 
     s = sub.add_parser("seed"); s.add_argument("--min-stars", type=int, default=5)
     s.add_argument("--max-age-days", type=int, default=90); s.add_argument("--from", dest="from_", default=None)
-    s.add_argument("--verbose", "-v", action="store_true"); s.set_defaults(func=cmd_seed)
+    s.add_argument("--verbose", "-v", action="store_true")
+    s.add_argument("--gate-budget", dest="gate_budget", type=int, default=GATE_BUDGET_DEFAULT,
+                   help="max GitHub API calls the seed gate may spend per run")
+    s.add_argument("--self-test", action="store_true", help="offline gate self-test, seeds nothing")
+    s.set_defaults(func=cmd_seed)
 
     s = sub.add_parser("add"); s.add_argument("--id", required=True); s.add_argument("--url")
     s.add_argument("--stars", type=int, default=0); s.add_argument("--license", default="unknown")
