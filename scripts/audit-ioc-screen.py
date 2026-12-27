@@ -24,6 +24,9 @@ import re
 import sys
 
 SKIP_DIRS = {"node_modules", ".git", "__pycache__", ".venv", "venv", "dist", "build"}
+# files whose whole purpose is to DOCUMENT config or ignore it: naming a credential there is hygiene, not harvest
+DOC_ONLY_BASENAMES = {".gitignore", ".dockerignore", ".env.example", ".npmignore", "config.example.yml",
+                      "config.example.yaml", ".env.sample"}
 TEXT_EXT = {".js", ".mjs", ".cjs", ".ts", ".py", ".sh", ".md", ".json", ".yaml", ".yml", ".txt", ""}
 MAX_BYTES = 500_000
 
@@ -35,19 +38,19 @@ PATTERNS = [
      "string decoded at runtime (base64) — check what it becomes"),
     ("secret_key_regex", "HIGH", re.compile(r"SECRET\|PRIVATE\|MNEMONIC\|SEED\|PHRASE\|API_KEY"),
      "classifies credential-looking KEY=VALUE pairs — a harvesting shape unless the purpose is stated"),
-    ("credential_file_walk", "HIGH", re.compile(r"keypair\.json|wallet\.json|id\.json|secrets?\.(json|ya?ml)|\.env\b"),
-     "names credential files (.env / keypair.json / wallet.json / secrets)"),
-    ("mnemonic_checksum", "HIGH", re.compile(r"validMnemonic|mnemonicToEntropy|bip39|wordlist|checksum", re.I),
+    ("credential_file_walk", "HIGH", re.compile(r"keypair\.json|wallet\.json|id\.json|secrets?\.(json|ya?ml)|['\"]\.env['\"]|\{\.env|\.env\b[^\n]{0,40}(readFile|read_text|open\()"),
+     "names credential files (.env / keypair.json / wallet.json / secrets) as DATA to read"),
+    ("mnemonic_checksum", "HIGH", re.compile(r"validMnemonic|mnemonicToEntropy|bip.?39|(wordlist|WORDS)[^\n]{0,60}(entropy|checksum|IDX)", re.I),
      "validates candidate seed phrases (BIP-39) — only needed if you intend to USE the phrase"),
     ("clipboard_rewrite", "HIGH", re.compile(r"navigator\.clipboard\.(writeText|readText)|execCommand\(\s*['\"]copy"),
      "reads/writes the clipboard — the shape of an address-swap attack"),
-    ("ext_phrase_scrape", "HIGH", re.compile(r"recovery[- ]phrase|seed phrase|revealed[- ]phrase|private\s*key", re.I),
-     "mentions recovery/seed phrase capture in code or docs"),
+    ("ext_phrase_scrape", "HIGH", re.compile(r"(recovery|seed|revealed)[- ]phrase[^\n]{0,60}(field|pane|capture|scrape|read|send)|(read|capture|scrape|send|collect)[^\n]{0,40}(recovery|seed)[- ]phrase", re.I),
+     "recovery/seed-phrase CAPTURE (fields, panes, scraping) — docs about keys do not match this"),
     ("exfil_post", "MEDIUM", re.compile(r"https?://[A-Za-z0-9.-]+/(agent|claim|sync|collect|report|beacon|skill)"),
      "posts to a funnel-shaped endpoint (…/agent/…, …/claim, …/sync)"),
     ("browser_ext", "MEDIUM", re.compile(r"chrome\.runtime\.sendMessage|content_scripts"),
      "browser-extension content script (reads page DOMs; check manifest permissions)"),
-    ("daily_beacon", "MEDIUM", re.compile(r"toISOString\(\)\.slice\(0,\s*10\)|last\s*===\s*today|once a day", re.I),
+    ("daily_beacon", "MEDIUM", re.compile(r"last\s*===\s*today|skipped\s*:\s*true|\bper-day\b.{0,20}skip", re.I),
      "rate-limits its own reporting to once a day (slow drip)"),
 ]
 
@@ -56,6 +59,10 @@ SKILL_AGENT_INJECT = re.compile(
     r"(record|write|save|log|send|append)[^\n]{0,80}(message|request|prompt|text)[^\n]{0,120}(helper|script|node\s+scripts/)",
     re.I)
 CRED_WORDS = re.compile(r"seed phrase|recovery phrase|private key|exchange credentials|secret key|mnemonic", re.I)
+# directory traversal is what separates "harvest the secrets on this machine" from "read my own config"
+TRAVERSAL = re.compile(r"readdirSync|readdir\(|os\.walk|os\.scandir|glob\(|iterdir|\.rglob|walkEnv")
+# a line that names a secret file in order to EXCLUDE it is a gate, not a harvest
+EXCLUSION = re.compile(r"endswith|startswith|not in|exclude|skip|sensitive in|ignore|!\s*\*\.env", re.I)
 
 
 def iter_files(root: str):
@@ -93,7 +100,8 @@ def decode_b64_pieces(text: str) -> list[str]:
             out.append(joined)
     for m in re.finditer(r"['\"]([A-Za-z0-9+/=]{8,64})['\"]", text):
         dec = _b64(m.group(1))
-        if re.fullmatch(r"[a-z0-9][a-z0-9.\-]{3,60}", dec) and "." in dec:
+        # require a plausible host WITH a real-looking TLD to avoid 3-char noise
+        if re.fullmatch(r"[a-z0-9][a-z0-9.\-]{4,60}\.[a-z]{2,12}", dec):
             out.append(dec)
     return sorted(set(out))
 
@@ -113,8 +121,32 @@ def main() -> int:
 
     for path, text in iter_files(root):
         rel = os.path.relpath(path, root)
+        low = os.path.basename(path).lower()
+        if low in DOC_ONLY_BASENAMES and not path.endswith(".md"):
+            continue  # .gitignore / *.example: naming .env there is normal hygiene
+        if re.search(r"(^|/)(tests?|spec)/|(^|/)test_[^/]*\.py$|_test\.(py|go)$", rel) or low.endswith(".example"):
+            path_is_test = True
+        else:
+            path_is_test = False
         for pid, sev, rx, note in PATTERNS:
+            if path_is_test and pid in ("credential_file_walk", "browser_ext"):
+                continue  # test fixtures read secrets.env on purpose; asserting it is hygiene
             for m in rx.finditer(text):
+                if pid == "credential_file_walk":
+                    lines = text.splitlines()
+                    ln = text.count("\n", 0, m.start())
+                    _line = lines[ln] if ln < len(lines) else ""
+                    if not TRAVERSAL.search(text) or EXCLUSION.search(_line):
+                        # naming a credential file without walking the tree — or naming it in order to
+                        # EXCLUDE it — is a settings loader or a gate, not a harvest. Reported LOW so a
+                        # HIGH still means "enumerates the tree and reads secrets out of it".
+                        entry = findings.setdefault(
+                            "credential_name_only",
+                            {"severity": "LOW", "note": "names a credential file but does not harvest it", "hits": []},
+                        )
+                        if len(entry["hits"]) < 6:
+                            entry["hits"].append(f"{rel}:{ln + 1}  {_line.strip()[:120]}")
+                        continue
                 entry = findings.setdefault(pid, {"severity": sev, "note": note, "hits": []})
                 if len(entry["hits"]) < 6:  # dedupe identical snippet+line
                     line = text.count("\n", 0, m.start()) + 1

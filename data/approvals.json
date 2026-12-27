@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T22:05:02-06:00",
+  "updatedAt": "2026-12-27T00:27:54-06:00",
   "counts": {
-    "pending": 1,
+    "pending": 2,
     "approved": 232,
     "declined": 1,
     "excluded": 18,
@@ -30,6 +30,24 @@
         "a|retire now \u2014 freeze model, drop selected/rejected split",
         "b|hold to n_settled>=60 with pre-registered auto-retire if selected exTop1 spread<0"
       ]
+    },
+    {
+      "id": "apr-rec-30732f35195a",
+      "lane": "R",
+      "status": "pending",
+      "title": "Stamp FEE PROVENANCE per leg (feeEvidence = venue | model) and print the C-200 fee hurdle on each population instead of one blended number",
+      "proposal": "Add a fee-evidence bit next to the existing fee stamp: 'venue' when the fee is observed (the fill's own venue payload carries it, or the slug is covered by data/fee-schedules.jsonl feeSchedule.rate), 'model' when it comes from the C*rate*p*(1-p) law. Backfill existing rows as 'model'. Then extend the C-200 fee read so it prints the hurdle, net PnL and leg count for the two populations SEPARATELY, and never presents a modelled fee as observed. Nothing is gated, sized or re-ruled by this.",
+      "evidence": "Donor kvzsolt/Polymarket-Copy-Trading-Bot-Rust-Python (MIT, real LICENSE, 798 commits, 985 py + 82 rs files, 444 test files): migration python/src/pmcopy/storage/postgres/migrations/20260908_07_fill_fee_evidence.sql adds fills.fee_evidence_known boolean NOT NULL, and every performance query refuses to blend the two - leader_performance_repository.py:36 'CASE WHEN f.fee_evidence_known THEN f.fee ELSE NULL END AS fee', fills_repo.py:71 'CASE WHEN BOOL_AND(fee_evidence_known) IS FALSE THEN NULL', auto_trader_performance.py:40 the same. Default FALSE and test_completion_populated_upgrade.py:85 asserts a legacy fill reads False - evidence must be earned. OUR POSITION: fee.ts stamps a modelled C*r",
+      "revert": "Drop the feeEvidence field and the two-population split; no rule, gate, sizing or threshold is touched by this ask.",
+      "source": "inbox:rec-30732f35195a",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-30732f35195a",
+      "requestedBy": "copybot-asset-audit",
+      "createdAt": "2026-12-27T00:27:54-06:00",
+      "decidedAt": null,
+      "decidedVia": null,
+      "kanbanTaskId": null
     },
     {
       "id": "apr-research-xyonium-reach-mcp",
