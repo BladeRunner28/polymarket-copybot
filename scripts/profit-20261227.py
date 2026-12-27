@@ -145,7 +145,24 @@ def excess_ci(rows, iters=2000, seed=7, cluster="marketId"):
             "ci": [round(vals[int(0.025 * len(vals))], 2), round(vals[int(0.975 * len(vals))], 2)]}
 
 
+_BASIS_SHOWN = False
+
+
+def _print_basis():
+    global _BASIS_SHOWN
+    if _BASIS_SHOWN:
+        return
+    _BASIS_SHOWN = True
+    print("  [basis EXIT: gross/NET/netROI = realizedPnl (GROSS of fee) and NET = realizedPnl - fee, "
+          "over simulatedPositionSize (DOLLARS at risk); label = realizedPnl sign]")
+    print("  [basis OUTCOME: hit = share of legs where OutcomeReview.finalOutcome names the leg's own "
+          "token, resolved legs with no review row inferred from the payoff sign (count printed); "
+          "px = mean entryPrice (break-even); ex = hit% - mean entryPrice in pp; "
+          "population = C-200 deduped isDemo=0 settled filled; clock = openedAt; level = one leg]")
+
+
 def line(label, sub, width=26):
+    _print_basis()
     if not sub:
         print(f"    {label:{width}s} (none)")
         return None, None
@@ -197,6 +214,7 @@ def main():
     rules = json.loads(rs[vmax]["rulesJson"])
     rules_prev = json.loads(rs[vmax - 1]["rulesJson"])
 
+    _print_basis()
     print("PROFIT REVIEW 2026-12-27 -- committed instrument (scripts/profit-20261227.py)")
     print(f"  read at {now.strftime('%Y-%m-%d %H:%M')} UTC; deduped rows={len(rows)}; "
           f"max openedAt={m(max(r['openedAt'] for r in rows))} UTC")
@@ -243,6 +261,7 @@ def main():
           f"no_status={sum(1 for r in d24 if not r['fillStatus'])}")
 
     # ------------------------------------------------------------------ C
+    _print_basis()
     print("\n=== C. THE FEE-HURDLE LAW: fee/size = rate*(1-p) -- MAXIMAL AT CHEAP PRICES ===")
     print("  price   rate  fee%of_cost  required_hit  realised_hit  gap(pp)   n")
     for lo, hi in BANDS[:5]:
