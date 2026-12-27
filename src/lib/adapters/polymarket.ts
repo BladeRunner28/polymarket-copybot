@@ -38,8 +38,16 @@ function categoryFields(slug: unknown, question: unknown, eventSlug: unknown) {
     slug === undefined || slug === null ? null : String(slug),
     question === undefined || question === null ? null : String(question)
   );
+  // v45 token: the event slug's first segment. When the activity row omits
+  // eventSlug (observed 2026-12-25 20:00:01 CDT on a cs2 row — blank
+  // marketCategory disabled BOTH the v45 blacklist and the per-slug cap) fall
+  // back to the market slug's own first segment. Guarded so a conditionId
+  // (hex, no dash) never becomes a slug family.
+  const eventTok = eventSlug ? String(eventSlug).trim() : "";
+  const slugTok = slug === undefined || slug === null ? "" : String(slug).trim();
+  const fallbackTok = /^0x/i.test(slugTok) || !slugTok.includes("-") ? "" : slugTok;
   return {
-    marketCategory: eventSlug ? String(eventSlug).split("-")[0] : undefined,
+    marketCategory: (eventTok || fallbackTok).split("-")[0] || undefined,
     marketCategoryClass: cls.coarse,
     marketCategoryFine: cls.fine,
   };
