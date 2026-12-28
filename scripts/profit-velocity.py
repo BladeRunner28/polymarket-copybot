@@ -2126,6 +2126,7 @@ def fill_reality(c):
               "`python3 scripts/c200-printthrough.py` first)")
         return
     last = None
+    full = None
     with open(PT) as fh:
         for line in fh:
             line = line.strip()
@@ -2137,6 +2138,16 @@ def fill_reality(c):
                 continue
             if "summary" in o and o.get("summary", {}).get("bookAnalysable") is not None:
                 last = o
+                # A FULL-CENSUS snapshot, not a --since-ms slice. The 15-minute intent-watcher
+                # appends a 2-leg slice (--json --since-ms) to this same artifact, so "the last
+                # line" is usually NOT the census: measured 2026-12-28, the last line was a 2-leg
+                # slice while the newest census held 1,656 legs. A slice also carries far fewer
+                # legs than any census of the same book, and the census population only grows, so
+                # the snapshot with the MOST legs is the latest census. `slice` is the explicit
+                # marker (written from 2026-12-28 on); old rows fall back to the leg-count rule.
+                if not o.get("slice") and (full is None or len(o.get("legs") or []) >= len(full.get("legs") or [])):
+                    full = o
+    last = full or last
     if not last:
         print("\n§AL  fill reality: SKIPPED (no analysable snapshot in the artifact)")
         return
@@ -2156,8 +2167,8 @@ def fill_reality(c):
                if v["st"] in ("closed", "resolved") and v["pnl"] is not None and v["e"]}
 
     print(f"\n§AL  C-200 FILL REALITY — what the lane would own (cost = dollars at risk)")
-    print(f"     artifact: {len(legs)} dispatched intents in the latest snapshot "
-          f"(book-analysable {len(book)}, tape-analysable {len(tape)}, "
+    print(f"     artifact: {len(legs)} dispatched intents in the latest FULL-CENSUS snapshot "
+          f"(not the 15-min --since-ms slice; book-analysable {len(book)}, tape-analysable {len(tape)}, "
           f"settled+linked {len(settled)})")
 
     # ---- AL.1 anchor / spread / lag

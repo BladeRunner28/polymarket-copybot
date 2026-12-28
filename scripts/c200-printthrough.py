@@ -651,7 +651,8 @@ def main() -> int:
 
     s = summarise(res)
     with open(OUT, "a") as fh:
-        fh.write(json.dumps({"ranAt": int(time.time() * 1000), "summary": s, "legs": res}) + "\n")
+        fh.write(json.dumps({"ranAt": int(time.time() * 1000), "summary": s, "legs": res,
+                             "slice": bool(a.since_ms), "sinceMs": a.since_ms}) + "\n")
     if a.md:
         with open(os.path.join(ROOT, a.md), "w") as fh:
             fh.write(markdown(res, s))
