@@ -13,6 +13,13 @@ NOT a share count. Multiplying it by `entryPrice` understates cost on cheap legs
 the 0.0-0.2 band from +47.8% to +407% on the first attempt. Cost = simulatedPositionSize.
 
 USAGE
+    env -u PYTHONPATH python3 scripts/profit-band-report.py   # NOTE 2026-12-28 (Lane B): the Hermes
+                                                     # environment puts a python3.14 numpy on
+                                                     # PYTHONPATH which breaks this script under the
+                                                     # repo's python3.9 ("No module named
+                                                     # numpy._core._multiarray_umath"). Unsetting
+                                                     # PYTHONPATH is the whole fix -- the 2026-12-27
+                                                     # review's "does not run here" was that artefact.
     python3 scripts/profit-band-report.py            # default: the 2026-10-20 reproduction
     python3 scripts/profit-band-report.py --v2       # 2026-10-21 additions (calibration,
                                                      # in-band concentration, era cut, wallet null)
