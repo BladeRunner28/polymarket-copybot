@@ -73,6 +73,25 @@ BAR_5M, BAR_60M = 0.743, 0.811    # archive base rate, weighted by C-200 entry p
 BAR_DRIFT = -0.0323               # archive, 0.4-0.6 band, mean(px_end - p) @1h
 EPS = 1e-9
 
+# ---------------------------------------------------------------- tape cache policy (2026-12-28)
+# THE DEFECT THIS FIXES: fetch_tape used one flat 300 s freshness rule, so every full-census run
+# refetched the tape for EVERY distinct market in the leg set. On 2026-12-28 that is 1,591 markets
+# at a measured 1.5-3.2 s each = ~2,500-5,300 s of curl, which crossed the 3600 s cron timeout:
+# 7 consecutive 3600 s timeouts from 2026-12-27 09:46 to 2026-12-28 03:52, no stdout, no leg
+# stamped (the whole fill-aware booking chain went dark while new legs kept booking at p(fill)=1).
+# The measurement window for a leg is [dispatchedAt, dispatchedAt + 1h], so a market whose NEWEST
+# C-200 leg is older than TAPE_FINAL_AFTER_MS (= 48 h, 48x the window) cannot gain a trade inside
+# any measured window: its cached tape is final. Verified before shipping: 6/6 markets older than
+# 48 h refetched to a BYTE-IDENTICAL row set (0 added, 0 lost), and 1,564 of 1,591 cids have their
+# newest leg older than 48 h -- so the refetch set drops from 1,591 to ~27 markets.
+TAPE_TTL_S = 300                                  # live market: unchanged from before
+TAPE_FINAL_AFTER_MS = 48 * 3600 * 1000
+TAPE_BUDGET_S = 1800                              # hard wall-clock ceiling on tape fetching
+_NOW_MS = int(time.time() * 1000)
+_NEWEST_LEG_MS: dict[str, int] = {}               # conditionId -> max(dispatchedAt) of its C-200 legs
+_FETCH_DEADLINE: float | None = None
+TAPE_BUDGET_HITS = {"n": 0}                       # markets answered from cache/empty after the budget blew
+
 
 # ------------------------------------------------------------------ DB (live edge => mode=ro)
 def db() -> sqlite3.Connection:
@@ -187,11 +206,24 @@ def fetch_tape(condition_id: str, max_pages: int = 6) -> list[dict]:
     """Public trade tape for one market. Keyless; newest-first; filtered client-side."""
     os.makedirs(TAPE_DIR, exist_ok=True)
     path = os.path.join(TAPE_DIR, f"{condition_id}.json")
-    if os.path.exists(path) and time.time() - os.path.getmtime(path) < 300:
+    newest_leg = _NEWEST_LEG_MS.get(condition_id)
+    settled = newest_leg is not None and (_NOW_MS - newest_leg) > TAPE_FINAL_AFTER_MS
+    if os.path.exists(path):
         try:
-            return json.load(open(path))
+            if time.time() - os.path.getmtime(path) < TAPE_TTL_S or settled:
+                return json.load(open(path))
         except Exception:
             pass
+    if _FETCH_DEADLINE is not None and time.time() > _FETCH_DEADLINE:
+        # wall-clock budget blown: a stale cache beats a 3600 s cron timeout that prints nothing.
+        # Counted in the summary so the run says its print counts are a lower bound.
+        TAPE_BUDGET_HITS["n"] += 1
+        if os.path.exists(path):
+            try:
+                return json.load(open(path))
+            except Exception:
+                pass
+        return []
     rows: list[dict] = []
     cursor = None
     for page in range(max_pages):
@@ -447,6 +479,7 @@ def summarise(res: list[dict]) -> dict:
         "l2BookResolved": sum(1 for r in res if (r.get("book") or {}).get("assetId")),
         "l2SnapsIn5m": sum(1 for r in res if (r.get("book") or {}).get("snapsIn5m", 0) > 0),
         "bar5m": BAR_5M, "bar1h": BAR_60M, "barDrift": BAR_DRIFT,
+        "tapeBudgetHits": TAPE_BUDGET_HITS["n"],
     }
 
 
@@ -478,6 +511,9 @@ def render(res: list[dict], s: dict) -> list[str]:
         f"a snapshot actually exists inside the 5-min window on {s['l2SnapsIn5m']}/{s['l2BookResolved']} "
         f"legs and inside the 1 h window on {s['l2SnapsInWindow']}/{s['bookAnalysable']}",
     ]
+    if s.get("tapeBudgetHits"):
+        out.append(f"[printthrough] ⚠ TAPE FETCH BUDGET HIT on {s['tapeBudgetHits']} market(s) — those legs "
+                   f"were scored off a stale/empty cache, so the print counts above are a LOWER BOUND this run")
     for r in res:
         b = r.get("book") or {}
         if r.get("reached5") is None:
@@ -592,6 +628,12 @@ def main() -> int:
     legs = load_legs(a.since_ms)
     cmap = condition_map({leg["marketId"] for leg in legs})
     amap = l2_map()
+    globals()["_NOW_MS"] = int(time.time() * 1000)
+    globals()["_FETCH_DEADLINE"] = time.time() + TAPE_BUDGET_S
+    for leg in legs:
+        c = cmap.get(leg["marketId"])
+        if c and (c not in _NEWEST_LEG_MS or leg["dispatchedAt"] > _NEWEST_LEG_MS[c]):
+            _NEWEST_LEG_MS[c] = leg["dispatchedAt"]
     tapes: dict[str, list[dict]] = {}
     res: list[dict] = []
     for leg in legs:
