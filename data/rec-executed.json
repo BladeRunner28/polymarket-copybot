@@ -83,5 +83,9 @@
   "at": "2026-12-28T15:2x:00Z",
   "evidence": "INTERIM 39/100 filled C-200 legs -- scripts/c200-fee-class-forward.py + data/c200-fee-class-forward.json + drafts/c200-fee-class-forward-20261228.md. Bar NOT MET (clock: openedAt >= rec decidedAt 2026-12-23T23:19:03Z; window 2026-12-24 04:10..2026-12-28 14:52 UTC; level = one deduped leg): 60 legs opened, 39 filled. Part (b) 'maker_credit() > 0' is true on 100% of fills by construction (min credit 0.000560) and the sidecar is a shadow, so maker-class is unmeasurable; falsifiable substitute: venue publishes takerOnly=true on 39/39 forward slugs (rebateRate 0.15/0.25) => a maker pays 0. Venue rate == stamped 0.05 on 38/38 legs (agreement 100.0%). Stampings on 39 legs: BOOKED fee $7.61 net -$85.92; VENUE_TAKER fee $7.65 net -$85.96; MAKER_ZERO fee $0.19 net -$78.50. Gross is negative before fee, so no ledger change proposed. Re-run the script when the bar hits 100 (~2027-01-05).",
   "commit": null
+ },
+ "rec-12605a9f0031": {
+  "at": "2026-12-28T20:0x CST",
+  "evidence": "EXECUTED Lane B (commit 2ab92ca8): EOD instrument heartbeat clocks monitor/score off the wrapper's own completion lines in logs/cron/copybot-monitor-score.log instead of the copy-eligible supply (ObservedTrade observationOnly=0 / DecisionJournal). Measured 30d to 2026-12-28 20:03 CST, 3,923 runs: monitor-complete gaps median 11.00m p99 11.02m max 57m, 2 gaps >45m (0.05%), 4 runs without a completion; score beats (Scoring complete or No unscored trades.) 0 missing, median 11.00m max 46m; 1,471 lockfile-skips advance neither clock. At the two false-warning EOD prints (12-25, 12-27) the new clock reads 0.17h and 0.13h. Thresholds unchanged. tsc clean, vitest 1493/1493 in 137 files."
  }
 }
