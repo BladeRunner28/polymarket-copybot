@@ -275,6 +275,8 @@ export type StageHeartbeat = {
   staleAfterMs: number;
   /** The query itself failed — the stage's freshness is UNKNOWN, not fresh. */
   unreadable?: boolean;
+  /** What the age measured, for the stale clause. Defaults to the DB-write wording. */
+  staleVerb?: string;
 };
 
 /**
@@ -303,6 +305,69 @@ export const STAGE_POLICY: Record<string, { cadenceMs: number; staleAfterMs: num
   review: { cadenceMs: 24 * 3_600_000, staleAfterMs: 48 * 3_600_000 },
 };
 
+/** The basis the healthy line prints. monitor/score are read from the wrapper's own log
+ *  (2026-12-28, rec-12605a9f0031); pnl/review from their newest row. */
+export const HEARTBEAT_BASIS =
+  "monitor/score = last completion line in logs/cron/copybot-monitor-score.log · pnl/review = last row write, isDemo=0";
+
+/** The monitor+score wrapper's log: `scripts/cron-scripts/copybot-monitor-score.sh` tees its
+ *  stdout there and prints `=== run <local ISO> ===` on EVERY invocation, then one completion
+ *  marker per stage. */
+const MONITOR_SCORE_LOG = join(__dirname, "..", "..", "logs", "cron", "copybot-monitor-score.log");
+/** Trailing bytes read. One run block is ~13 lines / ~1.5 KB, so 256 KB holds >100 runs
+ *  (>18 h at the measured 11 min cadence) — O(1) on a 268 k-line, 30+ MB file. */
+const MONITOR_SCORE_LOG_TAIL_BYTES = 262_144;
+
+const RUN_HEADER_RE = /^=== run (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}) ===$/;
+
+/** PURE: newest completion marker per stage inside the wrapper log tail.
+ *  `=== run` timestamps are LOCAL (the wrapper's `date +%Y-%m-%dT%H:%M:%S`, no offset) — fine
+ *  here because both sides are this machine's clock.
+ *  monitor  -> `Trade monitor complete: ...`  (prints on 0-new-trade runs too, 530 in the log;
+ *               absent only when the stage actually failed — 4 of 3,922 runs/30d)
+ *  score    -> `Scoring complete: ...` OR `No unscored trades.` (score-trades exits before its
+ *               summary when there is nothing to score, so the quiet-run line IS its beat)
+ *  A lockfile-skipped run prints its header and nothing else -> advances neither clock. */
+export function parseMonitorScoreLiveness(text: string): { monitorAt: Date | null; scoreAt: Date | null } {
+  let runAt: Date | null = null;
+  let monitorAt: Date | null = null;
+  let scoreAt: Date | null = null;
+  for (const raw of text.split("\n")) {
+    const line = raw.replace(/\r$/, "");
+    const m = RUN_HEADER_RE.exec(line);
+    if (m) {
+      const d = new Date(m[1]);
+      runAt = Number.isFinite(d.getTime()) ? d : null;
+      continue;
+    }
+    if (runAt === null) continue;
+    if (line.startsWith("Trade monitor complete")) monitorAt = runAt;
+    else if (line.startsWith("Scoring complete") || line.startsWith("No unscored trades")) scoreAt = runAt;
+  }
+  return { monitorAt, scoreAt };
+}
+
+/** Reads the tail of the wrapper log. Throws if the file is missing/unreadable (caller maps
+ *  that to UNREADABLE, never to a fresh-looking age). */
+export function monitorScoreLogLiveness(
+  file: string = MONITOR_SCORE_LOG
+): { monitorAt: Date | null; scoreAt: Date | null } {
+  const fd = fs.openSync(file, "r");
+  try {
+    const size = fs.fstatSync(fd).size;
+    const start = Math.max(0, size - MONITOR_SCORE_LOG_TAIL_BYTES);
+    const buf = Buffer.alloc(size - start);
+    fs.readSync(fd, buf, 0, buf.length, start);
+    let text = buf.toString("utf-8");
+    // A mid-file start lands inside a line: drop that (possibly truncated) first line so a
+    // cut marker can never be read as a whole one.
+    if (start > 0) text = text.slice(text.indexOf("\n") + 1);
+    return parseMonitorScoreLiveness(text);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 function cadenceText(ms: number): string {
   if (ms % 3_600_000 === 0) return `${ms / 3_600_000}h`;
   return `${Math.round(ms / 60_000)}m`;
@@ -327,7 +392,7 @@ export function instrumentHeartbeatText(stages: StageHeartbeat[], now: Date): st
       const mult = ageMs / s.cadenceMs;
       const age = ageMs < 3_600_000 ? `${Math.round(ageMs / 60_000)}m` : `${(ageMs / 3_600_000).toFixed(1)}h`;
       stale.push(
-        `${s.label} has written nothing for ${age} (${mult >= 10 ? Math.round(mult) : mult.toFixed(1)}× its ${cadenceText(s.cadenceMs)} cadence)`
+        `${s.label} ${s.staleVerb ?? "has written nothing for"} ${age} (${mult >= 10 ? Math.round(mult) : mult.toFixed(1)}× its ${cadenceText(s.cadenceMs)} cadence)`
       );
       continue;
     }
@@ -337,7 +402,7 @@ export function instrumentHeartbeatText(stages: StageHeartbeat[], now: Date): st
   if (stale.length > 0) {
     return `• ⚠️ Instrument heartbeat: ${stale.join("; ")}${rest ? ` — other stages: ${rest}` : ""}`;
   }
-  return `• Instrument heartbeat (last write per stage, isDemo=0 · monitor copy-set only): ${rest}`;
+  return `• Instrument heartbeat (${HEARTBEAT_BASIS}): ${rest}`;
 }
 
 /**
@@ -360,6 +425,10 @@ export function instrumentHeartbeatText(stages: StageHeartbeat[], now: Date): st
  * monitor additionally excludes observation-only rows, and the label says so.
  * Cost: pnl join 0.02 s, monitor filtered scan 1.8 s (dense observation-only tail) —
  * once a day, against a 3600 s ceiling.
+ *
+ * 2026-12-28 SUPERSEDED IN PART: monitor/score no longer read the DB at all (that scan and
+ * that flow clock are gone) — they now read the wrapper log, see parseMonitorScoreLiveness.
+ * Only pnl and review are still queried here, both on isDemo = 0.
  */
 const toDate = (v: unknown): Date | null => {
   if (v === null || v === undefined) return null;
@@ -372,22 +441,25 @@ async function instrumentHeartbeat(now: Date): Promise<string | undefined> {
   const newest = <T>(fn: () => Promise<T | null>): Promise<T | "unreadable" | null> =>
     fn().catch(() => "unreadable" as const);
 
-  const [monitor, score, pnl, review] = await Promise.all([
-    newest(async () => {
-      const r = await prisma.$queryRaw<Array<{ at: Date | number | null }>>`
-        SELECT createdAt AS at FROM ObservedTrade
-        WHERE isDemo = 0 AND observationOnly = 0
-        ORDER BY rowid DESC LIMIT 1`;
-      return toDate(r[0]?.at);
-    }),
-    newest(async () => {
-      const r = await prisma.decisionJournal.findFirst({
-        where: { isDemo: false },
-        orderBy: { createdAt: "desc" },
-        select: { createdAt: true },
-      });
-      return r?.createdAt ?? null;
-    }),
+  // 2026-12-28 (rec-12605a9f0031, approved): monitor/score used to clock the copy-ELIGIBLE
+  // SUPPLY (ObservedTrade observationOnly=0 / DecisionJournal rows) — a FLOW clock, so a quiet
+  // hour with no copy-eligible fill printed as a dead stage (2 false ⚠️ in 3 days: 12-25 1.1h,
+  // 12-27 1.6h, both while every 11-min cycle ran and logged a completion). They now read the
+  // wrapper's own completion lines. Measured on 3,923 runs (30d to 2026-12-28 20:03 local):
+  // median gap 11.00m, p99 11.02m, max 57m, 2 gaps >45m for `Trade monitor complete` and
+  // 0 missing score beats — thresholds unchanged. At the two false-warning EOD prints the new
+  // clock reads 0.17h and 0.13h.
+  const liveness: { monitorAt: Date | null; scoreAt: Date | null } | "unreadable" = (() => {
+    try {
+      return monitorScoreLogLiveness();
+    } catch {
+      return "unreadable" as const;
+    }
+  })();
+  const monitor: Date | null | "unreadable" = liveness === "unreadable" ? "unreadable" : liveness.monitorAt;
+  const score: Date | null | "unreadable" = liveness === "unreadable" ? "unreadable" : liveness.scoreAt;
+
+  const [pnl, review] = await Promise.all([
     newest(async () => {
       const r = await prisma.$queryRaw<Array<{ at: Date | number | null }>>`
         SELECT ps.collectedAt AS at FROM PnlSnapshot ps
@@ -413,6 +485,7 @@ async function instrumentHeartbeat(now: Date): Promise<string | undefined> {
     staleAfterMs: STAGE_POLICY[key].staleAfterMs,
     lastWriteAt: v === "unreadable" ? null : v,
     unreadable: v === "unreadable",
+    staleVerb: key === "monitor" || key === "score" ? "has no completion line in copybot-monitor-score.log for" : undefined,
   });
 
   return instrumentHeartbeatText(
