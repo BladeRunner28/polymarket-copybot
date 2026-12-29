@@ -59,7 +59,7 @@ worker to call `python3 scripts/asset-queue.py complete <owner/repo> --verdict .
 
 ## Rollback
 
-`git revert 9999f962` restores the script; the data rows are removed by deleting every queue item whose
+`git revert eb0d1dd4` restores the script; the data rows are removed by deleting every queue item whose
 `source` starts with `backfill:`. No rule, config or code path reads these rows.
 
 ## Still open on this class (not done here)
