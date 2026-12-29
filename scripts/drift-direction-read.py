@@ -16,6 +16,16 @@ inversion is the signature of a sign error, so this script tests it directly:
     favourable = currentPrice < walletEntryPrice   (BUY got cheaper)
     adverse    = currentPrice > walletEntryPrice   (BUY got dearer — the real "too late")
 
+PRICE-SIDE GUARD (added 2026-12-29, Lane B; see drafts/profit-recs-20261229.md and
+scripts/profit-20261229.py section E): 27.6% of the settled rows in this file are
+named-outcome rows written BEFORE the 2026-11-09 token-identity fix (fbf9073), and their
+recorded `currentPrice` is the COMPLEMENT token's price — their calibration is inverted
+(at a recorded price of 0.80-1.00 they "hit" 36%; at 0.10-0.20 they "hit" 65%). They make
+the favourable cohort look 3x better than the calibrated rows do (contaminated ex_net
++7.40pp vs clean +2.35pp). The headline below now prints the CALIBRATED population
+(YES/NO in both eras + named outcomes from 2026-11-09 on) and quarantines the
+contaminated class in its own block. Do not quote the mixed-basis split.
+
 Run: .venv-ml/bin/python scripts/drift-direction-read.py
 """
 
@@ -121,14 +131,35 @@ def main():
         if not we:
             continue
         direction = "favourable" if p < we - 1e-12 else ("adverse" if p > we + 1e-12 else "flat")
+        named = c.get("outcome") not in ("YES", "NO")
+        pre_fix = (c.get("ts") or "") < "2026-11-09"
         rows.append({"market": c.get("marketId"), "net": net / cost, "dir": direction,
                      "drift": c.get("drift") or 0.0, "p": p,
-                     "otherBlocks": c.get("otherBlocks")})
+                     "otherBlocks": c.get("otherBlocks"),
+                     "named": named, "preFix": pre_fix,
+                     "contaminated": named and pre_fix})
 
-    print(f"\n=== SETTLED, EX-DUST ({len(rows):,} rows) SPLIT BY DIRECTION ===")
+    bad = [r for r in rows if r["contaminated"]]
+    clean = [r for r in rows if not r["contaminated"]]
+    print(f"\n=== PRICE-SIDE GUARD: {len(bad):,} of {len(rows):,} settled rows are named-outcome "
+          f"pre-2026-11-09 (complement price, inverted calibration) -> QUARANTINED ===")
+    print("  calibration of the quarantined class (a calibrated row hits ~= its recorded price):")
+    for lo in (0.0, 0.2, 0.6, 0.8):
+        sub = [r for r in bad if lo <= r["p"] < lo + 0.2 or (lo == 0.8 and r["p"] >= 0.8)]
+        if len(sub) >= 20:
+            print(f"    px {lo:.1f}-{min(lo+0.2,1.0):.1f}: n={len(sub):4d} "
+                  f"mean net {100*sum(r['net'] for r in sub)/len(sub):+6.1f}%")
+
+    print(f"\n=== SETTLED, EX-DUST, CALIBRATED ({len(clean):,} rows) SPLIT BY DIRECTION ===")
     for d in ("favourable", "adverse", "flat"):
-        summarise([r for r in rows if r["dir"] == d], f"{d} (current vs wallet entry)")
-    summarise(rows, "ALL")
+        summarise([r for r in clean if r["dir"] == d], f"{d} (current vs wallet entry)")
+    summarise(clean, "ALL clean")
+
+    print("\n=== MIXED BASIS (quarantined rows INCLUDED) -- the 2026-10-20 read, shown for reference only ===")
+    for d in ("favourable", "adverse", "flat"):
+        summarise([r for r in rows if r["dir"] == d], f"{d} (MIXED, do not quote)")
+    rows_mixed = rows
+    rows = clean  # every later block reads the calibrated population
 
     print("\n=== ADVERSE ONLY: does chase-risk scale with drift? ===")
     adv = [r for r in rows if r["dir"] == "adverse"]
