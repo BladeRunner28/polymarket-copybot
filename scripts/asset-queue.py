@@ -17,6 +17,10 @@ cannot be duplicated when a repo resurfaces in the radar every day.
   decide <id> --approve|--decline [--note ...]  record the user's call from the Discord thread
   result <id> --state X --note TEXT [--artifact PATH]   what the approved work actually produced
   skip    <id> --reason ...                     mark un-auditable (keys required, dead, no licence)
+  audit-drafts [--since YYYYMMDD] [--apply] [--self-test]
+                                                repos with an audit draft (drafts/asset-audit-*.md) and
+                                                no queue row; --apply back-fills them at the draft's own
+                                                clock (rec-1846e36b7d38: the audit job never wrote rows)
   status                                        counts + the newest audited items
   atlas-diff [--repos P] [--live P] [--self-test]  read-only diff vs a curated index
   decay   [--apply] [--self-test]               expire zombie watches (pre-registered rule v1;
@@ -350,11 +354,26 @@ def cmd_pending(a: argparse.Namespace) -> int:
 
 
 def cmd_complete(a: argparse.Namespace) -> int:
+    if getattr(a, "self_test", False):
+        return _complete_self_test()
+    if not (a.id and a.verdict and a.report):
+        print("complete requires an id, --verdict and --report", file=sys.stderr)
+        return 2
     q = load()
     it = by_id(q, a.id)
+    added = False
     if it is None:
-        print(f"{a.id} not in queue", file=sys.stderr)
-        return 1
+        # rec-1846e36b7d38 (Lane B, 2026-12-29): the audit job completes EDGE-SCAN candidates that
+        # were never enqueued, and `complete` used to exit 1 there -- so the audit wrote its draft
+        # and the queue row was silently lost (49 repos measured unregistered). Auto-add, then
+        # complete, and say so in the row and on stdout.
+        it = {"id": a.id, "url": f"https://github.com/{a.id}", "stars": 0, "license": "unknown",
+              "pushed": "", "discovered": now(), "source": "complete:auto-add",
+              "status": "pending", "verdict": None, "report": None,
+              "note": "auto-added by `complete` (rec-1846e36b7d38): the repo was audited without "
+                      "ever being queued"}
+        q["items"].append(it)
+        added = True
     it.update(status="audited", verdict=a.verdict, report=a.report,
               note=(a.note or it.get("note") or "")[:400], audited=now())
     if a.recommend:
@@ -364,9 +383,51 @@ def cmd_complete(a: argparse.Namespace) -> int:
         }
         it["approval"] = {"state": "pending", "requested": now(), "decided": None, "decided_note": None}
     save(q)
-    tail = " · recommendation recorded, awaiting approval" if a.recommend else ""
+    tail = (" · ADDED to the queue (was not queued)" if added else "")
+    tail += " · recommendation recorded, awaiting approval" if a.recommend else ""
     print(f"audited {a.id}: verdict={a.verdict} report={a.report}{tail}")
     return 0
+
+
+def _complete_self_test() -> int:
+    import tempfile
+    global QUEUE
+    keep, QUEUE = QUEUE, Path(tempfile.mkdtemp(prefix="aq-self-test-")) / "queue.json"
+    fails = 0
+    try:
+        ns = argparse.Namespace(id="owner/new-repo", verdict="drop", report="drafts/x.md",
+                                note=None, recommend=None, decision_rule=None, effort=None,
+                                reversibility=None, self_test=False)
+        rc = cmd_complete(ns)
+        q = load()
+        rows = [i for i in q["items"] if i["id"] == "owner/new-repo"]
+        ok = rc == 0 and len(rows) == 1 and rows[0]["status"] == "audited" \
+            and rows[0]["verdict"] == "drop" and rows[0]["report"] == "drafts/x.md"
+        fails += 0 if ok else 1
+        print(f"  {'ok  ' if ok else 'FAIL'} complete on an unqueued id adds the row "
+              f"(rc={rc}, rows={len(rows)}, status={rows[0]['status'] if rows else None})")
+        ns2 = argparse.Namespace(id="owner/new-repo", verdict="watch", report="drafts/y.md",
+                                 note="second pass", recommend=None, decision_rule=None,
+                                 effort=None, reversibility=None, self_test=False)
+        cmd_complete(ns2)
+        q = load()
+        rows = [i for i in q["items"] if i["id"] == "owner/new-repo"]
+        ok = len(rows) == 1 and rows[0]["verdict"] == "watch" and rows[0]["report"] == "drafts/y.md"
+        fails += 0 if ok else 1
+        print(f"  {'ok  ' if ok else 'FAIL'} complete on a known id updates in place (rows={len(rows)})")
+        ns3 = argparse.Namespace(id="owner/rec-repo", verdict="watch", report="drafts/z.md",
+                                 note=None, recommend="do X", decision_rule="Y settles it",
+                                 effort="1h", reversibility="revert", self_test=False)
+        cmd_complete(ns3)
+        it = by_id(load(), "owner/rec-repo")
+        ok = it is not None and (it.get("approval") or {}).get("state") == "pending" \
+            and it["recommendation"]["decision_rule"] == "Y settles it"
+        fails += 0 if ok else 1
+        print(f"  {'ok  ' if ok else 'FAIL'} auto-added row still records the recommendation + ask")
+    finally:
+        QUEUE = keep
+    print(("PASS" if not fails else f"FAIL ({fails} arm(s))") + " — complete self-test")
+    return 0 if not fails else 1
 
 
 def cmd_approvals(a: argparse.Namespace) -> int:
@@ -829,6 +890,212 @@ def cmd_atlas_diff(a: argparse.Namespace) -> int:
     return 0
 
 
+# ─────────────── audit-drafts: the audit job's missing write path (rec-1846e36b7d38, Lane B) ───────
+#
+# WHAT WAS WRONG. The copybot-asset-audit job reads a repo and writes drafts/asset-audit-*.md, and
+# then stops: it never calls `add` (for an edge-scan candidate that was never enqueued) and never
+# calls `complete` (for a lead it claimed from this queue). So the queue fell behind the drafts and
+# decay / atlas-diff / the approvals line could not see a week of audits.
+# MEASURED 2026-12-29 (level = one repo, population = drafts/asset-audit-*.md, clock = each draft
+# file's own mtime, tree 2026-12-29 09:0x CST): 29 repos read in drafts dated 2026-12-22..12-29 had
+# a draft and NO queue row (queue held 41 items, 28 audited, newest audit 2026-12-28 12:23 CST).
+# THIS INSTRUMENT. `audit-drafts` parses every draft — the H1 `owner/repo` plus any
+# `## N. `owner/repo` — VERDICT` section heading (a triage batch file) — and prints each repo that
+# has a draft and no queue row as UNREGISTERED. `--apply` back-fills those rows; the row's clock is
+# the draft file's own mtime (never `now()`), the verdict class is the draft's own headline word,
+# and the note says so. `status` prints the same count as a disclosure (a new unregistered draft is
+# UNREVIEWED, not a gate FAIL, so the gate cannot go red on a sibling job's output).
+DRAFT_RE = re.compile(r"^asset-audit-(?P<label>.+)-(?P<date>\d{8})\.md$")
+SLUG_PAT = r"[A-Za-z0-9][\w.\-]*/[A-Za-z0-9][\w.\-]*"
+SECTION_RE = re.compile(r"^##\s+\d+\.\s+`?(" + SLUG_PAT + r")`?\s*[—–-]\s*([^\n]*)$", re.M)
+HEADLINE_RE = re.compile(r"^[^A-Za-z]+")
+
+
+def verdict_class(text: str) -> str:
+    """The audit's own headline verdict word -> the queue's three verdict classes.
+    A leading DROP / DO NOT is closed (`drop`); a leading WATCH / ADOPT / KEEP is an open
+    `watch`; anything else is `audit` (unclassified — a human decides)."""
+    t = HEADLINE_RE.sub("", (text or "").strip()).strip().lower()
+    if t.startswith("do not") or t.startswith("drop"):
+        return "drop"
+    if t.startswith("watch") or t.startswith("adopt") or t.startswith("keep") \
+            or t.startswith("one keeper"):
+        return "watch"
+    return "audit"
+
+
+def parse_audit_draft(path: Path) -> list[dict]:
+    """One entry per repo the draft reads: H1 slug (Verdict line) + per-section slugs (heading)."""
+    txt = path.read_text(errors="replace")
+    lines = txt.split("\n")
+    h1 = lines[0] if lines else ""
+    m = DRAFT_RE.match(path.name)
+    label = m.group("label") if m else ""
+    ldate = m.group("date") if m else ""
+    vm = re.search(r"\*\*Verdict:\s*([^\n]*)", txt)
+    doc_verdict = re.sub(r"[*`]", "", vm.group(1)).strip() if vm else ""
+    clock = datetime.fromtimestamp(path.stat().st_mtime).astimezone().strftime("%Y-%m-%d %H:%M %Z")
+    out: list[dict] = []
+    h1_slugs = [m.group(1).rstrip(".") for m in re.finditer(r"`(" + SLUG_PAT + r")`", h1)]
+    if not h1_slugs:
+        s1 = re.search(SLUG_PAT, h1)
+        h1_slugs = [s1.group(0).rstrip(".")] if s1 else []
+    for slug in h1_slugs:
+        out.append({"id": slug, "report": f"drafts/{path.name}",
+                    "label_date": ldate, "clock": clock, "verdict_text": doc_verdict, "own": True})
+    for sm in SECTION_RE.finditer(txt):
+        vtext = sm.group(2).strip()
+        # a section heading with no readable verdict word inherits the file's own Verdict line
+        if verdict_class(vtext) == "audit" and doc_verdict:
+            vtext = doc_verdict
+        out.append({"id": sm.group(1), "report": f"drafts/{path.name}", "label_date": ldate,
+                    "clock": clock, "verdict_text": vtext, "own": False})
+    return out
+
+
+def audit_draft_entries() -> list[dict]:
+    """Every draft entry, deduped by repo id (a repo with its own draft beats a triage mention)."""
+    if not DRAFTS.exists():
+        return []
+    seen: dict[str, dict] = {}
+    for f in sorted(DRAFTS.glob("asset-audit-*.md")):
+        try:
+            ents = parse_audit_draft(f)
+        except OSError:
+            continue
+        for e in ents:
+            k = e["id"].lower()
+            if k not in seen or (e["own"] and not seen[k]["own"]):
+                seen[k] = e
+    return sorted(seen.values(), key=lambda e: (e["label_date"], e["id"]))
+
+
+def unregistered_drafts(q: dict, since: str | None = None) -> list[dict]:
+    have = {i["id"].lower() for i in q["items"]}
+    out = []
+    for e in audit_draft_entries():
+        if e["id"].lower() in have:
+            continue
+        if since and e["label_date"] and e["label_date"] < since:
+            continue
+        e = dict(e)
+        e["verdict_class"] = verdict_class(e["verdict_text"])
+        out.append(e)
+    return out
+
+
+def _backfill_row(e: dict) -> dict:
+    vt = (e["verdict_text"] or "")[:110]
+    return {
+        "id": e["id"], "url": f"https://github.com/{e['id']}", "stars": 0, "license": "unknown",
+        "pushed": "", "discovered": e["clock"], "source": f"backfill:{e['report']}",
+        "status": "audited", "verdict": e["verdict_class"], "report": e["report"],
+        "audited": e["clock"],
+        "note": (f"BACK-FILLED {now()} by `asset-queue.py audit-drafts` (rec-1846e36b7d38, Lane B): "
+                 f"the audit job wrote the draft and never wrote the queue row. clock = the draft "
+                 f"file's own mtime; filename label date {e['label_date']}; verdict read off the "
+                 f"draft headline: '{vt}'. No recommendation was recorded by the audit job — "
+                 f"nothing raised; re-audit with `add --id {e['id']} --force` to act on it.")[:400],
+    }
+
+
+def cmd_audit_drafts(a: argparse.Namespace) -> int:
+    if a.self_test:
+        return _audit_drafts_self_test()
+    q = load()
+    rows = unregistered_drafts(q, a.since)
+    # --verdict owner/repo=class : a human read settles a headline the classifier could not
+    for pair in (a.verdict or []):
+        rid, _, cls = pair.partition("=")
+        if cls not in ("drop", "watch", "audit"):
+            print(f"bad --verdict {pair!r}: class must be drop|watch|audit", file=sys.stderr)
+            return 2
+        hit = 0
+        for e in rows:
+            if e["id"].lower() == rid.strip().lower():
+                e["verdict_class"] = cls
+                hit += 1
+        if not hit:
+            print(f"warning: --verdict {pair!r} matched no unregistered draft", file=sys.stderr)
+    all_rows = unregistered_drafts(q)
+    print(f"audit-drafts · population = drafts/asset-audit-*.md (level = one repo) · "
+          f"queue {len(q['items'])} items · unregistered {len(all_rows)}"
+          + (f" · since {a.since}: {len(rows)}" if a.since else ""))
+    for e in rows:
+        print(f"  UNREGISTERED {e['verdict_class']:5s} {e['id']:52s} {e['clock']}  {e['report']}")
+    if a.apply and rows:
+        for e in rows:
+            q["items"].append(_backfill_row(e))
+        save(q)
+        print(f"applied: {len(rows)} row(s) back-filled (status=audited, audited=draft mtime, "
+              f"source=backfill:<draft>)")
+    elif rows:
+        print("dry run — nothing written. Pass --apply to back-fill these rows; "
+              "revert with: delete the rows whose source starts with 'backfill:'")
+    if not rows:
+        print("nothing unregistered")
+    return 0
+
+
+def _audit_drafts_self_test() -> int:
+    import tempfile
+    fails = 0
+    arms = [
+        ("❌ DROP — off-lane", "drop"),
+        ("DROP the tool (a funnel), KEEP nothing to build", "drop"),
+        ("⛔ DO NOT INSTALL, DO NOT ADD THESE SKILLS", "drop"),
+        ("⚪ ADOPT THE FINDING AND THE BENCHMARK, not the code", "watch"),
+        ("KEEP ONE THING — the de-vig block", "watch"),
+        ("one keeper — the fee-class split, not the code", "watch"),
+        ("⚪ WATCH, citable only", "watch"),
+        ("", "audit"),
+        ("something nobody classified", "audit"),
+    ]
+    for text, want in arms:
+        got = verdict_class(text)
+        ok = got == want
+        fails += 0 if ok else 1
+        print(f"  {'ok  ' if ok else 'FAIL'} verdict_class({text[:40]!r}) -> {got} (want {want})")
+    # parser arms: a single-repo draft and a triage batch, neither registered in a stub queue
+    tmp = Path(tempfile.mkdtemp(prefix="aq-selftest-"))
+    (tmp / "asset-audit-one-repo-20261226.md").write_text(
+        "# Asset audit — owner/one-repo — 2026-12-26\n\n**Verdict: DROP. no licence**\n")
+    (tmp / "asset-audit-triage-batch-20261229.md").write_text(
+        "# Asset-audit triage — two candidates — 2026-12-29\n\n"
+        "## 1. `owner/alpha` — DROP (no licence)\n\n## 2. `owner/beta` — WATCH (concept only)\n")
+    (tmp / "asset-audit-triage-batch-20261229.md").touch()
+    global DRAFTS
+    keep, DRAFTS = DRAFTS, tmp
+    try:
+        ents = audit_draft_entries()
+        got = {e["id"]: verdict_class(e["verdict_text"]) for e in ents}
+        want = {"owner/one-repo": "drop", "owner/alpha": "drop", "owner/beta": "watch"}
+        ok = got == want
+        fails += 0 if ok else 1
+        print(f"  {'ok  ' if ok else 'FAIL'} parse drafts -> {got} (want {want})")
+        q = {"version": 1, "items": [{"id": "owner/alpha", "status": "audited"}]}
+        unreg = unregistered_drafts(q)
+        ids = [e["id"] for e in unreg]
+        ok = ids == ["owner/one-repo", "owner/beta"]
+        fails += 0 if ok else 1
+        print(f"  {'ok  ' if ok else 'FAIL'} a registered repo is not re-listed -> {ids}")
+        unreg_since = unregistered_drafts(q, "20261228")
+        ids = [e["id"] for e in unreg_since]
+        ok = ids == ["owner/beta"]
+        fails += 0 if ok else 1
+        print(f"  {'ok  ' if ok else 'FAIL'} --since filters by filename label date -> {ids}")
+        row = _backfill_row(unreg[0])
+        ok = (row["status"] == "audited" and row["verdict"] == "drop"
+              and row["audited"] == unreg[0]["clock"] and row["report"].endswith(".md")
+              and "BACK-FILLED" in row["note"] and _ts(row["audited"]) is not None)
+        fails += 0 if ok else 1
+        print(f"  {'ok  ' if ok else 'FAIL'} back-fill row carries draft clock + verdict + note")
+    finally:
+        DRAFTS = keep
+    print(("PASS" if not fails else f"FAIL ({fails} arm(s))") + " — audit-drafts self-test")
+    return 0 if not fails else 1
+
+
 def cmd_status(a: argparse.Namespace) -> int:
     q = load()
     counts: dict[str, int] = {}
@@ -861,6 +1128,12 @@ def cmd_status(a: argparse.Namespace) -> int:
     for i in sorted(done, key=lambda x: x["result"].get("at") or "", reverse=True)[:5]:
         r = i["result"]
         print(f"  ✓ {i['id']:40s} {r['state']:22s} {r.get('at','')}  {r.get('artifact') or ''}")
+    unreg = unregistered_drafts(q)
+    if unreg:
+        dates = sorted(e["label_date"] for e in unreg if e["label_date"])
+        print(f"  ⚠ {len(unreg)} audit draft(s) UNREGISTERED — a repo was audited (drafts/asset-audit-*) "
+              f"and has no queue row" + (f" (label dates {dates[0]}..{dates[-1]})" if dates else "")
+              + "  ← disclosure: run `asset-queue.py audit-drafts` to list, `--apply` to back-fill")
     stale = [i for i in q["items"] if i["status"] == "auditing"]
     if stale:
         print(f"  ⚠ {len(stale)} stuck in 'auditing' (a run died): " + ", ".join(i["id"] for i in stale[:6]))
@@ -890,11 +1163,13 @@ def main() -> int:
                    help="reclaim claims older than this (a died run), default 90")
     s.set_defaults(func=cmd_pending)
 
-    s = sub.add_parser("complete"); s.add_argument("id"); s.add_argument("--verdict", required=True)
-    s.add_argument("--report", required=True); s.add_argument("--note")
+    s = sub.add_parser("complete"); s.add_argument("id", nargs="?")
+    s.add_argument("--verdict"); s.add_argument("--report"); s.add_argument("--note")
     s.add_argument("--recommend", help="one-line recommendation to put to the user for approval")
     s.add_argument("--decision-rule", dest="decision_rule", help="what would settle it (required with --recommend)")
-    s.add_argument("--effort"); s.add_argument("--reversibility"); s.set_defaults(func=cmd_complete)
+    s.add_argument("--effort"); s.add_argument("--reversibility")
+    s.add_argument("--self-test", dest="self_test", action="store_true")
+    s.set_defaults(func=cmd_complete)
 
     s = sub.add_parser("approvals"); s.add_argument("--limit", type=int, default=0,
                                                     help="0 = print every pending item (default); N caps the list with a visible 'showing N of M'")
@@ -923,6 +1198,14 @@ def main() -> int:
     s.add_argument("--as-of", dest="as_of"); s.add_argument("--curated-as-of", dest="curated_as_of")
     s.add_argument("--self-test", dest="self_test", action="store_true")
     s.set_defaults(func=cmd_atlas_diff)
+
+    s = sub.add_parser("audit-drafts")
+    s.add_argument("--since", help="only drafts whose filename label date >= YYYYMMDD")
+    s.add_argument("--apply", action="store_true", help="write the back-fill rows (default: dry run)")
+    s.add_argument("--verdict", action="append", metavar="OWNER/REPO=CLASS",
+                   help="override the headline class for one repo (drop|watch|audit)")
+    s.add_argument("--self-test", dest="self_test", action="store_true")
+    s.set_defaults(func=cmd_audit_drafts)
 
     s = sub.add_parser("status"); s.set_defaults(func=cmd_status)
 
