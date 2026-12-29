@@ -1062,6 +1062,13 @@ export async function generateDailyReport(
   const largestStackShare = largestStack && stdPnlToday !== 0 ? Math.abs(largestStack[1] / stdPnlToday) : 0;
 
   const best = [...stdResolvedToday].sort((a, b) => bookedPnl(b, b.realizedPnl ?? 0) - bookedPnl(a, a.realizedPnl ?? 0))[0];
+  // 2026-12-29 self-audit (Lane B — label only). The populated branch names its lane
+  // ("STANDARD, best of N resolved today"); the EMPTY branch said "Best trade: none
+  // resolved today", dropping the lane AND the other lane. Live 2026-12-28: STANDARD
+  // had 0 resolved and C-200 had 13 (best +$6.58, filled NBA RAPTORS leg), so the EOD
+  // printed "none resolved today" on a day with 13 resolutions. Say the lane and count
+  // the other one.
+  const bestCmp = [...cmpResolvedToday].sort((a, b) => bookedPnl(b, b.realizedPnl ?? 0) - bookedPnl(a, a.realizedPnl ?? 0))[0];
   // (a `worst` twin was computed here and never printed anywhere — removed
   // 2026-11-13 so the line a reader trusts is not sitting next to dead code)
 
@@ -1227,7 +1234,10 @@ export async function generateDailyReport(
     // reads as a winner; the population and the lane were both unstated. Name them.
     best
       ? `• Best trade (STANDARD, best of ${stdResolvedToday.length} resolved today): ${short(best.walletAddress)} ${fmt(best.realizedPnl ?? 0)} on ${best.marketId}`
-      : `• Best trade: none resolved today`,
+      : `• Best trade: no STANDARD trade resolved today` +
+        (bestCmp
+          ? ` (C-200 resolved ${cmpResolvedToday.length} today — best ${short(bestCmp.walletAddress)} ${fmt(bookedPnl(bestCmp, bestCmp.realizedPnl ?? 0))} on ${bestCmp.marketId})`
+          : ` (C-200 resolved none either)`),
     `• Bot vs blind copy (matched basis: hold to resolution, flat $10 both sides): ${beatBlind ? "✅ bot beat blind copying" : "⚠️ blind copy did better"} per dollar staked — copied decisions ${(bench.botFilteredOutcome.roi * 100).toFixed(2)}% of ${usd(bench.botFilteredOutcome.totalCost)} (n=${bench.botFilteredOutcome.resolvedCount} reviewed copies of ${bench.botFilteredOutcome.count}; unreviewed copies are not imputed) vs blind ${(bench.blindCopy.roi * 100).toFixed(2)}% of ${usd(bench.blindCopy.totalCost)} (n=${bench.blindCopy.resolvedCount} of ${bench.blindCopy.count} signals — the reviewed ones)`,
     // 2026-11-24 self-audit: this arm used to be ONE ARBITRARY LEG PER DECISION printed as
     // "settled legs" (11,778 / $129,230.07 / 8.85%) while the book's own census is
