@@ -49,6 +49,23 @@ export interface CapitalState {
   bookedCapital: number;
   /** Non-null when data/capital-ledger.json exists but could not be read. */
   ledgerError: string | null;
+  /**
+   * 2026-12-29 self-audit (Lane B — basis disclosure only; no number above changes).
+   * `realized` is BotBankroll.realizedPnl, the RAW ledger: it still carries PnL booked on
+   * settled legs the fill resolver stamped `fillStatus='unfilled'` (the EOD calls those
+   * "not a position and not an outcome"). Live on 2026-12-29: 1,076 such legs carry
+   * +$2,303.39 of the $4,952.40 realized — so Total Capital (live) reads $6,846.21 here
+   * while the same day's EOD prints Current Net Worth $4,548.15 (fill-aware). Correcting
+   * the ledger rows is approved (apr-rec-3970691777e7) but changes what the exposure cap
+   * and drawdown gate read, so it is Lane A and not this surface's to apply. These four
+   * fields exist so the report can SAY whose money the headline includes.
+   */
+  unfilledSettledCount: number;
+  unfilledSettledPnl: number;
+  unfilledOpenCount: number;
+  unfilledOpenUnreal: number;
+  /** principal + fill-aware realized + fill-aware open MTM (the EOD's Current Net Worth). */
+  fillAwareTotalCapital: number;
 }
 
 export interface CapitalLedgerRead {
@@ -99,7 +116,7 @@ export async function loadCapitalState(opts: {
     prisma.botBankroll.findUnique({ where: { botId: bot } }),
     prisma.paperTrade.findMany({
       where: { botId: bot, status: { in: ["closed", "resolved"] } },
-      select: { closedAt: true, resolvedAt: true, realizedPnl: true },
+      select: { closedAt: true, resolvedAt: true, realizedPnl: true, fillStatus: true },
     }),
     prisma.paperTrade.aggregate({
       where: { botId: bot, status: "open" },
@@ -107,6 +124,19 @@ export async function loadCapitalState(opts: {
       _count: true,
     }),
   ]);
+  // 2026-12-29: how much of `realized` / `openUnreal` is booked on legs the fill resolver
+  // proved never filled (fillStatus='unfilled'). Read-only; disclosed, never subtracted.
+  const unfilledSettled = (finished as Array<{ realizedPnl: number | null; fillStatus?: string | null }>).filter(
+    (r) => r.fillStatus === "unfilled"
+  );
+  const unfilledSettledPnl = unfilledSettled.reduce((a, r) => a + (r.realizedPnl ?? 0), 0);
+  const unfilledOpen = await prisma.paperTrade.aggregate({
+    where: { botId: bot, status: "open", fillStatus: "unfilled" },
+    _sum: { unrealizedPnl: true },
+    _count: true,
+  });
+  const unfilledOpenCount = typeof unfilledOpen._count === "number" ? unfilledOpen._count : 0;
+  const unfilledOpenUnreal = unfilledOpen._sum.unrealizedPnl ?? 0;
 
   const principal = bankroll?.principal ?? 0;
   const realized = bankroll?.realizedPnl ?? 0;
@@ -144,5 +174,10 @@ export async function loadCapitalState(opts: {
     openCount: typeof openAgg._count === "number" ? openAgg._count : 0,
     liveTotalCapital: principal + realized + openUnreal,
     bookedCapital: principal + realized,
+    unfilledSettledCount: unfilledSettled.length,
+    unfilledSettledPnl,
+    unfilledOpenCount,
+    unfilledOpenUnreal,
+    fillAwareTotalCapital: principal + (realized - unfilledSettledPnl) + (openUnreal - unfilledOpenUnreal),
   };
 }

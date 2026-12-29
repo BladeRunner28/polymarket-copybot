@@ -51,6 +51,20 @@ async function main() {
   const flatDays = s.points.length - upDays - downDays;
   const best = s.points.reduce((a, b) => (b.closing > a.closing ? b : a), s.points[0]);
   const day = localDayKey(Date.now());
+  // 2026-12-29 self-audit (Lane B — label/basis only, no number changed). This report's realized
+  // and open-MTM figures are the RAW ledger: they carry PnL booked on settled legs the fill
+  // resolver stamped never-filled (1,076 legs / +$2,303.39 on 2026-12-29), so the headline Total
+  // Capital read $6,846.21 while the same day's EOD printed Current Net Worth $4,548.15. The
+  // ledger correction is approved (apr-rec-3970691777e7) but changes what the exposure cap and
+  // drawdown gate read -> Lane A, not applied here. Say which basis the headline is on.
+  const fillNote =
+    state.unfilledSettledCount > 0 || state.unfilledOpenCount > 0
+      ? `${state.unfilledSettledCount.toLocaleString("en-US")} settled leg(s) the fill resolver stamped never-filled carry ${signed(
+          state.unfilledSettledPnl
+        )} inside the realized figure (not positions, not outcomes)${state.unfilledOpenCount ? `, and ${state.unfilledOpenCount} open unfilled leg(s) carry ${signed(state.unfilledOpenUnreal)} in the open mark` : ""} → fill-aware Total Capital ${usd(
+          state.fillAwareTotalCapital
+        )} (the EOD's Current Net Worth). Ledger correction approved 2026-12-09, not applied (apr-rec-3970691777e7)`
+      : "";
 
   const L: string[] = [];
   L.push(`# Capital report — daily deposits into Total Capital (${day})`);
@@ -58,6 +72,7 @@ async function main() {
   L.push(
     `**Definitions.** *Total Capital (live)* = principal ${usd(principal)} + realized ${usd(realized)} + open mark-to-market ${usd(openUnreal)} = **${usd(principal + realized + openUnreal)}** — the Overview's own stat, so it moves with marks and can fall without a trade closing. *Daily deposit* = the capital added on a local calendar day = that day's **booked** PnL (finished trades, booked at \`closedAt ?? resolvedAt\`) + any **ledger injection**. This report and the chart on \`/capital\` are the same \`src/lib/capital.ts\` series.`
   );
+  if (fillNote) L.push(`**Fill basis (RAW ledger).** ${fillNote}.`);
   L.push("");
   L.push("## Window");
   L.push("");
@@ -133,6 +148,7 @@ async function main() {
   D.push(
     `**Total Capital (live): ${usd(state.liveTotalCapital)}** = principal ${usd(principal)} + realized ${usd(realized)} + open MTM ${signed(openUnreal)}`
   );
+  if (fillNote) D.push(`⚠ Fill basis: ${fillNote}`);
   D.push(
     `Today (${yest.day}, partial): deposit **${signed(yest.deposit)}** (booked ${signed(yest.booked)}, ledger ${signed(yest.injected)}) · ${yest.trades} trade(s) · closing capital ${usd(yest.closing)}`
   );

@@ -87,6 +87,21 @@ export default async function Capital() {
         </div>
       )}
 
+      {/* 2026-12-29 self-audit (Lane B — basis disclosure, no number changed). Total Capital
+          (live) reads the RAW ledger: it carries PnL booked on settled legs the fill resolver
+          stamped never-filled, so this page said $6,846.21 while the same day's EOD printed
+          Current Net Worth $4,548.15 (fill-aware). The ledger correction is approved
+          (apr-rec-3970691777e7) but feeds the exposure cap and drawdown gate -> Lane A. */}
+      {(state.unfilledSettledCount > 0 || state.unfilledOpenCount > 0) && (
+        <div className="border border-warn/40 bg-warn/10 text-warn text-xs rounded-md px-3 py-2">
+          ⚠ <strong>Fill basis (RAW ledger):</strong> {state.unfilledSettledCount.toLocaleString("en-US")} settled leg(s) the fill
+          resolver stamped never-filled carry {usd(state.unfilledSettledPnl)} inside realized
+          {state.unfilledOpenCount > 0 ? `, and ${state.unfilledOpenCount} open unfilled leg(s) ${usd(state.unfilledOpenUnreal)} inside open MTM` : ""} — not
+          positions and not outcomes. Fill-aware Total Capital: <strong>{usd(state.fillAwareTotalCapital)}</strong> (the EOD&apos;s
+          Current Net Worth). Ledger correction approved 2026-12-09, not applied (apr-rec-3970691777e7).
+        </div>
+      )}
+
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Stat
           label="Total Capital (live)"
