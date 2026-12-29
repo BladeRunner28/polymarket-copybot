@@ -315,48 +315,48 @@
     "testN": 1060
   },
   "training_data.csv (re-pointed acted book — new evidence, not the bar)": {
-    "provenance": "training_data.csv (re-pointed acted book — new evidence, not the bar) — frozen time-ordered holdout | boundary 2026-08-21T00:00:00.000Z | train n=2300 | test n=4075 | eras train [pre-kelly-v1-48:2300] test [exposure-v58plus:2246,pre-kelly-v1-48:983,kelly-window-v49-57:846] | eras on both sides: pre-kelly-v1-48 | purged 501 train rows labelled after the boundary",
+    "provenance": "training_data.csv (re-pointed acted book — new evidence, not the bar) — frozen time-ordered holdout | boundary 2026-08-21T00:00:00.000Z | train n=2300 | test n=4092 | eras train [pre-kelly-v1-48:2300] test [exposure-v58plus:2263,pre-kelly-v1-48:983,kelly-window-v49-57:846] | eras on both sides: pre-kelly-v1-48 | purged 501 train rows labelled after the boundary",
     "boundary": "2026-08-21T00:00:00.000Z",
     "splitMode": "time",
     "trainN": 2300,
-    "testN": 4075,
+    "testN": 4092,
     "purged": 501,
     "tiedAtBoundary": 0,
-    "testBaseRate": 0.39042944785276074,
-    "constantBrier": 0.2379942941021491,
+    "testBaseRate": 0.3890518084066471,
+    "constantBrier": 0.23769049878216467,
     "priceOnly": {
-      "auc": 0.7263166857454016,
-      "brier": 0.21209789075828459
+      "auc": 0.7272030150753769,
+      "brier": 0.21164457423998279
     },
     "arms": [
       {
         "arm": "entry_price",
-        "n": 4075,
-        "auc": 0.7263166857454016,
-        "brier": 0.21209789075828459,
+        "n": 4092,
+        "auc": 0.7272030150753769,
+        "brier": 0.21164457423998279,
         "beatsPriceCiLow": 0,
         "beatsPriceCiHigh": 0,
         "deltaAuc": 0,
         "pGreater": 0,
         "clearsAucBar": false,
         "clearsBrierBar": true,
-        "comparatorAuc": 0.7263166857454016,
-        "comparatorBrier": 0.21209789075828459,
-        "aucBar": 0.7268166857454016,
-        "brierBar": 0.21259789075828459,
+        "comparatorAuc": 0.7272030150753769,
+        "comparatorBrier": 0.21164457423998279,
+        "aucBar": 0.7277030150753768,
+        "brierBar": 0.21214457423998279,
         "barForm": "relative",
         "barMargin": 0.0005,
-        "topTercileMeanPnl": -1.0088907156319802,
+        "topTercileMeanPnl": -0.9856454056696056,
         "topTercileVsCopyAllCi": [
-          -2.6630867603550312,
-          0.42884392747855876
+          -2.800139568170786,
+          0.4665125282518547
         ],
-        "topTercileN": 1358,
+        "topTercileN": 1364,
         "eraAuc": [
           {
             "era": "exposure-v58plus",
-            "n": 2246,
-            "auc": 0.6887729841645075,
+            "n": 2263,
+            "auc": 0.6899045251407456,
             "usable": true,
             "seenInTrain": false
           },
@@ -375,38 +375,38 @@
             "seenInTrain": true
           }
         ],
-        "unseenEraN": 3092,
-        "unseenEraAuc": 0.6944739295264083,
-        "unseenEraPriceAuc": 0.6944739295264083
+        "unseenEraN": 3109,
+        "unseenEraAuc": 0.6955536255959412,
+        "unseenEraPriceAuc": 0.6955536255959412
       },
       {
         "arm": "detected_price",
-        "n": 4075,
-        "auc": 0.7127098028260819,
-        "brier": 0.21661780417178186,
-        "beatsPriceCiLow": -0.02258415643198486,
-        "beatsPriceCiHigh": -0.006297157916596574,
-        "deltaAuc": -0.013606882919319774,
-        "pGreater": 0,
+        "n": 4092,
+        "auc": 0.7135763819095478,
+        "brier": 0.2161520593841669,
+        "beatsPriceCiLow": -0.022263326261396155,
+        "beatsPriceCiHigh": -0.005884024603588944,
+        "deltaAuc": -0.013626633165829127,
+        "pGreater": 0.0005,
         "clearsAucBar": false,
         "clearsBrierBar": false,
-        "comparatorAuc": 0.7263166857454016,
-        "comparatorBrier": 0.21209789075828459,
-        "aucBar": 0.7268166857454016,
-        "brierBar": 0.21259789075828459,
+        "comparatorAuc": 0.7272030150753769,
+        "comparatorBrier": 0.21164457423998279,
+        "aucBar": 0.7277030150753768,
+        "brierBar": 0.21214457423998279,
         "barForm": "relative",
         "barMargin": 0.0005,
-        "topTercileMeanPnl": -1.1570658260885343,
+        "topTercileMeanPnl": -1.136933968719459,
         "topTercileVsCopyAllCi": [
-          -2.750166569343074,
-          0.3044098253664148
+          -2.915766496846186,
+          0.3402234063260351
         ],
-        "topTercileN": 1358,
+        "topTercileN": 1364,
         "eraAuc": [
           {
             "era": "exposure-v58plus",
-            "n": 2246,
-            "auc": 0.6491475604887633,
+            "n": 2263,
+            "auc": 0.6502486022171061,
             "usable": true,
             "seenInTrain": false
           },
@@ -425,38 +425,38 @@
             "seenInTrain": true
           }
         ],
-        "unseenEraN": 3092,
-        "unseenEraAuc": 0.6726967197492494,
-        "unseenEraPriceAuc": 0.6944739295264083
+        "unseenEraN": 3109,
+        "unseenEraAuc": 0.6737482777682683,
+        "unseenEraPriceAuc": 0.6955536255959412
       },
       {
         "arm": "copy_score",
-        "n": 4075,
-        "auc": 0.5579062378860155,
+        "n": 4092,
+        "auc": 0.5587552763819096,
         "brier": null,
-        "beatsPriceCiLow": -0.19561299423244194,
-        "beatsPriceCiHigh": -0.14152841357830603,
-        "deltaAuc": -0.1684104478593862,
+        "beatsPriceCiLow": -0.19507179037970834,
+        "beatsPriceCiHigh": -0.14213070614700007,
+        "deltaAuc": -0.1684477386934673,
         "pGreater": 0,
         "clearsAucBar": false,
         "clearsBrierBar": null,
-        "comparatorAuc": 0.7263166857454016,
-        "comparatorBrier": 0.21209789075828459,
-        "aucBar": 0.7268166857454016,
-        "brierBar": 0.21259789075828459,
+        "comparatorAuc": 0.7272030150753769,
+        "comparatorBrier": 0.21164457423998279,
+        "aucBar": 0.7277030150753768,
+        "brierBar": 0.21214457423998279,
         "barForm": "relative",
         "barMargin": 0.0005,
-        "topTercileMeanPnl": -0.11773968470414531,
+        "topTercileMeanPnl": -0.10859826490714208,
         "topTercileVsCopyAllCi": [
-          -2.5447492075103635,
-          2.3810456617647042
+          -2.4405125887827532,
+          2.6828578142079116
         ],
-        "topTercileN": 1358,
+        "topTercileN": 1364,
         "eraAuc": [
           {
             "era": "exposure-v58plus",
-            "n": 2246,
-            "auc": 0.584469984579377,
+            "n": 2263,
+            "auc": 0.5852192923059065,
             "usable": true,
             "seenInTrain": false
           },
@@ -475,38 +475,38 @@
             "seenInTrain": true
           }
         ],
-        "unseenEraN": 3092,
-        "unseenEraAuc": 0.563452368147431,
-        "unseenEraPriceAuc": 0.6944739295264083
+        "unseenEraN": 3109,
+        "unseenEraAuc": 0.5642204194715776,
+        "unseenEraPriceAuc": 0.6955536255959412
       },
       {
         "arm": "wallet_quality_score",
-        "n": 4075,
-        "auc": 0.5113240135990389,
+        "n": 4092,
+        "auc": 0.511846608040201,
         "brier": null,
-        "beatsPriceCiLow": -0.2400947599322495,
-        "beatsPriceCiHigh": -0.19026954588929978,
-        "deltaAuc": -0.21499267214636275,
+        "beatsPriceCiLow": -0.24089815142178905,
+        "beatsPriceCiHigh": -0.19130040307849372,
+        "deltaAuc": -0.2153564070351759,
         "pGreater": 0,
         "clearsAucBar": false,
         "clearsBrierBar": null,
-        "comparatorAuc": 0.7263166857454016,
-        "comparatorBrier": 0.21209789075828459,
-        "aucBar": 0.7268166857454016,
-        "brierBar": 0.21259789075828459,
+        "comparatorAuc": 0.7272030150753769,
+        "comparatorBrier": 0.21164457423998279,
+        "aucBar": 0.7277030150753768,
+        "brierBar": 0.21214457423998279,
         "barForm": "relative",
         "barMargin": 0.0005,
-        "topTercileMeanPnl": -1.458789021964823,
+        "topTercileMeanPnl": -1.4609080156402803,
         "topTercileVsCopyAllCi": [
-          -3.267380850540808,
-          0.38797789143706285
+          -3.2168508040893635,
+          0.32821569300694564
         ],
-        "topTercileN": 1358,
+        "topTercileN": 1364,
         "eraAuc": [
           {
             "era": "exposure-v58plus",
-            "n": 2246,
-            "auc": 0.4392118261305195,
+            "n": 2263,
+            "auc": 0.43970138714233203,
             "usable": true,
             "seenInTrain": false
           },
@@ -525,38 +525,38 @@
             "seenInTrain": true
           }
         ],
-        "unseenEraN": 3092,
-        "unseenEraAuc": 0.4706816856597771,
-        "unseenEraPriceAuc": 0.6944739295264083
+        "unseenEraN": 3109,
+        "unseenEraAuc": 0.47105200882605763,
+        "unseenEraPriceAuc": 0.6955536255959412
       },
       {
         "arm": "entry_timing_score",
-        "n": 4075,
-        "auc": 0.5433836262956586,
+        "n": 4092,
+        "auc": 0.542869472361809,
         "brier": null,
-        "beatsPriceCiLow": -0.20794163326653303,
-        "beatsPriceCiHigh": -0.15857593691310612,
-        "deltaAuc": -0.18293305944974303,
+        "beatsPriceCiLow": -0.20835465421789412,
+        "beatsPriceCiHigh": -0.16067118102736944,
+        "deltaAuc": -0.18433354271356783,
         "pGreater": 0,
         "clearsAucBar": false,
         "clearsBrierBar": null,
-        "comparatorAuc": 0.7263166857454016,
-        "comparatorBrier": 0.21209789075828459,
-        "aucBar": 0.7268166857454016,
-        "brierBar": 0.21259789075828459,
+        "comparatorAuc": 0.7272030150753769,
+        "comparatorBrier": 0.21164457423998279,
+        "aucBar": 0.7277030150753768,
+        "brierBar": 0.21214457423998279,
         "barForm": "relative",
         "barMargin": 0.0005,
-        "topTercileMeanPnl": -0.46096972888676635,
+        "topTercileMeanPnl": -0.4471761974584617,
         "topTercileVsCopyAllCi": [
-          -2.3808942047072197,
-          2.1971847966269866
+          -2.4450204479768862,
+          2.0726924375917775
         ],
-        "topTercileN": 1358,
+        "topTercileN": 1364,
         "eraAuc": [
           {
             "era": "exposure-v58plus",
-            "n": 2246,
-            "auc": 0.5286925346964015,
+            "n": 2263,
+            "auc": 0.5276843235504652,
             "usable": true,
             "seenInTrain": false
           },
@@ -575,38 +575,38 @@
             "seenInTrain": true
           }
         ],
-        "unseenEraN": 3092,
-        "unseenEraAuc": 0.5108141845417028,
-        "unseenEraPriceAuc": 0.6944739295264083
+        "unseenEraN": 3109,
+        "unseenEraAuc": 0.5099966607645446,
+        "unseenEraPriceAuc": 0.6955536255959412
       },
       {
         "arm": "thesis_score",
-        "n": 4075,
-        "auc": 0.5078135516709834,
+        "n": 4092,
+        "auc": 0.5083461055276381,
         "brier": null,
-        "beatsPriceCiLow": -0.24925699076702307,
-        "beatsPriceCiHigh": -0.19074714174476293,
-        "deltaAuc": -0.21850313407441824,
+        "beatsPriceCiLow": -0.24823847422451167,
+        "beatsPriceCiHigh": -0.1886152439422637,
+        "deltaAuc": -0.21885690954773873,
         "pGreater": 0,
         "clearsAucBar": false,
         "clearsBrierBar": null,
-        "comparatorAuc": 0.7263166857454016,
-        "comparatorBrier": 0.21209789075828459,
-        "aucBar": 0.7268166857454016,
-        "brierBar": 0.21259789075828459,
+        "comparatorAuc": 0.7272030150753769,
+        "comparatorBrier": 0.21164457423998279,
+        "aucBar": 0.7277030150753768,
+        "brierBar": 0.21214457423998279,
         "barForm": "relative",
         "barMargin": 0.0005,
-        "topTercileMeanPnl": -1.610777313570126,
+        "topTercileMeanPnl": -1.604418499511249,
         "topTercileVsCopyAllCi": [
-          -3.3371455010972912,
-          -0.10569420396185106
+          -3.4151421500286063,
+          -0.1978118532017506
         ],
-        "topTercileN": 1358,
+        "topTercileN": 1364,
         "eraAuc": [
           {
             "era": "exposure-v58plus",
-            "n": 2246,
-            "auc": 0.5995740737841583,
+            "n": 2263,
+            "auc": 0.6001301050513649,
             "usable": true,
             "seenInTrain": false
           },
@@ -625,16 +625,16 @@
             "seenInTrain": true
           }
         ],
-        "unseenEraN": 3092,
-        "unseenEraAuc": 0.5854012990419472,
-        "unseenEraPriceAuc": 0.6944739295264083
+        "unseenEraN": 3109,
+        "unseenEraAuc": 0.5861050390653134,
+        "unseenEraPriceAuc": 0.6955536255959412
       }
     ],
     "eraRead": [
       {
         "era": "exposure-v58plus",
-        "n": 2246,
-        "priceAuc": 0.6887729841645075,
+        "n": 2263,
+        "priceAuc": 0.6899045251407456,
         "priceAucUsable": true,
         "seenInTrain": false
       },
@@ -661,6 +661,6 @@
       }
     ],
     "trainEraCount": 1,
-    "testUnseenEraN": 3092
+    "testUnseenEraN": 3109
   }
 }

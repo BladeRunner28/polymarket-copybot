@@ -1,25 +1,25 @@
 🔭 **Prediction-Market Repo Scout**
-Scanned 6 queries · 15 new candidates · top 5
+Scanned 6 queries · 9 new candidates · top 5
 **Gate:** watch-only (pipeline busy: LANE A PROPOSAL — 96% of C-200's booked ; LANE A PROPOSAL — C-200 is 85% of post-f)
 
-**SwarmMerchant/Kalshi-Polymarket-Spread-Bot** — 100★ · NO-LICENSE · ? · pushed 3d ago · relevance 10
-> Cross-platform prediction market arbitrage monitor comparing event contract probabilities in real time
-> keywords: ai, arb, arbitrage, backtest, kalshi, polymarket, prediction market
-
-**pselamy/polymarket-insider-tracker** — 214★ · MIT · Python · pushed 1d ago · relevance 9
-> Detect potential insider trading activity on Polymarket prediction markets by tracking suspicious wallet behavior patterns - fresh wallets, unusual sizing, and 
-> keywords: polymarket, prediction market, prediction-market, wallet
-
-**oxylabs/depop-scraper** — 479★ · NO-LICENSE · Java · pushed 10d ago · relevance 3
-> The Depop Scraper API is designed to scrape and analyze Depop's online shopping data, aiding businesses in market trends prediction, competitive analysis, and p
-> keywords: ai
-
-**timestocome/Test-stock-prediction-algorithms** — 436★ · MIT · Jupyter Notebook · pushed 1941d ago · relevance 3
-> Use deep learning, genetic programming and other methods to predict stock and market movements
+**venky14/Stock-Market-Analysis-and-Prediction** — 380★ · NO-LICENSE · HTML · pushed 1462d ago · relevance 3
+> Stock Market Analysis and Prediction is the project on technical analysis, visualization and prediction using data provided by Google Finance.
 > keywords: 
 
-**MiloMallo/Stock** — 396★ · NO-LICENSE · Python · pushed 1428d ago · relevance 3
-> Stock Market Prediction Using Unsupervised Features
+**wzchen/stock_market_prediction** — 349★ · NO-LICENSE · Python · pushed 4763d ago · relevance 3
+> Team Buffalox8 predicts directional movement of stock prices.
+> keywords: 
+
+**THINK989/Real-Time-Stock-Market-Prediction-using-Ensemble-DL-and-Rainbow-DQN** — 207★ · MIT · Python · pushed 318d ago · relevance 3
+> 
+> keywords: ai, forecasting
+
+**zszszszsz/.config** — 383★ · MIT · Shell · pushed 1179d ago · relevance 3
+> # # Automatically generated file; DO NOT EDIT. # OpenWrt Configuration # CONFIG_MODULES=y CONFIG_HAVE_DOT_CONFIG=y # CONFIG_TARGET_sunxi is not set # CONFIG_TAR
+> keywords: ai, crypto, ml
+
+**afaneca/myfin** — 325★ · GPL-3.0 · TypeScript · pushed 0d ago · relevance 3
+> MyFin Budget - Web frontend for the personal finances platform that'll help you budget, keep track of your income/spending and forecast your financial future.
 > keywords: 
 
 Seen list updated. Deep audit only if it maps to an open gap or pipeline has room.

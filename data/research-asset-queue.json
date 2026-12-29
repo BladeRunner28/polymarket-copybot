@@ -965,6 +965,50 @@
    "status": "audited",
    "url": "https://github.com/ayan-goel/prediction-market-bot",
    "verdict": "watch"
+  },
+  {
+   "approval": {
+    "decided": null,
+    "decided_note": null,
+    "requested": "2026-12-28 12:23 CST",
+    "state": "pending"
+   },
+   "audited": "2026-12-28 12:23 CST",
+   "claimed": "2026-12-28 12:20 CST",
+   "claimed_ts": 1798482003.5564349,
+   "discovered": "2026-12-28 08:36 CST",
+   "id": "millibook/polymarket-checks",
+   "license": "MIT",
+   "note": "Backtest-hygiene diagnostics: historical fee errors, 1s snapshot look-ahead, settlement regime flips, reversed outcome/V2 token IDs, latency-blind fills; MIT, 5",
+   "pushed": "2026-12-26",
+   "recommendation": {
+    "decision_rule": "if >=10% of sampled pre-cut legs differ from the stamped rate by >0.005 AND aggregate fee delta >$25 or flips a net sign -> propose a Lane A era-restamp of the historical fee columns; else close with a null and record the frozen pre-repricing basis",
+    "effort": "~1h read-only",
+    "reversibility": "report + note only; no rule, size, config or live path touched",
+    "text": "Verify pre-2026-11-20 venue fee stamps against observed Data API v2 fill residuals and freeze the 2026-11-20T15:1xZ capture as the era basis (fee.ts / data/fee-schedules.jsonl)"
+   },
+   "report": "drafts/asset-audit-polymarket-checks-20261228.md",
+   "source": "research-weekly-20261228",
+   "stars": 11,
+   "status": "audited",
+   "url": "https://github.com/millibook/polymarket-checks",
+   "verdict": "watch"
+  },
+  {
+   "audited": "2026-12-28 12:23 CST",
+   "claimed": "2026-12-28 12:20 CST",
+   "claimed_ts": 1798482003.556441,
+   "discovered": "2026-12-28 08:36 CST",
+   "id": "polyquantlabs/polymarket-l2-starter",
+   "license": "NOASSERTION",
+   "note": "Historical Polymarket L2 orderbook + trades + CEX lead-lag + Chainlink TWAP-60 Parquet starter kit (DuckDB); licence NOASSERTION (read-only at most); relevance ",
+   "pushed": "2026-12-25",
+   "report": "drafts/asset-audit-polymarket-l2-starter-20261228.md",
+   "source": "research-weekly-20261228",
+   "stars": 3,
+   "status": "audited",
+   "url": "https://github.com/polyquantlabs/polymarket-l2-starter",
+   "verdict": "drop"
   }
  ],
  "version": 1

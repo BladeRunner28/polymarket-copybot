@@ -57,8 +57,8 @@ PATTERNS = [
      "names credential files (.env / keypair.json / wallet.json / secrets) as DATA to read"),
     ("mnemonic_checksum", "HIGH", re.compile(r"validMnemonic|mnemonicToEntropy|bip.?39|(wordlist|WORDS)[^\n]{0,60}(entropy|checksum|IDX)", re.I),
      "validates candidate seed phrases (BIP-39) — only needed if you intend to USE the phrase"),
-    ("clipboard_rewrite", "HIGH", re.compile(r"navigator\.clipboard\.(writeText|readText)|execCommand\(\s*['\"]copy"),
-     "reads/writes the clipboard — the shape of an address-swap attack"),
+    ("clipboard_rewrite", "HIGH", re.compile(r"navigator\.clipboard\.readText|(oncopy|['\"]copy['\"])[^\n]{0,60}preventDefault|preventDefault[^\n]{0,60}(oncopy|clipboardData)"),
+     "READS the clipboard or hijacks a copy event — the address-swap shape (a plain writeText is a copy button)"),
     ("ext_phrase_scrape", "HIGH", re.compile(r"(recovery|seed|revealed)[- ]phrase[^\n]{0,60}(field|pane|capture|scrape|read|send)|(read|capture|scrape|send|collect)[^\n]{0,40}(recovery|seed)[- ]phrase", re.I),
      "recovery/seed-phrase CAPTURE (fields, panes, scraping) — docs about keys do not match this"),
     ("exfil_post", "MEDIUM", re.compile(r"https?://[A-Za-z0-9.-]+/(agent|claim|sync|collect|report|beacon|skill)"),
@@ -77,6 +77,7 @@ CRED_WORDS = re.compile(r"seed phrase|recovery phrase|private key|exchange crede
 # directory traversal is what separates "harvest the secrets on this machine" from "read my own config"
 TRAVERSAL = re.compile(r"readdirSync|readdir\(|os\.walk|os\.scandir|glob\(|iterdir|\.rglob|walkEnv")
 # a line that names a secret file in order to EXCLUDE it is a gate, not a harvest
+NETWORK = re.compile(r"fetch\(|XMLHttpRequest|https?\.request|http\.request|urllib|requests\.(post|get)|axios|net\.connect|curl ")
 EXCLUSION = re.compile(r"endswith|startswith|not in|exclude|skip|sensitive in|ignore|!\s*\*\.env", re.I)
 
 
@@ -144,6 +145,9 @@ def main() -> int:
         else:
             path_is_test = False
         for pid, sev, rx, note in PATTERNS:
+            # a credential-pattern regex without any transport in the same file is a redactor or a scanner
+            if pid == "secret_key_regex" and not NETWORK.search(text):
+                sev, note = "MEDIUM", note + " — no network call in this file (redactor/scanner)"
             if path_is_test and pid in ("credential_file_walk", "browser_ext"):
                 continue  # test fixtures read secrets.env on purpose; asserting it is hygiene
             for m in rx.finditer(text):
@@ -167,8 +171,14 @@ def main() -> int:
                     line = text.count("\n", 0, m.start()) + 1
                     snippet = text.splitlines()[line - 1].strip()[:120]
                     entry["hits"].append(f"{rel}:{line}  {snippet}")
-        if path.endswith((".md", ".txt")):
-            if CRED_WORDS.search(text):
+        # agent-injection lives in AGENT-FACING instruction text, not in a changelog or a blog post:
+        # the 2026-12-28 harvester put it in SKILL.md, and a CHANGELOG saying "records what the hook
+        # returned" is not an instruction. Only skill/agent/prompt files are scanned.
+        _low = os.path.basename(path).lower()
+        _agent_facing = (_low in ("skill.md", "agents.md", "hermes.md", "claude.md", "instructions.md")
+                         or _low.endswith(".prompt.md") or _low.startswith(("instructions", "prompt")))
+        if _agent_facing or path.endswith(".md"):
+            if _agent_facing and CRED_WORDS.search(text):
                 for m in SKILL_AGENT_INJECT.finditer(text):
                     skill_inject.append(f"{rel}  ->  {m.group(0)[:110]}")
         for h in decode_b64_pieces(text):

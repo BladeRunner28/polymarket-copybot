@@ -1,27 +1,27 @@
 {
  "basis": "data/standard-fill-stamp.jsonl union; per leg widest lag bucket; midC = (snapshot mid \u2212 PaperTrade decisionPrice) * 100; |mean| <= 0.3c fires; TS constants GATE_LEGS=300, MID_BAND_C=0.3 copied from src/lib/standard-fill-stamp.ts",
- "union_legs": 1162,
+ "union_legs": 1163,
  "gate": 300,
  "band_c": 0.3,
  "widest": {
-  "n": 526,
-  "midN": 526,
-  "meanMidC": -1.3532,
+  "n": 527,
+  "midN": 527,
+  "meanMidC": -1.3488,
   "medianMidC": 0.0,
-  "moneyWeightedMidC": -1.4477,
-  "shareWithinBand": 0.5418,
-  "meanDeltaC": -0.6664,
-  "shareAtOrBetter": 0.2966
+  "moneyWeightedMidC": -1.4413,
+  "shareWithinBand": 0.5408,
+  "meanDeltaC": -0.6623,
+  "shareAtOrBetter": 0.296
  },
  "first": {
-  "n": 526,
-  "midN": 526,
-  "meanMidC": 0.2944,
+  "n": 527,
+  "midN": 527,
+  "meanMidC": 0.2957,
   "medianMidC": 0.0,
-  "moneyWeightedMidC": 0.3276,
-  "shareWithinBand": 0.6806,
-  "meanDeltaC": 1.0672,
-  "shareAtOrBetter": 0.0989
+  "moneyWeightedMidC": 0.3293,
+  "shareWithinBand": 0.6793,
+  "meanDeltaC": 1.068,
+  "shareAtOrBetter": 0.0987
  },
  "per_bucket": {
   "0-10s": {
@@ -65,27 +65,27 @@
    "shareAtOrBetter": 0.1526
   },
   "5-30m": {
-   "n": 525,
-   "midN": 525,
-   "meanMidC": -0.8362,
-   "medianMidC": 0.0,
-   "moneyWeightedMidC": -0.9111,
-   "shareWithinBand": 0.579,
-   "meanDeltaC": -0.119,
-   "shareAtOrBetter": 0.2533
-  },
-  "30-60m": {
    "n": 526,
    "midN": 526,
-   "meanMidC": -1.3532,
+   "meanMidC": -0.8327,
    "medianMidC": 0.0,
-   "moneyWeightedMidC": -1.4477,
-   "shareWithinBand": 0.5418,
-   "meanDeltaC": -0.6664,
-   "shareAtOrBetter": 0.2966
+   "moneyWeightedMidC": -0.9061,
+   "shareWithinBand": 0.5779,
+   "meanDeltaC": -0.1159,
+   "shareAtOrBetter": 0.2529
+  },
+  "30-60m": {
+   "n": 527,
+   "midN": 527,
+   "meanMidC": -1.3488,
+   "medianMidC": 0.0,
+   "moneyWeightedMidC": -1.4413,
+   "shareWithinBand": 0.5408,
+   "meanDeltaC": -0.6623,
+   "shareAtOrBetter": 0.296
   }
  },
  "gate_met": true,
  "fired": false,
- "verdict": "NOT REFUTED \u2014 mean(mid \u2212 booked) = -1.35c over 526 union legs (|mean| > 0.3c); 54.2% of legs sit inside the band."
+ "verdict": "NOT REFUTED \u2014 mean(mid \u2212 booked) = -1.35c over 527 union legs (|mean| > 0.3c); 54.1% of legs sit inside the band."
 }

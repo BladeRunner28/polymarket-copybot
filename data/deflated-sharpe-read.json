@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-28T04:00:52+00:00",
+ "generatedAt": "2026-12-29T04:01:00+00:00",
  "db": "prisma/dev.db",
  "basis": {
   "population": "non-demo settled PaperTrade legs with realizedPnl, joined to the admitting DecisionJournal row",
@@ -10,15 +10,15 @@
   "day floor": "exit days with stake < $50 are dropped and counted (a $4 day returns +-100% arithmetically)",
   "n_trials": "committed variants only (RuleSet max version / RuleChange rows) -- LOWER bound on true trials"
  },
- "legs": 13970,
+ "legs": 13984,
  "bots": {
-  "BANKROLL_200": 3678,
+  "BANKROLL_200": 3692,
   "STANDARD": 10292
  },
  "trial_count": {
   "ruleset_max_version": 83,
   "rulechange_rows": 82,
-  "leg_trials_ge_min_n": 58,
+  "leg_trials_ge_min_n": 59,
   "day_trials_ge_min_days": 9,
   "min_n": 30,
   "min_days": 10,
@@ -27,20 +27,20 @@
  },
  "dispersion": {
   "leg_equal_n": {
-   "n_trials": 58,
-   "v_observed": 0.0848891924229993,
-   "v_noise": 0.040055050778795585,
-   "v_true": 0.04483414164420372,
-   "sd_true": 0.2117407415784778,
-   "noise_share": 0.4718510052399007
+   "n_trials": 59,
+   "v_observed": 0.09324952328825897,
+   "v_noise": 0.041302239793181296,
+   "v_true": 0.05194728349507768,
+   "sd_true": 0.22791946712617087,
+   "noise_share": 0.4429217258892052
   },
   "leg_raw": {
-   "n_trials": 58,
-   "v_observed": 0.05245546543129334,
-   "v_noise": 0.015939107036587213,
-   "v_true": 0.03651635839470613,
-   "sd_true": 0.1910925388253192,
-   "noise_share": 0.3038597962201747
+   "n_trials": 59,
+   "v_observed": 0.057364951894250116,
+   "v_noise": 0.016935983991665328,
+   "v_true": 0.04042896790258479,
+   "sd_true": 0.2010695598607228,
+   "noise_share": 0.29523225301201517
   },
   "day_equal_n": {
    "n_trials": 9,
@@ -581,6 +581,15 @@
    "sr": 0.09700234801310764,
    "skew": 1.1554734679453638,
    "kurt": 3.2939897668692444
+  },
+  {
+   "v": 83,
+   "n": 43,
+   "mean_roi": -0.5279582278255991,
+   "sd": 0.8570619786146526,
+   "sr": -0.6160093913849569,
+   "skew": 2.2858901825196374,
+   "kurt": 8.711581462250672
   }
  ],
  "claims": [
@@ -589,59 +598,59 @@
    "level": "leg",
    "n_trials": 83,
    "moments": {
-    "n": 3678,
-    "mean": 0.051117536908525336,
-    "sd": 1.3299598992587474,
-    "sr": 0.0384353971401812,
-    "skew": 5.337224696379942,
-    "kurt": 54.707111152244295
+    "n": 3692,
+    "mean": 0.04839637957817373,
+    "sd": 1.3285971301245108,
+    "sr": 0.03642667779482424,
+    "skew": 5.338194307760561,
+    "kurt": 54.7683919131824
    },
    "concentration": {
-    "n": 3678,
-    "mean": 0.051117536908525336,
+    "n": 3692,
+    "mean": 0.04839637957817373,
     "median": 0.0,
-    "trimmed_mean_10pct": -0.1410789219932367,
-    "ex_top10_mean": 0.010634186238190738,
-    "top10_share_of_sum": 0.7925316061610752,
-    "win_share": 0.37330070690592715
+    "trimmed_mean_10pct": -0.14386167918621978,
+    "ex_top10_mean": 0.008059567565112669,
+    "top10_share_of_sum": 0.8339186149763662,
+    "win_share": 0.3721560130010834
    },
-   "dollar_weighted_mean": 0.12681683727841353,
+   "dollar_weighted_mean": 0.12534785743705198,
    "dropped_small_days": null,
    "dispersion_used": {
-    "n_trials": 58,
-    "v_true": 0.04483414164420372,
-    "sd_true": 0.2117407415784778,
-    "noise_share": 0.4718510052399007
+    "n_trials": 59,
+    "v_true": 0.05194728349507768,
+    "sd_true": 0.22791946712617087,
+    "noise_share": 0.4429217258892052
    },
-   "sr0": 0.5218003152824734,
+   "sr0": 0.5616701297958318,
    "p": 1.0,
    "verdict": "NOT_DISTINGUISHABLE_FROM_SELECTION",
    "unit": "$1 staked per leg",
-   "naive_p": 0.004909452622187893
+   "naive_p": 0.007366426552970595
   },
   {
    "claim": "BANKROLL_200 lane [exit-day clock]",
    "level": "day",
    "n_trials": 83,
    "moments": {
-    "n": 123,
-    "mean": 0.13024275979756245,
-    "sd": 0.8254845913669286,
-    "sr": 0.1577773360758825,
-    "skew": 2.8508320649178795,
-    "kurt": 15.259403485293952
+    "n": 124,
+    "mean": 0.12180431355056652,
+    "sd": 0.8274747645588056,
+    "sr": 0.14720003408866533,
+    "skew": 2.8215277618168777,
+    "kurt": 15.126344829470957
    },
    "concentration": {
-    "n": 123,
-    "mean": 0.13024275979756245,
-    "median": -0.052295009281973066,
-    "trimmed_mean_10pct": 0.006277423124247852,
-    "ex_top10_mean": -0.056025861005587214,
-    "top10_share_of_sum": 1.3951921245860743,
-    "win_share": 0.3983739837398374
+    "n": 124,
+    "mean": 0.12180431355056652,
+    "median": -0.0532566822196679,
+    "trimmed_mean_10pct": 0.00010866513916843328,
+    "ex_top10_mean": -0.06357058656544988,
+    "top10_share_of_sum": 1.4798181990024188,
+    "win_share": 0.3951612903225806
    },
    "dollar_weighted_mean": null,
-   "dropped_small_days": 22,
+   "dropped_small_days": 23,
    "dispersion_used": {
     "n_trials": 9,
     "v_true": 0.08302402981386561,
@@ -649,10 +658,10 @@
     "noise_share": 0.5096765188840545
    },
    "sr0": 0.7100710589536514,
-   "p": 0.9999999999999885,
+   "p": 0.9999999999999919,
    "verdict": "NOT_DISTINGUISHABLE_FROM_SELECTION",
    "unit": "$1 staked per day",
-   "naive_p": 0.014622015620884277
+   "naive_p": 0.022338190655187384
   },
   {
    "claim": "STANDARD lane [leg clock]",
@@ -678,12 +687,12 @@
    "dollar_weighted_mean": 0.08249255693326134,
    "dropped_small_days": null,
    "dispersion_used": {
-    "n_trials": 58,
-    "v_true": 0.04483414164420372,
-    "sd_true": 0.2117407415784778,
-    "noise_share": 0.4718510052399007
+    "n_trials": 59,
+    "v_true": 0.05194728349507768,
+    "sd_true": 0.22791946712617087,
+    "noise_share": 0.4429217258892052
    },
-   "sr0": 0.5218003152824734,
+   "sr0": 0.5616701297958318,
    "p": 1.0,
    "verdict": "NOT_DISTINGUISHABLE_FROM_SELECTION",
    "unit": "$1 staked per leg",
@@ -729,31 +738,31 @@
    "level": "leg",
    "n_trials": 83,
    "moments": {
-    "n": 13970,
-    "mean": 0.08516436986208649,
-    "sd": 1.255254123274078,
-    "sr": 0.06784631755676082,
-    "skew": 4.5814152662440595,
-    "kurt": 44.7338395332173
+    "n": 13984,
+    "mean": 0.08441185495040113,
+    "sd": 1.2549706822731477,
+    "sr": 0.06726201348186449,
+    "skew": 4.581274518602185,
+    "kurt": 44.740829292163674
    },
    "concentration": {
-    "n": 13970,
-    "mean": 0.08516436986208649,
-    "median": 0.007071428571428572,
-    "trimmed_mean_10pct": -0.07501585546343406,
-    "ex_top10_mean": 0.07322616710854822,
-    "top10_share_of_sum": 0.14079384958275679,
-    "win_share": 0.5584824624194703
+    "n": 13984,
+    "mean": 0.08441185495040113,
+    "median": 0.00625,
+    "trimmed_mean_10pct": -0.07577457196492068,
+    "ex_top10_mean": 0.07248507410107302,
+    "top10_share_of_sum": 0.14190678724554576,
+    "win_share": 0.5579948512585813
    },
-   "dollar_weighted_mean": 0.09356855296339811,
+   "dollar_weighted_mean": 0.093217642384968,
    "dropped_small_days": null,
    "dispersion_used": {
-    "n_trials": 58,
-    "v_true": 0.04483414164420372,
-    "sd_true": 0.2117407415784778,
-    "noise_share": 0.4718510052399007
+    "n_trials": 59,
+    "v_true": 0.05194728349507768,
+    "sd_true": 0.22791946712617087,
+    "noise_share": 0.4429217258892052
    },
-   "sr0": 0.5218003152824734,
+   "sr0": 0.5616701297958318,
    "p": 1.0,
    "verdict": "NOT_DISTINGUISHABLE_FROM_SELECTION",
    "unit": "$1 staked per leg",
@@ -764,21 +773,21 @@
    "level": "day",
    "n_trials": 83,
    "moments": {
-    "n": 159,
-    "mean": 0.08710309646705243,
-    "sd": 0.6504906052888763,
-    "sr": 0.13390369631606105,
-    "skew": 3.420706478867433,
-    "kurt": 21.23644603546564
+    "n": 160,
+    "mean": 0.08079883529007273,
+    "sd": 0.6533266989421839,
+    "sr": 0.1236729425276756,
+    "skew": 3.3610166427831287,
+    "kurt": 20.90433720223988
    },
    "concentration": {
-    "n": 159,
-    "mean": 0.08710309646705243,
-    "median": -0.06338136601025236,
-    "trimmed_mean_10pct": 0.00013690712152983098,
-    "ex_top10_mean": -0.03681766342241582,
-    "top10_share_of_sum": 1.396106321198252,
-    "win_share": 0.4276729559748428
+    "n": 160,
+    "mean": 0.08079883529007273,
+    "median": -0.06390612454953,
+    "trimmed_mean_10pct": -0.005224308401047139,
+    "ex_top10_mean": -0.042716070278597716,
+    "top10_share_of_sum": 1.4956298657327998,
+    "win_share": 0.425
    },
    "dollar_weighted_mean": null,
    "dropped_small_days": 7,
@@ -792,7 +801,7 @@
    "p": 1.0,
    "verdict": "NOT_DISTINGUISHABLE_FROM_SELECTION",
    "unit": "$1 staked per day",
-   "naive_p": 0.01716860794556907
+   "naive_p": 0.027497531099677452
   },
   {
    "claim": "best trial by SR (v10) [leg clock]",
@@ -818,13 +827,13 @@
    "dollar_weighted_mean": 0.3135885855335678,
    "dropped_small_days": null,
    "dispersion_used": {
-    "n_trials": 58,
-    "v_true": 0.04483414164420372,
-    "sd_true": 0.2117407415784778,
-    "noise_share": 0.4718510052399007
+    "n_trials": 59,
+    "v_true": 0.05194728349507768,
+    "sd_true": 0.22791946712617087,
+    "noise_share": 0.4429217258892052
    },
-   "sr0": 0.5218003152824734,
-   "p": 0.9974669303772095,
+   "sr0": 0.5616701297958318,
+   "p": 0.9997059319742418,
    "verdict": "NOT_DISTINGUISHABLE_FROM_SELECTION",
    "unit": "$1 staked per leg",
    "naive_p": 1.923389003621878e-08
@@ -840,7 +849,7 @@
     "STANDARD lane [exit-day clock]": 1.0,
     "whole book [leg clock]": 1.0,
     "whole book [exit-day clock]": 1.0,
-    "best trial by SR (v10) [leg clock]": 0.9973
+    "best trial by SR (v10) [leg clock]": 0.9997
    }
   },
   {
@@ -852,7 +861,7 @@
     "STANDARD lane [exit-day clock]": 1.0,
     "whole book [leg clock]": 1.0,
     "whole book [exit-day clock]": 1.0,
-    "best trial by SR (v10) [leg clock]": 0.9975
+    "best trial by SR (v10) [leg clock]": 0.9997
    }
   },
   {
@@ -864,7 +873,7 @@
     "STANDARD lane [exit-day clock]": 1.0,
     "whole book [leg clock]": 1.0,
     "whole book [exit-day clock]": 1.0,
-    "best trial by SR (v10) [leg clock]": 0.9999
+    "best trial by SR (v10) [leg clock]": 1.0
    }
   },
   {
@@ -883,16 +892,16 @@
  "dispersion_sensitivity": [
   {
    "dispersion": "equal_n n=30",
-   "n_trials_in_disp": 58,
-   "sd_true": 0.2117,
-   "sr0": 0.5218,
+   "n_trials_in_disp": 59,
+   "sd_true": 0.2279,
+   "sr0": 0.5617,
    "p": 1.0
   },
   {
    "dispersion": "all trials n>=30, raw",
-   "n_trials_in_disp": 58,
-   "sd_true": 0.1911,
-   "sr0": 0.4709,
+   "n_trials_in_disp": 59,
+   "sd_true": 0.2011,
+   "sr0": 0.4955,
    "p": 1.0
   },
   {
