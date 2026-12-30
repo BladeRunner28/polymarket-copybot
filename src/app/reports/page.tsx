@@ -76,6 +76,9 @@ export default async function Reports() {
         excluded from the day&apos;s n, win rate and cost — it is not a settled outcome. A row is a snapshot written by the 22:00 run, which cannot contain the day&apos;s last two
         hours — legs that settle after it land in the next day&apos;s report. The stored lifetime rate beside each
         day rate is a running total of everything since go-live, so it is NOT a daily series.
+        <strong>Open positions</strong> counts POSITIONS: a leg the resolver proved never filled is not one
+        (until 2026-12-30 this column stored open LEGS — the 2026-10-28..12-29 rows were restated to positions
+        from the book&apos;s own open/close timestamps).
       </p>
 
       <Card title="Weekly Summary">
@@ -143,7 +146,7 @@ export default async function Reports() {
               </div>
             </div>
             <div className="text-xs text-dim mb-3">
-              Open positions {r.openPositions} · Signals (copy/near-miss/skip) {r.copiedSignals}/{r.watchedSignals}/{r.skippedSignals}
+              Open positions {r.openPositions} (positions only — never-filled legs excluded) · Signals (copy/near-miss/skip) {r.copiedSignals}/{r.watchedSignals}/{r.skippedSignals}
               {/* 2026-11-23 self-audit (Lane B, label only): the middle bucket read "w" (watched
                   signals) and stored `watchedSignals`, but it is the journal's `watchlist`
                   DECISION — a score band (copyScore at/above the watchlist bar, under the copy

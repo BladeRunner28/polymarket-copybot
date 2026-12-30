@@ -36,6 +36,21 @@ import { dedupeProposalText } from "./rules";
 import * as fs from "fs";
 import { join } from "path";
 
+/**
+ * The value written to DailyReport.openPositions (labelled "Open positions" on /reports).
+ *
+ * 2026-12-30 self-audit (Lane B, label only): the upsert stored `openTrades.length` — every
+ * status='open' leg — while the SAME report says a fillStatus='unfilled' leg is "NOT a position"
+ * and the Overview card counts positions only (+ a separate "unfilled leg(s) proven never filled"
+ * sub-note). Measured on the live DB at 2026-12-30 06:5x: 271 open rows = 263 positions + 8
+ * unfilled legs. Stored 2026-12-29 was 272 vs 264 positions (STANDARD 263 + C-200 1); the
+ * divergence starts 2026-10-28, the day fill-aware booking went live, and every report row since
+ * carries it (max +10 legs). A stored counter named openPositions must count positions.
+ */
+export function storedOpenPositions(rows: { fillStatus?: string | null }[]): number {
+  return rows.filter((t) => !isUnfilledLeg(t)).length;
+}
+
 const SCAN_STATE_FILE = join(__dirname, "..", "..", "data", "scan-wallets-state.json");
 const DRIFT_SUMMARY_FILE = join(__dirname, "..", "..", "data", "drift-shadow-summary.json");
 
@@ -1285,7 +1300,7 @@ export async function generateDailyReport(
       winRate: Math.round(stdWinRate * 1000) / 1000,
       compoundingPnl: Math.round(cmpPnlToday * 100) / 100,
       compoundingWinRate: Math.round(cmpWinRate * 1000) / 1000,
-      openPositions: openTrades.length,
+      openPositions: storedOpenPositions(openTrades),
       newSignals: decisionsToday.length,
       copiedSignals: copied,
       watchedSignals: watched,
@@ -1303,7 +1318,7 @@ export async function generateDailyReport(
       winRate: Math.round(stdWinRate * 1000) / 1000,
       compoundingPnl: Math.round(cmpPnlToday * 100) / 100,
       compoundingWinRate: Math.round(cmpWinRate * 1000) / 1000,
-      openPositions: openTrades.length,
+      openPositions: storedOpenPositions(openTrades),
       newSignals: decisionsToday.length,
       copiedSignals: copied,
       watchedSignals: watched,
