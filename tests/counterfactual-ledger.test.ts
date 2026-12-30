@@ -143,6 +143,44 @@ describe("canonical row — one write shape, no lane policy inside", () => {
     expect(rows[0].stakeUsd).toBe(10);
     fs.rmSync(dir, { recursive: true, force: true });
   });
+
+  // rec-c384dae6efc5 (Lane B, 2026-12-29): the 2026-11-11 port accepted the five
+  // decision-context fields and wrote NONE of them, so every candidate row after
+  // 2026-11-11T18:32Z lost lane eligibility. They are written top-level when present.
+  it("persists the decision-context fields and round-trips ttrHours through the feed", () => {
+    const dir = fs.mkdtempSync(join(os.tmpdir(), "cf-ledger-ctx-"));
+    const file = join(dir, "feed.jsonl");
+    appendCounterfactualCandidate({
+      ...base,
+      file,
+      copyScore: 71.5,
+      confidence: 0.42,
+      ttrHours: 6.5,
+      spread: 0.03,
+      liquidity: 4200,
+    });
+    const rows = readLedger(file);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].ttrHours).toBe(6.5);
+    expect(rows[0].copyScore).toBe(71.5);
+    expect(rows[0].confidence).toBe(0.42);
+    expect(rows[0].spread).toBe(0.03);
+    expect(rows[0].liquidity).toBe(4200);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("omits an absent or null context field instead of inventing one", () => {
+    const row = buildCounterfactualRow({ ...base, ttrHours: null, spread: undefined });
+    expect(row).not.toHaveProperty("ttrHours");
+    expect(row).not.toHaveProperty("spread");
+    expect(row).not.toHaveProperty("copyScore");
+    expect(row).not.toHaveProperty("confidence");
+    expect(row).not.toHaveProperty("liquidity");
+  });
+
+  it("refuses an extra that would redefine a context field", () => {
+    expect(() => buildCounterfactualRow({ ...base, extras: { ttrHours: 99 } })).toThrow(/collides/);
+  });
 });
 
 describe("summarizeLedger — one read, so lanes cannot drift apart", () => {

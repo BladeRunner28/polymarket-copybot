@@ -83,6 +83,15 @@ const CANONICAL_KEYS = [
   "decidedAt",
   "era",
   "reason",
+  // Optional decision-context fields (rec-c384dae6efc5, Lane B 2026-12-29). The lanes
+  // have always passed these to the writer; the 2026-11-11 port dropped them, so no
+  // row written after 2026-11-11T18:32Z can be screened for lane eligibility. A lane's
+  // extras may not redefine them, same as every other canonical field.
+  "copyScore",
+  "confidence",
+  "ttrHours",
+  "spread",
+  "liquidity",
 ] as const;
 
 export interface CounterfactualCandidateInput {
@@ -150,6 +159,15 @@ export function buildCounterfactualRow(c: CounterfactualCandidateInput): Record<
     fillKind: c.fill.kind,
     decidedAt,
     era: c.era ?? null,
+    // Persisted top-level WHEN PRESENT and omitted when absent (rec-c384dae6efc5): the
+    // lanes pass copyScore/confidence/ttrHours/spread/liquidity on every candidate, and
+    // without them a gate re-read cannot separate lane-eligible refusals. Omitted when
+    // null/undefined so an old-shape row is byte-identical to what the golden captures.
+    ...(c.copyScore != null ? { copyScore: c.copyScore } : {}),
+    ...(c.confidence != null ? { confidence: c.confidence } : {}),
+    ...(c.ttrHours != null ? { ttrHours: c.ttrHours } : {}),
+    ...(c.spread != null ? { spread: c.spread } : {}),
+    ...(c.liquidity != null ? { liquidity: c.liquidity } : {}),
     ...extras,
     reason: c.reason ?? null,
   };
