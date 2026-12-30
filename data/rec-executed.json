@@ -92,5 +92,10 @@
   "at": "2026-12-29T09:0x CST",
   "artifact": "scripts/asset-queue.py (audit-drafts, complete auto-add, status disclosure) + data/research-asset-queue.json (49 back-filled rows) + drafts/asset-queue-backfill-20261229.md + card asset-queue-audit-draft-backfill",
   "evidence": "EXECUTED Lane B (rec-1846e36b7d38, approved 2026-12-29T13:26Z). BASIS (level = one repo; population = drafts/asset-audit-*.md, 81 files, vs data/research-asset-queue.json; clock = each draft's own mtime; read 2026-12-29 09:0x CST): 49 repos had an audit draft and no queue row -- 20 before 12-22, 18 in the rec's week 12-22..12-28, 11 from 12-29; verdict classes 39 drop / 10 watch (2 drops set by hand off the batch file's own Verdict line). Root cause: the audit job (job f5de35db70a3) calls `complete <owner/repo>`, which exited 1 on any edge-scan candidate never enqueued; nothing compared drafts to the queue. Fixed: new `asset-queue.py audit-drafts [--since] [--apply] [--verdict ID=class] [--self-test]` (13/13 arms) back-fills at the draft's mtime clock with source=backfill:<draft>; `complete` now auto-adds an unqueued id (3/3 arms); `status` discloses any unregistered draft. Applied: queue 41 -> 90 items, audited 28 -> 77, expired 13 unchanged; audit-drafts reads unregistered 0; decay keep=16 skip=74, 0 stale; approvals 0 pending. tsc clean; vitest 1493/1493 in 137 files; approval-apply-audit RECONCILES 248 vs 248; label-basis-stdout-census PASS. Rollback: git revert + delete queue rows whose source starts with 'backfill:'. Nothing about a rule, size, threshold, gate or settlement path changed; nothing raised in the inbox."
+ },
+ "rec-c384dae6efc5": {
+  "at": "2026-12-29T20:04:00Z",
+  "evidence": "counterfactual ledger restores copyScore/confidence/ttrHours/spread/liquidity top-level when present (32,258 post-2026-11-11 candidate rows carried 0 of them)",
+  "commit": "33ca73b1"
  }
 }
