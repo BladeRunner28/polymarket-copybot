@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T07:48:29-06:00",
+  "updatedAt": "2026-12-31T09:13:50-06:00",
   "counts": {
-    "pending": 3,
+    "pending": 4,
     "approved": 251,
     "declined": 1,
     "excluded": 18,
@@ -59,6 +59,24 @@
       "refId": "rec-23cd5e4d1c33",
       "requestedBy": "profit-review",
       "createdAt": "2026-12-31T07:47:41-06:00",
+      "decidedAt": null,
+      "decidedVia": null,
+      "kanbanTaskId": null
+    },
+    {
+      "id": "apr-rec-7b65ca6e54c3",
+      "lane": "R",
+      "status": "pending",
+      "title": "MEASURE wallet-level vetting gates against our tracked wallets (flow lever test)",
+      "proposal": "We have NO wallet admission gates in code (grep: no profitFactor / bidirectional anywhere in src/ or scripts/); wallets arrive from leaderboard + radar seeds. Build a read-only scorer over the tracked wallets using the six published gates - >=100 settled trades, profit factor >=1.2, bidirectional ratio <=10%, <=30d since last trade, no single market >50% of PnL, <=50 trades/day (maker flag) - and report settled excess per league.",
+      "evidence": "arXiv:2610.34754v1 (Beyond Profit Rankings, ACM Web 2027, CC BY 4.0) is the only published measurement of this on Polymarket: 1,101 candidate wallets, 3,207 weekly pairings, previous-week profit gives 2.63x odds of a profitable next week (AUC 0.681, Brier 0.2278 vs base 0.2493) BUT the effect collapses ex-zero-PnL weeks (AUC 0.577) - so the hypothesis is weak before we spend on it. Their live copy trading lost 3.04 USDC on 20 buys; paper +44.18 pUSD becomes -11.89 without ONE ETH trade; candidate-to-fill 9.77% paper / 1.45% live. Our own flow: C-200 30d -1.97/leg (n=215), 7 legs/day, median lag 7 min. DECISION RULE: propose a seed filter only if the pass-cohort settled excess exceeds the fai",
+      "revert": "Nothing to revert - a read-only measurement script plus a draft; no RuleSet, schema or gate change.",
+      "source": "inbox:rec-7b65ca6e54c3",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-7b65ca6e54c3",
+      "requestedBy": "copybot-asset-audit",
+      "createdAt": "2026-12-31T09:13:47-06:00",
       "decidedAt": null,
       "decidedVia": null,
       "kanbanTaskId": null
