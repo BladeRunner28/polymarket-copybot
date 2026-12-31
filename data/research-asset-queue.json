@@ -794,10 +794,20 @@
    "audited": "2026-11-30 12:25 CST",
    "claimed": "2026-11-30 12:20 CST",
    "claimed_ts": 1796062810.911018,
+   "decay": {
+    "action": "expired",
+    "at": "2026-12-30 16:20 CST",
+    "clause": "abandoned-approved",
+    "days": 30,
+    "rule": "asset-queue-decay-v1",
+    "since": "2026-11-30 12:25",
+    "since_event": "audited",
+    "ttl": 30
+   },
    "discovered": "2026-11-30 08:36 CST",
    "id": "BijectiveLabs/bijective",
    "license": "Apache-2.0",
-   "note": "Rust venue adapter for Polymarket CLOB: typed book frames at fixed-point scale, PING 10s, best-first normalisation ('live stream sends both sides ascending from",
+   "note": "Rust venue adapter for Polymarket CLOB: typed book frames at fixed-point scale, PING 10s, best-first normalisation ('live stream sends both sides ascending from \u00b7 EXPIRED 2026-12-30 16:20 CST by asset-queue-decay-v1: abandoned-approved: 30d >= 30d since audited; re-open with `asset-queue.py add --id BijectiveLabs/bijective --force`, never silently \u2014 the verdict was 'watch'",
    "pushed": "2026-11-29",
    "recommendation": {
     "decision_rule": "If >=5% of those legs (>=12) flip to touched, adopt the stated-best correction in the fill instrument and restate the never-reachable share; else drop it and record the 2.3% phantom rate as immaterial",
@@ -808,7 +818,7 @@
    "report": "drafts/asset-audit-bijective-20261130.md",
    "source": "agent",
    "stars": 11,
-   "status": "audited",
+   "status": "expired",
    "url": "https://github.com/BijectiveLabs/bijective",
    "verdict": "watch"
   },
@@ -1751,6 +1761,34 @@
    "stars": 0,
    "status": "audited",
    "url": "https://github.com/buzzzed/arb-detector",
+   "verdict": "drop"
+  },
+  {
+   "audited": "2026-12-30 15:31 CST",
+   "discovered": "2026-12-30 15:31 CST",
+   "id": "Akbar-Anvarkhujaev/kalshi-polymarket-arbitrage-calculator",
+   "license": "unknown",
+   "note": "BACK-FILLED 2026-12-30 16:20 CST by `asset-queue.py audit-drafts` (rec-1846e36b7d38, Lane B): the audit job wrote the draft and never wrote the queue row. clock = the draft file's own mtime; filename label date 20261230; verdict read off the draft headline: 'DROP as code (a single self-contained HTML calculator, license: none, nothing we need), KEEP as the'. No recommendation was recorded by the a",
+   "pushed": "",
+   "report": "drafts/asset-audit-kalshi-polymarket-arbitrage-calculator-20261230.md",
+   "source": "backfill:drafts/asset-audit-kalshi-polymarket-arbitrage-calculator-20261230.md",
+   "stars": 0,
+   "status": "audited",
+   "url": "https://github.com/Akbar-Anvarkhujaev/kalshi-polymarket-arbitrage-calculator",
+   "verdict": "drop"
+  },
+  {
+   "audited": "2026-12-30 15:41 CST",
+   "discovered": "2026-12-30 15:41 CST",
+   "id": "acheng2007/arbbot",
+   "license": "unknown",
+   "note": "BACK-FILLED 2026-12-30 16:20 CST by `asset-queue.py audit-drafts` (rec-1846e36b7d38, Lane B): the audit job wrote the draft and never wrote the queue row. clock = the draft file's own mtime; filename label date 20261230; verdict read off the draft headline: 'DROP as a dependency (license: none \u2014 nothing may be vendored) but it is the most rigorous system in'. No recommendation was recorded by the ",
+   "pushed": "",
+   "report": "drafts/asset-audit-arbbot-20261230.md",
+   "source": "backfill:drafts/asset-audit-arbbot-20261230.md",
+   "stars": 0,
+   "status": "audited",
+   "url": "https://github.com/acheng2007/arbbot",
    "verdict": "drop"
   }
  ],
