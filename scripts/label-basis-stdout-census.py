@@ -120,6 +120,22 @@ ACTUAL_RATE = re.compile(r"(?<![A-Za-z0-9_])actual\b[^\n]{0,24}?(?:\{|\d+(?:\.\d
 def be_only(s):
     """A statement whose ONLY rate claim is breakeven arithmetic (not an arm)."""
     return bool(BREAKEVEN_ARITH.search(s)) and not bool(ACTUAL_RATE.search(s))
+
+# 2026-12-31 (Lane B): a LOCAL MAPPING named `hit` is not a win rate. The regenerated daily profit
+# script reads its approvals inbox into `hit = next((r for r in inbox if key in r["id"]), None)`
+# and prints `hit.get("state")` / `hit.get("title")`; HITARM's bare `\bhit\b` scored those two
+# prose lines as UNNAMED arms, so the gate read FAIL (2 of 443 arms) while the file printed no
+# unattributed rate at all (scripts/profit-20261231.py L371/L373). Excluded ONLY when EVERY
+# occurrence of the word in the statement is a mapping lookup: a rendered rate that happens to be
+# read from a mapping (`print("hit %.1f%%" % hit.get("rate"))`) keeps its arm, because the printed
+# TEXT still says hit, and a bare numeric `hit` variable is untouched.
+HIT_LOOKUP = re.compile(r"(?<![A-Za-z0-9_])hit\s*(?:\.\s*get\s*\(|\[\s*[\"\'][A-Za-z_][A-Za-z0-9_]*[\"\']\s*\])")
+
+
+def hit_only_lookup(s):
+    """A statement whose only `hit` word is a mapping lookup (`hit.get(...)` / `hit["k"]`)."""
+    return bool(HIT_LOOKUP.search(s)) and not re.search(
+        r"(?<![A-Za-z0-9_])hit(?![A-Za-z0-9_])", HIT_LOOKUP.sub(" ", s), re.I)
 # An explicit declaration banner: names the basis for every arm below it in the same file.
 # 2026-11-27 (Lane B, card label-basis-census-blind-join): deciding BLIND needs to see a metric
 # WORD, not a substring of a slug or a filename. `band_winrate` is a variable and
@@ -482,7 +498,8 @@ def formatting_helpers(lines):
             continue
         if (re.search(r"\breturn\b", l) and (METRIC.search(l) or FMTROW.search(l))
                 and (RENDERS.search(l) or VALUE.search(l))
-                and not (NOT_ARM.search(l) or NOT_ARM2.search(l) or be_only(l))):
+                and not (NOT_ARM.search(l) or NOT_ARM2.search(l) or be_only(l)
+                         or hit_only_lookup(l))):
             hit = True
     if cur and hit:
         out.add(cur)
@@ -580,7 +597,7 @@ def classify(lines, skip=None, join=False, fams=None):
         if not header and not (VALUE.search(s) or RENDERS.search(s)
                                or (RENDERS_ARG.search(s) and has_metric_word(s))):
             continue
-        if NOT_ARM.search(s) or NOT_ARM2.search(s) or be_only(s):
+        if NOT_ARM.search(s) or NOT_ARM2.search(s) or be_only(s) or hit_only_lookup(s):
             continue
         if not (METRIC.search(s) or HITARM.search(s) or header):
             continue
@@ -644,6 +661,8 @@ def explain(lines, skip, py, metric):
             why = "BAR CONSTANT"
         elif be_only(s):
             why = "BREAKEVEN ARITHMETIC"
+        elif hit_only_lookup(s):
+            why = "RECORD LOOKUP, not a metric word"
         elif not has_metric_word(s):
             why = "SLUG/PATH, not a metric word"
         elif not (VALUE.search(s) or RENDERS.search(s)):
@@ -713,7 +732,7 @@ def table_header_rows(lines, skip, join=True):
             continue
         if VALUE.search(s) or RENDERS.search(s):
             continue
-        if NOT_ARM.search(s) or NOT_ARM2.search(s) or be_only(s):
+        if NOT_ARM.search(s) or NOT_ARM2.search(s) or be_only(s) or hit_only_lookup(s):
             continue
         if len(COLS.findall(s)) < 3:   # a column layout, not a sentence
             continue
@@ -1114,6 +1133,15 @@ def self_test():
         not classify(['print("  %s hit its %ds deadline and was KILLED" % (n, d))'])[0])
     arm("a date list assigned to a variable named win is not an arm",
         not classify(['win = ["10-27","10-28","10-29"]'])[0])
+    arm("a local mapping named `hit` printed as prose is not an arm",
+        not classify(['hit = next((r for r in inbox if k in r["id"]), None)',
+                      'print("  rec-%s state=%s" % (key, hit.get("state")))'], join=True)[0])
+    arm("...but a printed rate read from hit.get() still scores an arm",
+        len(classify(['print("  hit %.1f%%" % hit.get("rate"))'], join=True)[0]) == 1)
+    arm("...and a bare numeric hit variable still scores an arm",
+        len(classify(['print("  hit %.1f%%" % hit)'], join=True)[0]) == 1)
+    arm("...and a hit-subscript prose line is not an arm either",
+        not classify(['print("  rec title %s" % hit["title"])'], join=True)[0])
     with tempfile.TemporaryDirectory() as td:
         os.makedirs(os.path.join(td, "scripts"))
         with open(os.path.join(td, "scripts", "zz-det.py"), "w") as fh:
