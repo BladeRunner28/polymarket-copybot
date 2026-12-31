@@ -3,6 +3,7 @@ import {
   INTAKE_EXCLUSION_EPOCH,
   classifyIngestRow,
   decisionEra,
+  dedupeCollapse,
   isUnsluggableMarket,
   summarizeUnsluggableLegs,
   textAndLookalike,
@@ -99,6 +100,83 @@ describe("summarizeUnsluggableLegs", () => {
       lossShare: 0,
       blankOutcome: 0,
       byBot: {},
+    });
+  });
+});
+
+describe("dedupeCollapse", () => {
+  // card empty-marketid-legs-joinblind (Lane B, 2026-12-30): the repo's stack dedupe keys on
+  // botId|walletAddress|marketId|outcome. With marketId AND outcome blank the key degenerates
+  // to (bot, wallet) and distinct unsluggable markets collapse into one "stack".
+  const leg = (wallet: string, openedAt: number, realizedPnl: number | null, marketId = "", outcome = "") => ({
+    botId: "STANDARD",
+    walletAddress: wallet,
+    marketId,
+    outcome,
+    openedAt,
+    realizedPnl,
+  });
+
+  it("drops repeats of the same (wallet, market, outcome) and keeps the first leg by openedAt", () => {
+    const c = dedupeCollapse([
+      leg("0xa", 300, -3), // later row handed in first
+      leg("0xa", 100, -10), // first leg, must be the one kept
+      leg("0xb", 200, -8),
+    ]);
+    expect(c.rawLegs).toBe(3);
+    expect(c.keptLegs).toBe(2);
+    expect(c.keptPnl).toBe(-18);
+    expect(c.droppedLegs).toBe(1);
+    expect(c.droppedPnl).toBe(-3);
+    expect(c.droppedShareOfPnl).toBe(0.1429); // round4(3/21)
+  });
+
+  it("on a blank key, distinct wallets survive and each wallet's every leg collapses to one — the measured shape", () => {
+    // 5 legs over 3 wallets with blank marketId/outcome: 3 groups, 2 legs dropped
+    const c = dedupeCollapse([
+      leg("0xa", 1, -10),
+      leg("0xa", 2, -12),
+      leg("0xa", 3, -8),
+      leg("0xb", 4, -5),
+      leg("0xc", 5, -20),
+    ]);
+    expect(c.keptLegs).toBe(3);
+    expect(c.droppedLegs).toBe(2);
+    expect(c.keptPnl).toBe(-35);
+    expect(c.droppedPnl).toBe(-20);
+    expect(c.keptPnl + c.droppedPnl).toBe(-55);
+  });
+
+  it("does NOT collapse two legs with a real slug and different outcomes", () => {
+    const c = dedupeCollapse([
+      leg("0xa", 1, -10, "some-slug", "Yes"),
+      leg("0xa", 2, 5, "some-slug", "No"),
+      leg("0xa", 3, -1, "other-slug", "Yes"),
+    ]);
+    expect(c.keptLegs).toBe(3);
+    expect(c.droppedLegs).toBe(0);
+    expect(c.droppedShareOfPnl).toBe(0);
+  });
+
+  it("accepts Date/ISO openedAt and treats a null PnL as zero booked", () => {
+    const c = dedupeCollapse([
+      { ...leg("0xa", 0, null), openedAt: "2026-07-16T15:22:14.421Z" },
+      { ...leg("0xa", 0, -4), openedAt: new Date("2026-07-17T00:00:00Z") },
+    ]);
+    expect(c.keptLegs).toBe(1);
+    expect(c.keptPnl).toBe(0);
+    expect(c.droppedPnl).toBe(-4);
+    expect(c.droppedShareOfPnl).toBe(1);
+  });
+
+  it("does not divide by zero on an empty population", () => {
+    expect(dedupeCollapse([])).toEqual({
+      rawLegs: 0,
+      keptLegs: 0,
+      keptPnl: 0,
+      droppedLegs: 0,
+      droppedPnl: 0,
+      droppedShareOfPnl: 0,
     });
   });
 });

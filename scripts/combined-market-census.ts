@@ -19,6 +19,11 @@
  *               booked number have a settlement basis?
  *   D. CONTROL  level=row, 30d — how many rows would a naive `" AND "` text rule sweep in?
  *               Printed so the false-positive class can never be mistaken for the identity.
+ *   E. READERS  level=leg — what the rest of the repo does to these legs (card
+ *               `empty-marketid-legs-joinblind`, 2026-12-30): is any venue identity
+ *               recoverable, and does the standard stack dedupe (first leg per
+ *               botId|walletAddress|marketId|outcome) silently drop them? A blank key is
+ *               not a stack, so the deduped population is a different book.
  *
  * A NEGATIVE ANSWER IS THE POINT: this instrument exits 0 when the class is closed, so
  * "no parlays reach the decision path" is a reproducible claim rather than a memory.
@@ -36,6 +41,7 @@ import {
   INTAKE_EXCLUSION_EPOCH,
   classifyIngestRow,
   decisionEra,
+  dedupeCollapse,
   summarizeUnsluggableLegs,
   textAndLookalike,
 } from "../src/lib/combined-market";
@@ -125,7 +131,9 @@ async function main() {
   // -------------------------------------------------------------------- C. LEGS
   const legRows = await prisma.$queryRawUnsafe<
     Array<{
+      id: string;
       botId: string;
+      walletAddress: string;
       size: number;
       pnl: number | null;
       entryPrice: number;
@@ -136,7 +144,8 @@ async function main() {
       marketId: string;
     }>
   >(
-    `SELECT pt.botId AS botId, pt.simulatedPositionSize AS size, pt.realizedPnl AS pnl,
+    `SELECT pt.id AS id, pt.botId AS botId, pt.walletAddress AS walletAddress,
+            pt.simulatedPositionSize AS size, pt.realizedPnl AS pnl,
             pt.entryPrice AS entryPrice, pt.outcome AS outcome, pt.status AS status,
             pt.openedAt AS openedAt, pt.resolvedAt AS resolvedAt, pt.marketId AS marketId
      FROM PaperTrade pt
@@ -197,6 +206,68 @@ async function main() {
   );
   check(cAll > 0, "the control query returned no rows — the false-positive class went unmeasured, so this run proves nothing about the text rule");
 
+  // ------------------------------------------------------------------ E. READERS
+  // What the REST of the repo does to these legs (card empty-marketid-legs-joinblind).
+  // A reader is only as good as its key: with marketId AND outcome blank there is nothing
+  // to join on, and the standard stack dedupe collapses different markets into one group.
+  const journalKeys = await prisma.$queryRawUnsafe<Array<{ legs: number; blank: number; emptyJson: number }>>(
+    `SELECT COUNT(*) AS legs, SUM(CASE WHEN LENGTH(dj.marketId) = 0 THEN 1 ELSE 0 END) AS blank,
+            SUM(CASE WHEN o.rawTradeJson IS NULL OR TRIM(o.rawTradeJson) IN ('', '{}') THEN 1 ELSE 0 END) AS emptyJson
+     FROM PaperTrade pt
+     JOIN DecisionJournal dj ON dj.id = pt.decisionJournalId
+     JOIN ObservedTrade o ON o.id = dj.observedTradeId
+     WHERE LENGTH(o.marketId) = 0`
+  );
+  const idRows = await prisma.$queryRawUnsafe<Array<{ conditionId: string | null; rawTradeJson: string | null }>>(
+    `SELECT DISTINCT o.conditionId AS conditionId, o.rawTradeJson AS rawTradeJson
+     FROM PaperTrade pt
+     JOIN DecisionJournal dj ON dj.id = pt.decisionJournalId
+     JOIN ObservedTrade o ON o.id = dj.observedTradeId
+     WHERE LENGTH(o.marketId) = 0`
+  );
+  const condIds = [...new Set(idRows.map((r) => (r.conditionId ?? "").toLowerCase()).filter((x) => x !== ""))];
+  // masked event-id shape: the tail is zero-padded (13 distinct conditions on 2026-11-16,
+  // all 404 at CLOB — re-measured, not re-fetched here)
+  const masked = condIds.filter((c) => /0{16,}$/.test(c)).length;
+  const books = await prisma.$queryRawUnsafe<Array<{ botId: string; legs: number; pnl: number }>>(
+    `SELECT botId AS botId, COUNT(*) AS legs, SUM(realizedPnl) AS pnl
+     FROM PaperTrade WHERE isDemo = 0 AND status IN ('resolved', 'closed') GROUP BY botId`
+  );
+  const bookPnl: Record<string, number> = {};
+  for (const b of books) bookPnl[b.botId] = round2(n(b.pnl));
+  const collapse = dedupeCollapse(
+    legRows.map((r) => ({
+      botId: r.botId,
+      walletAddress: r.walletAddress,
+      marketId: r.marketId,
+      outcome: r.outcome,
+      openedAt: n(r.openedAt),
+      realizedPnl: r.pnl === null ? null : n(r.pnl),
+    }))
+  );
+  const shareLine = Object.entries(summary.byBot)
+    .map(([bot, v]) => `${bot} $${v.pnl.toFixed(2)} of $${(bookPnl[bot] ?? 0).toFixed(2)} (${pct(v.pnl, bookPnl[bot] ?? 0)})`)
+    .join("; ");
+  console.log(
+    `\nE. READERS  level=leg, population=the same legs as C, clock=openedAt` +
+      `\n   recoverable venue identity     slug on leg ${slugsOnLegs}/${summary.legs}; journal marketId blank ` +
+      `${n(journalKeys[0]?.blank)}/${n(journalKeys[0]?.legs)}; ObservedTrade conditionId distinct ${condIds.length} ` +
+      `(zero-padded event-id shape ${masked}); rawTradeJson empty on ${n(journalKeys[0]?.emptyJson)}/${n(journalKeys[0]?.legs)} legs` +
+      `\n   → no identity to join on: every venue read, export join and fee-truth lookup keys on the slug` +
+      `\n   dedupe collapse (repo convention: first leg per botId|walletAddress|marketId|outcome, 45 scripts incl. profit-YYYYMMDD.py)` +
+      `\n     rows ${collapse.rawLegs} -> ${collapse.keptLegs} key groups; kept PnL $${collapse.keptPnl.toFixed(2)}, but ` +
+      `dropped ${collapse.droppedLegs} legs / $${collapse.droppedPnl.toFixed(2)} = ` +
+      `${(collapse.droppedShareOfPnl * 100).toFixed(1)}% of the booked PnL` +
+      `\n     → a blank key is NOT a stack: the deduped population is a different book, not a smaller one` +
+      `\n   headline share (settled isDemo=0 books, gross realizedPnl sum, both lanes)` +
+      `\n     ${shareLine}` +
+      `\n     → the EOD book totals carry no marketId filter and include all of it; the deduped profit-script population does not`
+  );
+  check(
+    Math.abs(collapse.keptPnl + collapse.droppedPnl - summary.bookedPnl) < 0.02,
+    `dedupe arithmetic does not reconcile: kept ${collapse.keptPnl} + dropped ${collapse.droppedPnl} != booked ${summary.bookedPnl}`
+  );
+
   console.log(
     `\nVERDICT  ${failures === 0 ? "class CLOSED at intake; no unsluggable leg reaches the decision path" : `${failures} check(s) FAILED — see above`}`
   );
@@ -205,6 +276,9 @@ async function main() {
 
 function pct(a: number, b: number): string {
   return b > 0 ? `${((a / b) * 100).toFixed(1)}%` : "—";
+}
+function round2(x: number): number {
+  return Math.round(x * 100) / 100;
 }
 function truncate(s: string, n: number): string {
   return s.length > n ? `${s.slice(0, n - 1)}…` : s;

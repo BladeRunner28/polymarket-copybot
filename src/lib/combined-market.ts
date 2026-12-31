@@ -122,5 +122,77 @@ export function summarizeUnsluggableLegs(legs: UnsluggableLeg[]): LegSummary {
   };
 }
 
+export type DedupeLeg = {
+  botId: string;
+  walletAddress: string;
+  marketId: string;
+  outcome: string;
+  openedAt: number | string | Date;
+  realizedPnl: number | null;
+};
+
+export type DedupeCollapse = {
+  /** rows handed in */
+  rawLegs: number;
+  /** distinct (botId, walletAddress, marketId, outcome) keys — the deduped population */
+  keptLegs: number;
+  keptPnl: number;
+  droppedLegs: number;
+  droppedPnl: number;
+  /** droppedPnl as a share of the raw booked PnL (0.828 = 82.8% of it is dropped) */
+  droppedShareOfPnl: number;
+};
+
+/**
+ * What the repo's dedupe convention does to a leg with NO SLUG (card
+ * `empty-marketid-legs-joinblind`, Lane B, 2026-12-30).
+ *
+ * 45 scripts — including the canonical profit-YYYYMMDD.py BASE query — dedupe with
+ * `ROW_NUMBER() OVER (PARTITION BY botId, walletAddress, marketId, outcome ORDER BY openedAt)`
+ * and keep rn=1. That key is a STACK key: it assumes a repeated key is the same market
+ * re-entered by the same wallet. On an unsluggable leg marketId AND outcome are both
+ * empty, so the key degenerates to (bot, wallet) and every unsluggable leg a wallet ever
+ * booked collapses into one group — a different book, not a smaller count of the same one.
+ * Measured for this class: 40 legs -> 7 groups, keeping -$71.19 and dropping -$341.78.
+ *
+ * NOTHING HERE DECIDES ANYTHING: the census prints the collapse so it cannot be silent;
+ * no gate, read, sizing input or booking path imports this function's output.
+ */
+export function dedupeCollapse(legs: DedupeLeg[]): DedupeCollapse {
+  const ms = (t: DedupeLeg["openedAt"]) =>
+    t instanceof Date ? t.getTime() : typeof t === "number" ? t : Date.parse(t);
+  // Stable sort by openedAt (first booked leg wins), ties keep input order.
+  const ordered = legs
+    .map((l, i) => ({ l, i, t: ms(l.openedAt) }))
+    .sort((a, b) => (a.t === b.t ? a.i - b.i : a.t - b.t));
+  const seen = new Set<string>();
+  let keptPnl = 0;
+  let droppedPnl = 0;
+  let keptLegs = 0;
+  let droppedLegs = 0;
+  for (const { l } of ordered) {
+    const key = [l.botId, l.walletAddress, l.marketId, l.outcome].join("\u0001");
+    const pnl = l.realizedPnl ?? 0;
+    if (seen.has(key)) {
+      droppedLegs++;
+      droppedPnl += pnl;
+    } else {
+      seen.add(key);
+      keptLegs++;
+      keptPnl += pnl;
+    }
+  }
+  const rawPnl = keptPnl + droppedPnl;
+  return {
+    rawLegs: legs.length,
+    keptLegs,
+    keptPnl: round2(keptPnl),
+    droppedLegs,
+    droppedPnl: round2(droppedPnl),
+    // "+ 0" collapses the -0 that a zero booked PnL produces (see summarizeUnsluggableLegs).
+    droppedShareOfPnl: rawPnl !== 0 ? round4(droppedPnl / rawPnl) + 0 : 0,
+  };
+}
+
 function round2(x: number): number { return Math.round(x * 100) / 100; }
 function round4(x: number): number { return Math.round(x * 10000) / 10000; }
