@@ -509,6 +509,112 @@ async function instrumentHeartbeat(now: Date): Promise<string | undefined> {
   );
 }
 
+/**
+ * Dashboard build vs dashboard sources — 2026-12-31 self-audit (Lane B instrument repair).
+ *
+ * The defect this closes: the dashboard on :3013 is a `next start` process serving a
+ * PRE-BUILT .next, and NOTHING in the fleet said whether that build matched the code in
+ * the repo. Measured 2026-12-31 06:5x CST: .next/BUILD_ID was written 2026-12-08 20:11
+ * while 29 commits since then had changed src/app, src/components or src/lib. The served
+ * pages were therefore showing OLD CODE against LIVE data — the data layer is
+ * force-dynamic, so nothing looked broken:
+ *   /analytics  "population = settled (closed|resolved, realizedPnl not null, isDemo=0,
+ *               n=14,007)" — the pre-fill-aware scatter, scoring 1,089 never-filled legs
+ *               as outcomes (one wallet 0x8089… read 19% at n=95 instead of 31% at n=52;
+ *               the "Benchmark Cumulative PnL" curve read +$15,964 instead of +$13,899);
+ *   /reports    "Open positions 265" with no basis line and no restatement note.
+ * After a rebuild + restart the same pages rendered the shipped wording and the
+ * fill-aware figures. A 22-day-old build was invisible on EVERY surface, including the
+ * report that certifies the other instruments.
+ *
+ * BASIS, stated on the line: clock = FILE MTIME (BUILD_ID written at the end of
+ * `npm run build`; source mtime = newest file under src/app|src/components|src/lib) —
+ * not git commit time, so an uncommitted edit counts too, and a checkout that resets
+ * mtimes can only make the line MORE suspicious, never quieter. level = one build.
+ * A missing/unreadable build file prints UNREADABLE (never "current"): on a box where
+ * the dashboard was never built, saying nothing would be the same silence this repairs.
+ */
+export type DashboardBuild = {
+  /** mtime of .next/BUILD_ID; null when the build directory is missing. */
+  builtAt: Date | null;
+  /** newest dashboard source file mtime; null when no source file was found. */
+  newestSourceAt: Date | null;
+  newestSourceFile: string | null;
+  unreadable?: boolean;
+};
+
+export const DASHBOARD_BUILD_BASIS =
+  ".next/BUILD_ID mtime vs newest mtime under src/app|src/components|src/lib";
+
+/** A source edit older than this after the build means the served page is behind the repo. */
+export const DASHBOARD_BUILD_STALE_MS = 24 * 3_600_000;
+
+const DASHBOARD_SOURCE_DIRS = ["src/app", "src/components", "src/lib"];
+const DASHBOARD_SOURCE_EXT = /\.(ts|tsx|js|jsx|css)$/;
+
+function newestMtimeUnder(dir: string): { at: Date; file: string } | null {
+  let best: { at: Date; file: string } | null = null;
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return null;
+  }
+  for (const e of entries) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) {
+      const sub = newestMtimeUnder(p);
+      if (sub && (!best || sub.at.getTime() > best.at.getTime())) best = sub;
+    } else if (e.isFile() && DASHBOARD_SOURCE_EXT.test(e.name)) {
+      try {
+        const st = fs.statSync(p);
+        if (!best || st.mtime.getTime() > best.at.getTime()) best = { at: st.mtime, file: p };
+      } catch {
+        // unreadable file: skip it, the remaining files still bound the clock
+      }
+    }
+  }
+  return best;
+}
+
+/** Reads BUILD_ID mtime + newest source mtime. Throws never; sets unreadable instead. */
+export function readDashboardBuild(repoRoot: string = join(__dirname, "..", "..")): DashboardBuild {
+  let builtAt: Date | null = null;
+  let unreadable = false;
+  try {
+    builtAt = fs.statSync(join(repoRoot, ".next", "BUILD_ID")).mtime;
+  } catch {
+    unreadable = true;
+  }
+  let newest: { at: Date; file: string } | null = null;
+  for (const d of DASHBOARD_SOURCE_DIRS) {
+    const r = newestMtimeUnder(join(repoRoot, d));
+    if (r && (!newest || r.at.getTime() > newest.at.getTime())) newest = r;
+  }
+  if (newest === null && !unreadable) unreadable = true; // no sources found -> nothing was measured
+  return {
+    builtAt,
+    newestSourceAt: newest?.at ?? null,
+    newestSourceFile: newest ? newest.file.slice(repoRoot.length + 1) : null,
+    unreadable,
+  };
+}
+
+/** PURE: renders the dashboard build line. Never returns a clean line for an unmeasured build. */
+export function dashboardBuildText(b: DashboardBuild, now: Date): string {
+  if (b.unreadable || b.builtAt === null || b.newestSourceAt === null) {
+    return `• ⚠️ Dashboard build: ${DASHBOARD_BUILD_BASIS} — UNREADABLE (the served dashboard's build cannot be compared with the repo; this is not a pass)`;
+  }
+  const builtTxt = scanAgeText(b.builtAt.toISOString(), now);
+  const behindMs = b.newestSourceAt.getTime() - b.builtAt.getTime();
+  if (behindMs > DASHBOARD_BUILD_STALE_MS) {
+    const behindH = behindMs / 3_600_000;
+    const behindTxt = behindH >= 48 ? `${(behindH / 24).toFixed(1)}d` : `${behindH.toFixed(1)}h`;
+    return `• ⚠️ Dashboard build is STALE: built ${builtTxt} but ${b.newestSourceFile} changed ${behindTxt} after it — :3013 is serving OLD code against live data (basis: ${DASHBOARD_BUILD_BASIS}); rebuild + restart the dashboard process to clear this`;
+  }
+  return `• Dashboard build (${DASHBOARD_BUILD_BASIS}): built ${builtTxt}, current with dashboard sources`;
+}
+
 
 /**
  * A bare HH:MM is only readable if the reader knows it is TODAY. The old line printed
@@ -1160,6 +1266,8 @@ export async function generateDailyReport(
   const sizingRanges = await observedSizingRanges(now);
   const walletScan = await walletScanLine(now);
   const heartbeat = await instrumentHeartbeat(now);
+  // 2026-12-31 self-audit: the dashboard build on :3013 vs the repo's dashboard sources.
+  const dashboardBuild = dashboardBuildText(readDashboardBuild(), now);
   // 2026-11-15 (card research-source-silent-death): the sentiment layer's supply had no
   // liveness surface at all. `quiver_congress_trade` had been silent 70 days and
   // `govinfo_fr_notice` had written 1,210 rows of pure 0.0 — both invisible, because every
@@ -1274,6 +1382,7 @@ export async function generateDailyReport(
     `• Top lesson: ${lesson}`,
     walletScan,
     heartbeat,
+    dashboardBuild,
     researchSupply,
     driftDecayLine(),
     premiumCalibrationLine(),
