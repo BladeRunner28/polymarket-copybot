@@ -89,3 +89,34 @@ describe("winRateLine: the excluded legs are stated, not hidden", () => {
     expect(line).not.toContain("EXCLUDED");
   });
 });
+
+/**
+ * 2027-01-01 (self-audit, Lane B — printed population only): the EXCLUDED clause named the legs the
+ * resolver PROVED never filled, which invites the reader to assume the rest of n was resolved as
+ * filled. It was not: isUnfilledLeg() only drops fillStatus === 'unfilled', so a leg the resolver
+ * never saw (fillStatus null — the print-through artifact only holds intents since 2026-10-28) sits
+ * inside n as a position by default. Measured on the live DB at 2027-01-01 06:5x: C-200 settled
+ * 1,092 unfilled + 579 filled + 2,047 with no verdict against a printed n of 2,626 (78% unadjudicated).
+ */
+describe("winRateLine: legs counted with NO fill verdict are stated, not implied filled", () => {
+  it("names the unadjudicated count when the lane carries fill verdicts", () => {
+    process.env.FILL_AWARE_BOOKING = "1";
+    const p = payoffStats([leg(+10, 20, "filled"), leg(-5, 20, null)]);
+    const line = winRateLine(p, 3, 1092, 0, 2047);
+    expect(line).toContain("of the 2 counted, 2,047 carry NO fill verdict");
+    expect(line).not.toMatch(/of the [0-9,]+ counted, 0 carry/);
+  });
+
+  it("stays silent for a lane where nothing is stamped at all (STANDARD: no verdicts by design)", () => {
+    process.env.FILL_AWARE_BOOKING = "1";
+    const p = payoffStats([leg(+10, 20, null), leg(-5, 20, null)]);
+    const line = winRateLine(p, 3, 0, 0, 2);
+    expect(line).not.toContain("NO fill verdict");
+  });
+
+  it("omits the clause by default so existing callers render byte-identically", () => {
+    process.env.FILL_AWARE_BOOKING = "1";
+    const p = payoffStats([leg(+10, 20, "filled")]);
+    expect(winRateLine(p, 3)).not.toContain("NO fill verdict");
+  });
+});

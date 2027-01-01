@@ -976,13 +976,35 @@ export function payoffStats(
  * The win rate WITH its clock, population, level and payoff companions, on ONE line (prereg Part C).
  * A caller cannot print the rate without them, because this is the only thing that renders one.
  */
-export function winRateLine(p: Payoff, openCount: number, excludedUnfilled = 0, openUnfilled = 0): string {
+export function winRateLine(
+  p: Payoff,
+  openCount: number,
+  excludedUnfilled = 0,
+  openUnfilled = 0,
+  noVerdict = 0
+): string {
   const rate = p.n ? `• Win Rate: ${(p.winRate * 100).toFixed(1)}%` : "• Win Rate: undefined";
   const basis = payoffCompanionText(p, localDate);
   // 2026-12-07: a fill-aware population is not the whole settled book, so say which legs are absent
   // rather than letting a reader assume n is every leg that settled.
   const excl = excludedUnfilled > 0
     ? ` | ${excludedUnfilled.toLocaleString("en-US")} settled leg(s) EXCLUDED — resolved as never filled, so not a position and not an outcome`
+    : "";
+  // 2027-01-01 self-audit (Lane B — printed population only, no number hidden): the clause above
+  // names the legs the resolver PROVED never filled, which invites the reader to assume every
+  // leg left inside n was resolved as filled. It was not. isUnfilledLeg() excludes only
+  // fillStatus === 'unfilled', so a leg with fillStatus NULL — the resolver never saw it, because
+  // it only adjudicates intents present in data/c200-printthrough.jsonl (started 2026-10-28) —
+  // is counted as a position by default. Measured on the live DB 2027-01-01 06:5x: C-200 settled
+  // legs = 1,092 unfilled (excluded) + 579 filled + 2,047 with NO fill verdict, against a printed
+  // n of 2,626 — i.e. 78% of the population the win rate is computed on carries no verdict at
+  // all. The note prints only when the lane HAS verdicts (p.n - noVerdict > 0 or an exclusion
+  // was made): a lane where nothing is stamped (STANDARD, 10,352/10,352 unstamped by design —
+  // the STANDARD fill-aware booking is a deferred Lane A, drafts/standard-fill-aware-booking-
+  // 20261112.md) is not misread as fill-adjudicated, and printing it there would be a daily
+  // restatement of that deferral rather than a label repair.
+  const noVerdictNote = noVerdict > 0 && (p.n - noVerdict > 0 || excludedUnfilled > 0)
+    ? ` | of the ${p.n.toLocaleString("en-US")} counted, ${noVerdict.toLocaleString("en-US")} carry NO fill verdict (fillStatus null — the resolver never saw the leg) and are counted as positions by default`
     : "";
   // 2026-12-18 self-audit (Lane B — printed population only, no number hidden): `openCount` is now
   // POSITIONS (fillStatus <> 'unfilled'), because this very line calls an unfilled leg "not a
@@ -993,7 +1015,7 @@ export function winRateLine(p: Payoff, openCount: number, excludedUnfilled = 0, 
     ? ` (+${openUnfilled} open leg(s) proven never filled — NOT positions)`
     : "";
   return (
-    `${rate} (${basis})${excl} | Open Positions: ${openCount}${openExcl}` +
+    `${rate} (${basis})${excl}${noVerdictNote} | Open Positions: ${openCount}${openExcl}` +
     ` — win rate alone cannot separate payoff from decay; the three beside it can`
   );
 }
@@ -1301,7 +1323,7 @@ export async function generateDailyReport(
     ``, 
     `**🤖 STANDARD Bot (Infinite Pool):**`,
     `• PnL Today: ${fmt(stdPnlToday)} | Total PnL: ${fmt(stdTotalPnl)} = settled realized ${fmt(stdRealized)} + open MTM ${fmt(stdOpenMtm)} (${standardOpen.length} open legs; the ROI below is realized-only, so Total PnL is NOT ROI x cost)${dayCut}`,
-    winRateLine(stdPayoff, stdOpenPositions, stdFinished.filter((t) => isUnfilledLeg(t)).length, stdOpenUnfilled),
+    winRateLine(stdPayoff, stdOpenPositions, stdFinished.filter((t) => isUnfilledLeg(t)).length, stdOpenUnfilled, stdFinished.filter((t) => !isUnfilledLeg(t) && !t.fillStatus).length),
     // 2026-12-22 (rec-fec1bfe73fd5, Lane B): the win rate printed above is a MIX statistic - it falls
     // when the book simply buys cheaper claims (mean entry price 0.527 -> 0.427 while excess stayed
     // inside +/-3pp). This line prints the rate against the price paid, per band, plus an equal-weight
@@ -1320,7 +1342,7 @@ export async function generateDailyReport(
     ``,
     `**⚖️ BANKROLL_200 Bot (Compounding Pool):**`,
     `• PnL Today: ${fmt(cmpPnlToday)} | Total PnL: ${fmt(cmpTotalPnl)} = settled realized ${fmt(cmpRealized)} + open MTM ${fmt(cmpOpenMtm)} (${compoundOpen.length} open leg(s): ${cmpOpenPositions} position(s) + ${cmpOpenUnfilled} unfilled, proven never filled)${cmpBasisNote}${dayCut}`,
-    winRateLine(cmpPayoff, cmpOpenPositions, cmpFinished.filter((t) => isUnfilledLeg(t)).length, cmpOpenUnfilled),
+    winRateLine(cmpPayoff, cmpOpenPositions, cmpFinished.filter((t) => isUnfilledLeg(t)).length, cmpOpenUnfilled, cmpFinished.filter((t) => !isUnfilledLeg(t) && !t.fillStatus).length),
     priceExcessLine(cmpFinished.filter((t) => t.status === "resolved" && !isUnfilledLeg(t)).map((t) => ({ pnl: bookedPnl(t, t.realizedPnl ?? 0), entryPrice: t.entryPrice })), "C-200 break-even check", cmpFinished.filter((t) => t.status === "closed" && !isUnfilledLeg(t)).length),
     sizingRangeLine("BANKROLL_200", sizingRanges),
     bankrollLine(cmpBankroll, cmpTotalPnl, cmpCashBasisNote),
