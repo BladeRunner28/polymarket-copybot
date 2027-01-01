@@ -97,5 +97,11 @@
   "at": "2026-12-29T20:04:00Z",
   "evidence": "counterfactual ledger restores copyScore/confidence/ttrHours/spread/liquidity top-level when present (32,258 post-2026-11-11 candidate rows carried 0 of them)",
   "commit": "33ca73b1"
+ },
+ "rec-5c588ce338eb": {
+  "at": "2026-12-31T18:06:56-06:00",
+  "ruleset": "v84",
+  "commit": "92ed1755",
+  "evidence": "EXECUTED 2026-12-31 18:05 CST under the operator approval apr-rec-5c588ce338eb (decided 2026-12-30T21:32:18Z via the approvals inbox; ~20h unapplied): scripts/apply-v84-dota2-blacklist.ts added \"dota2\" to c200Blacklist (12 -> 13 slugs, RuleSet v83 -> v84, ONE field; v83 vs v84 rulesJson diff is exactly c200Blacklist). Measured pre-apply (prisma/dev.db mode=ro, BANKROLL_200 isDemo=0, positions-only fillStatus<>'unfilled', local Chicago days): dota2 all-time 370 legs / 299 positions / -$788.88 on $3,018.31 (-26.1%); 90d -$1,032.32 on $2,286.02 (-45.2%); settled gate window 2026-12-22..28 dota2 -$139.63 vs window -$136.39 (ex-dota2 +$3.24); last 7d -$99.23 vs -$100.44; last 30d -$200.39 vs -$403.63. v45 gate scripts/score-trades.ts:900 blocks on t.marketCategory and dota2 ticks carry marketCategory='dota2'. Nothing else moved (standardBlacklist already had dota2). tsc clean; vitest 1510/1510 in 139 files. Revert: npx tsx scripts/apply-v84-dota2-blacklist.ts --revert --yes (or re-activate v83)."
  }
 }
