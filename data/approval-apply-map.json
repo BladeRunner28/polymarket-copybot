@@ -372,6 +372,46 @@
         ]
       }
     },
+    "profit-favourite-band-taker-read": {
+      "state": "MEASUREMENT-ONLY",
+      "change": "close the 0.80-1.01 favourite-band taker-read card as measured; no rule, size or cap moves — both entry caps stay (c200MaxEntryPrice 0.80, standardMaxEntryPrice 0.85)",
+      "evidence": "option a of apr-profit-favourite-band-taker-read approved in the inbox 2027-01-01T19:25Z (kanban t_f9fcc397) and executed 2027-01-01: card column Done + tag closed-2027-01-01, read in drafts/favourite-band-accrual-20270101.md + data/favourite-band-accrual.json. Basis: 36 acted band legs in regime v68+ and 1 in the last 4 weeks (the 150-intent bar cannot accrue under the caps), and 989 settled refusal rows lose in 3 of 4 sub-bands (0.95-1.01 is the already-decided class). Nothing applied; the artifact has no live reader.",
+      "probe": {
+        "kind": "all",
+        "probes": [
+          {
+            "kind": "roadmap_tags",
+            "card": "profit-favourite-band-taker-read",
+            "present": [
+              "closed-2027-01-01",
+              "read-delivered-20270101"
+            ]
+          },
+          {
+            "kind": "json",
+            "path": "data/favourite-band-accrual.json",
+            "key": "acted_regime_v68.n",
+            "expect": 36
+          },
+          {
+            "kind": "json",
+            "path": "data/favourite-band-accrual.json",
+            "key": "bar_intents",
+            "expect": 150
+          },
+          {
+            "kind": "ruleset",
+            "field": "c200MaxEntryPrice",
+            "expect": 0.8
+          },
+          {
+            "kind": "ruleset",
+            "field": "standardMaxEntryPrice",
+            "expect": 0.85
+          }
+        ]
+      }
+    },
     "profit-lambda-owned-population": {
       "state": "APPLIED",
       "change": "refit the premium-calibration lambdas on the population we own",

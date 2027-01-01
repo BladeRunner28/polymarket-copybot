@@ -89,6 +89,20 @@ ceiling card already flagged as having no fee-adjusted value; the book's own gat
 3. **No rule change is proposed.** Keep both caps. Recommendation raised on the approvals page
    (lane R): close the card as measured, or keep watching it with no cap change.
 
+## Decision recorded (2027-01-01)
+
+Approvals inbox `apr-profit-favourite-band-taker-read`, **option a — CLOSE the card as measured,
+keep both caps** (clicked 2027-01-01T19:25Z; kanban `t_f9fcc397`).
+
+- Card `profit-favourite-band-taker-read`: column `Backlog` → `Done`, tag `closed-2027-01-01`,
+  closure block appended to the note. Verified through `approvals-intake.py`'s own classifier:
+  `closure_evidence(card)` printed `''` → `tag:closed-2027-01-01`, so the card is no longer queued.
+- **Both caps unchanged** — `c200MaxEntryPrice` 0.80 (v47), `standardMaxEntryPrice` 0.85 (v44),
+  `maxEntryPrice` 0.88. No RuleSet write, no prisma write, no rule, size, threshold, gate,
+  settlement or ledger row touched. The read's artifact (`data/favourite-band-accrual.json`) has no
+  live reader.
+- Reopen trigger stays as written below.
+
 ## Refutation of this read
 
 A **forward** act of >= 20 new favourite-band legs (post-2027-01-01, v84+) clearing their own
@@ -98,4 +112,6 @@ a >= 100-bet forward cohort in 0.80–0.85 that turns positive net of the venue 
 ## Rollback
 
 `git revert <this commit>` (new instrument + artifact + draft + roadmap notes). Nothing else
-reads the artifact; no rule, size, threshold, gate, settlement or ledger row was touched.
+reads the artifact; no rule, size, threshold, gate, settlement or ledger row was touched. The
+closure edit is a separate text-only commit (`data/roadmap.json` card fields + this decision
+section).
