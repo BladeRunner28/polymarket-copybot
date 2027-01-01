@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T07:57:36-06:00",
+  "updatedAt": "2027-01-01T09:08:38-06:00",
   "counts": {
-    "pending": 10,
+    "pending": 12,
     "approved": 251,
     "declined": 1,
     "excluded": 18,
@@ -120,6 +120,24 @@
       "_column": "Backlog"
     },
     {
+      "id": "apr-research-efoltyn-market-search",
+      "lane": "R",
+      "status": "pending",
+      "title": "efoltyn/market-search \u2014 Optionally install market-search's prebuilt release binary (SHA256SUMS-verified) as a read-only local MCP server for RESEARCH sessions only, never the trading path",
+      "proposal": "Optionally install market-search's prebuilt release binary (SHA256SUMS-verified) as a read-only local MCP server for RESEARCH sessions only, never the trading path \u00b7 decision rule: After 14 days of research use: keep only if it answered >=3 venue-odds or macro-series questions our own research-collect.py could not answer in one call; else remove it \u00b7 effort: 20-30 min, read-only, zero lane risk",
+      "evidence": "verdict=watch stars=5 license=AGPL-3.0 audited=2027-01-01 08:23 CST",
+      "revert": "Delete the MCP server entry and the binary in ~/.local/bin",
+      "source": "research:efoltyn/market-search",
+      "origin": "research",
+      "blockKind": null,
+      "refId": "efoltyn/market-search",
+      "report": "drafts/asset-audit-market-search-20270101.md",
+      "createdAt": "2027-01-01 08:23 CST",
+      "decidedAt": null,
+      "decidedVia": null,
+      "kanbanTaskId": null
+    },
+    {
       "id": "apr-rec-01ae981e6000",
       "lane": "B",
       "status": "pending",
@@ -190,6 +208,27 @@
       "decidedAt": null,
       "decidedVia": null,
       "kanbanTaskId": null
+    },
+    {
+      "id": "apr-profit-favourite-band-taker-read",
+      "lane": "B",
+      "status": "pending",
+      "title": "MEASUREMENT \u2014 0.80-1.01 is the only cell where fill rate and edge move TOGETHER (91.4% touch, +14.0% taker EV); 19 correlated bets do not clear the binomial bar",
+      "proposal": "WHY: everywhere else in the book a fill is bad news (owned -12.2% vs unowned +16.4%); in 0.80-1.01 it is good news, which is the one place a volume increase would not be fighting adverse selection. MEASURED (live regime, quoted book at dispatch): 35 intents / 26 positions / $814, +15.4% at the ask, CI [+12.9,+17.7], ex-top-3 +13.8% CI [+11.7,+16.5], 26 of 26 legs positive, 100% provenance-consistent (|booked - wallet fill| <= 1.5c \u2014 NOT the complement defect class), breakeven premium +14.1c vs a median ask-bid premium of 0.96c. Taker EV per intent-dollar +14.0% vs maker +8.2%, i.e. the fill filter HURTS here. IT DOES NOT CLEAR YET: the 26 legs are 19 distinct markets, a 95% one-sided \u2026",
+      "evidence": "MEASURED (live regime, quoted book at dispatch): 35 intents / 26 positions / $814, +15.4% at the ask, CI [+12.9,+17.7], ex-top-3 +13.8% CI [+11.7,+16.5], 26 of 26 legs positive, 100% provenance-consistent (|booked - wallet fill| <= 1.5c \u2014 NOT the complement defect class), breakeven premium +14.1c vs a median ask-bid premium of 0.96c.",
+      "revert": "",
+      "source": "roadmap:profit-favourite-band-taker-read",
+      "createdAt": "2027-01-01T09:08:17-06:00",
+      "decidedAt": null,
+      "decidedVia": null,
+      "kanbanTaskId": null,
+      "_card_dates": "Proposed 2026-11-18 by the profit review (drafts/profit-recs-20261118.md S4b/S5; instrument scripts/profit-taker-entry.py). Measurement only \u2014 nothing applied. \u00b7 read delivered 2027-01-01",
+      "_column": "Backlog",
+      "options": [
+        "a|CLOSE the card as measured, keep both caps (recommended)",
+        "b|keep it open: no cap change, re-read at 20 new acted band legs"
+      ],
+      "inboxId": "profit-favourite-band-taker-read"
     },
     {
       "id": "apr-research-xyonium-reach-mcp",
