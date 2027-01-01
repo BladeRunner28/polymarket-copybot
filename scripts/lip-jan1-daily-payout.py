@@ -116,7 +116,8 @@ def chk(name, cond):
     ok = ok and cond
 
 
-chk('feed was fetched today (2026-12-31)', str(meta.get('fetched_at', '')).startswith('2026-12-31'))
+_today_utc = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d')
+chk('feed was fetched today (%s)' % _today_utc, str(meta.get('fetched_at', '')).startswith(_today_utc))
 chk('live menu is non-empty', len(liq) > 0)
 chk('no live liquidity program clears the $0.0131 gate',
     all(x['ceiling'] < GATE for x in daily + old))
