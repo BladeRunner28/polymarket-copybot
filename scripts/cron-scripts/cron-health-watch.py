@@ -257,6 +257,7 @@ def main() -> int:
     still_down: list[str] = []
     quiet: list[str] = []
     past_due: list[tuple[str, int, str]] = []
+    silent_delivery: list[str] = []
 
     for job in jobs:
         if not job.get("enabled"):
@@ -272,6 +273,28 @@ def main() -> int:
         # A once-a-week job cannot fail 3 times before it next runs, so the count-based
         # threshold is out of reach for it by construction; one failed run = one lost week.
         min_streak = 1 if long_gap else MIN_STREAK
+
+        # SILENT-FAILURE PATH — 2027-01-01 self-audit (Lane B): a job with deliver=local (or
+        # none) and no failure_deliver writes its failures to a local log nobody reads. The
+        # incident this watcher was built for (2026-10-13, 109 failed runs, 0 notifications)
+        # was exactly that shape, yet the watcher only judged failure_streak — so a brand-new
+        # job created with deliver=local and no failure_deliver would fail forever while this
+        # script printed "nothing to send". Measured on live jobs.json 2027-01-01 06:5x: 0 of
+        # 74 enabled jobs are in that state (12 local rows all carry a failure_deliver), so
+        # this is a guard, not a correction; it alerts once per job (deduped by state key, so
+        # a static property cannot nag) and re-arms when the job is fixed or disabled.
+        _deliv = job.get("deliver")
+        if isinstance(_deliv, (dict, list)):
+            _deliv = json.dumps(_deliv)
+        _deliv = str(_deliv or "").strip().lower()
+        tkey = f"nofaildeliver:{jid}"
+        if _deliv in ("", "local", "none") and not job.get("failure_deliver"):
+            trec = state.get(tkey) or {}
+            if trec.get("alerted_at") is None:
+                silent_delivery.append(str(name))
+                state[tkey] = {"alerted_at": now.isoformat()}
+        else:
+            state.pop(tkey, None)
 
         if streak >= min_streak:
             since = rec.get("down_since") or job.get("last_run_at")
@@ -431,6 +454,15 @@ def main() -> int:
     if still_down and new_lines:
         out.append("")
         out.append("Still down (no new alert): " + ", ".join(still_down))
+    if silent_delivery:
+        out.append("")
+        out.append(
+            f"🔴 **{len(silent_delivery)} enabled job(s) whose FAILURES DELIVER NOWHERE** — deliver is local/none "
+            f"with no failure_deliver, so a failing run writes a local log and notifies nobody: "
+            f"{', '.join('`' + n + '`' for n in silent_delivery[:PAST_DUE_LIST])}"
+            f"{' … and ' + str(len(silent_delivery) - PAST_DUE_LIST) + ' more' if len(silent_delivery) > PAST_DUE_LIST else ''}. "
+            "Set failure_deliver (or deliver) on the job; this line is the only thing that will ever mention it."
+        )
 
     if out:
         print("\n".join(out))
@@ -476,11 +508,14 @@ def main() -> int:
         # moment the condition clears, so their presence is exactly "flagged, inside the window").
         n_quiet = sum(1 for k in state if str(k).startswith("quiet:"))
         n_pastdue = sum(1 for k in state if str(k).startswith("pastdue:"))
+        n_silent = sum(1 for k in state if str(k).startswith("nofaildeliver:"))
         held = []
         if n_quiet:
             held.append(f"{n_quiet} QUIET job(s) inside the {REMIND_HOURS}h reminder window")
         if n_pastdue:
             held.append(f"{n_pastdue} PAST-DUE job(s) inside the {REMIND_HOURS}h reminder window")
+        if n_silent:
+            held.append(f"{n_silent} job(s) whose failures deliver nowhere (already alerted once)")
         print(
             f"cron-health-watch: nothing to send — {ok}/{len(enabled)} jobs ok"
             + (f" ({skipped} disabled row(s) not counted)" if skipped else "")
