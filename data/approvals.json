@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T09:13:50-06:00",
+  "updatedAt": "2026-12-31T20:10:33-06:00",
   "counts": {
-    "pending": 4,
+    "pending": 6,
     "approved": 251,
     "declined": 1,
     "excluded": 18,
@@ -80,6 +80,44 @@
       "decidedAt": null,
       "decidedVia": null,
       "kanbanTaskId": null
+    },
+    {
+      "id": "apr-rec-fa357f02949c",
+      "lane": "A",
+      "status": "pending",
+      "title": "Calibration sample basis: switch the published read to one leg per wallet-decision (dedupe B), or print both",
+      "proposal": "Switch scripts/analyze-calibration.py's published default (data/calibration-analysis.json + the daily-report line that reads it) from RAW legs to decision-level dedupe B = first leg by openedAt per walletAddress|marketId|outcome, printing the RAW sample beside it. Alternative: keep RAW published and print dedupe B beside it. The existing --dedupe key (marketId|outcome) is NOT offered: it deletes 128 other wallets' decisions (+1,651.15). Nothing applied; this is the pick.",
+      "evidence": "population = PaperTrade botId=BANKROLL_200 status in (resolved,closed) realizedPnl NOT NULL isDemo=0 venue!='Kalshi' fillStatus IS NOT 'unfilled'; level = one leg (RAW) / one wallet-decision cell (dedupe B); clock = openedAt read 2026-12-31 20:0x CST; label = EXIT basis. RAW N=2,527 excess -0.0027 z -0.27 PnL +2690.69 exTop10 -3288.17 vs dedupe B N=1,906 excess -0.0039 z -0.34 PnL +3270.59 exTop10 -2699.69; only one entry-price band flips |z|>=2 (0.60-0.80: -3.08 -> -1.98). 319 dup groups / 1,086 rows = 191 same-wallet (PnL -761.43; 186 overlapping) + 128 multi-wallet (+1651.15). Overlap legs 604 all-time = 592 pre-guard + 12 post-guard (last 2026-10-30).",
+      "revert": "git revert the switch commit (one default flag in analyze-calibration.py + one report line); the measurement instrument scripts/calibration-dedupe-impact.py is read-only",
+      "source": "inbox:rec-fa357f02949c",
+      "origin": "inbox",
+      "blockKind": null,
+      "refId": "rec-fa357f02949c",
+      "requestedBy": "copybot-backlog-worker",
+      "createdAt": "2026-12-31T20:09:52-06:00",
+      "decidedAt": null,
+      "decidedVia": null,
+      "kanbanTaskId": null,
+      "options": [
+        "a|switch the published calibration sample to dedupe B and print RAW beside it",
+        "b|keep RAW published and print dedupe B beside it"
+      ]
+    },
+    {
+      "id": "apr-calibration-dedupe-decision",
+      "lane": "A",
+      "status": "pending",
+      "title": "Decision-level (deduped) stats as the published sample? \u2014 switch calibration + daily report off duplicate rows",
+      "proposal": "FINDING: PaperTrade carries legacy duplicate accumulation rows (pre-guard multi-entry, same market+outcome). All-time C-200 finished Polymarket-only: raw N=1,473 vs decision-level N=785 (688 duplicate rows). Duplicates are pseudo-replication \u2014 they count one bet N times and inflate every z-stat. Direction survives, magnitudes do not: 24\u201372h exits raw -$1,215.72/1,069 rows vs deduped -$406.10/511 decisions; all-time realized raw -$137.06 vs deduped +$243.66. Significance FLIPS both ways: 08:00 ET z -2.69 -> -1.77 and 20:00 ET -2.82 -> -1.35 (lost), 0.40\u20130.60 band -2.26 -> -2.87 (gained, strengthens the queued dead-zone stop), 0.20\u20130.40 realized PnL -$214.45 -> +$132.69 (the 'positive edge \u2026",
+      "evidence": "MEASURED (A): RAW N=2,527 meanP 0.4740 win 47.1% excess -0.0027 z -0.27 PnL +$2,690.69 exTop10 -$3,288.17 | dedupe A (the existing --dedupe key marketId|outcome) N=1,760 excess -0.0116 z -0.98 PnL +$1,649.61 exTop10 -$2,816.44 | dedupe B (wallet|market|outcome) N=1,906 excess -0.0039 z -0.34 PnL +$3,270.59 exTop10 -$2,699.69.",
+      "revert": "(e) ROLLBACK: git revert the switch commit (one default flag + one report line);",
+      "source": "roadmap:calibration-dedupe-decision",
+      "createdAt": "2026-12-31T20:10:12-06:00",
+      "decidedAt": null,
+      "decidedVia": null,
+      "kanbanTaskId": null,
+      "_card_dates": "Raised 2026-09-13 (v53 recon)",
+      "_column": "Backlog"
     },
     {
       "id": "apr-research-xyonium-reach-mcp",
