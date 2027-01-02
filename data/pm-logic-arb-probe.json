@@ -2419,6 +2419,188 @@
    "priced_instants": 339,
    "void": false,
    "void_reason": null
+  },
+  {
+   "run_at": "2027-01-01T15:35:05Z",
+   "markets_seen": 600,
+   "negrisk_events_seen": 79,
+   "negrisk_complete_events": 29,
+   "negrisk_skipped_incomplete": 50,
+   "books_fetched": 2462,
+   "sizes": [
+    5.0,
+    10.0,
+    25.0,
+    50.0
+   ],
+   "bar": {
+    "frozen_at": "2026-12-23",
+    "adopt_min_distinct_instants": 20,
+    "adopt_min_net_edge_pct": 2.0,
+    "adopt_ci": "market-clustered bootstrap 90% low > 0",
+    "refute_if_zero_instants_above_net_edge_pct": 1.0,
+    "refute_window_days": 7,
+    "fee_law": "rate * p * (1-p) per share (src/lib/fee.ts)"
+   },
+   "classes": {
+    "BINARY_COMPLEMENT": {
+     "class": "BINARY_COMPLEMENT",
+     "n": 1712,
+     "n_rows": 1712,
+     "n_instants": 435,
+     "by_size": {
+      "5": {
+       "n": 435,
+       "min_gross": 1.001,
+       "min_net": 1.00112,
+       "median_edge_pct": -3.6304,
+       "best_edge_pct": -0.1119,
+       "best_example": "Will Stephen A. Smith win the 2028 Democratic presidential nomination?",
+       "instants_net_edge_ge_1pct": 0,
+       "instants_net_edge_ge_2pct": 0,
+       "ci90_mean_edge_pct": [
+        -11.9772,
+        -9.7101
+       ]
+      },
+      "10": {
+       "n": 429,
+       "min_gross": 1.001,
+       "min_net": 1.00112,
+       "median_edge_pct": -3.7729,
+       "best_edge_pct": -0.1119,
+       "best_example": "Will Stephen A. Smith win the 2028 Democratic presidential nomination?",
+       "instants_net_edge_ge_1pct": 0,
+       "instants_net_edge_ge_2pct": 0,
+       "ci90_mean_edge_pct": [
+        -11.8806,
+        -9.7082
+       ]
+      },
+      "25": {
+       "n": 426,
+       "min_gross": 1.001,
+       "min_net": 1.00112,
+       "median_edge_pct": -4.0746,
+       "best_edge_pct": -0.1119,
+       "best_example": "Will Stephen A. Smith win the 2028 Democratic presidential nomination?",
+       "instants_net_edge_ge_1pct": 0,
+       "instants_net_edge_ge_2pct": 0,
+       "ci90_mean_edge_pct": [
+        -12.3914,
+        -10.1077
+       ]
+      },
+      "50": {
+       "n": 422,
+       "min_gross": 1.001,
+       "min_net": 1.00112,
+       "median_edge_pct": -4.2449,
+       "best_edge_pct": -0.1119,
+       "best_example": "Will Stephen A. Smith win the 2028 Democratic presidential nomination?",
+       "instants_net_edge_ge_1pct": 0,
+       "instants_net_edge_ge_2pct": 0,
+       "ci90_mean_edge_pct": [
+        -13.108,
+        -10.7713
+       ]
+      }
+     },
+     "best_size": 5.0,
+     "best_edge_pct": -0.1119,
+     "min_net": 1.00112,
+     "min_gross": 1.001,
+     "instants_net_edge_ge_1pct": 0,
+     "instants_net_edge_ge_2pct": 0,
+     "instants_ge_1pct_ids": [],
+     "instants_ge_2pct_ids": []
+    },
+    "NEGRISK_COMPLETE_SET": {
+     "class": "NEGRISK_COMPLETE_SET",
+     "n": 119,
+     "n_rows": 119,
+     "n_instants": 32,
+     "by_size": {
+      "5": {
+       "n": 32,
+       "min_gross": 1.006,
+       "min_net": 1.006399,
+       "median_edge_pct": -9.7863,
+       "best_edge_pct": -0.6359,
+       "best_example": "UK Annual GDP Growth 2026",
+       "instants_net_edge_ge_1pct": 0,
+       "instants_net_edge_ge_2pct": 0,
+       "ci90_mean_edge_pct": [
+        -31.0819,
+        -15.9942
+       ]
+      },
+      "10": {
+       "n": 29,
+       "min_gross": 1.006,
+       "min_net": 1.006399,
+       "median_edge_pct": -8.6188,
+       "best_edge_pct": -0.6359,
+       "best_example": "UK Annual GDP Growth 2026",
+       "instants_net_edge_ge_1pct": 0,
+       "instants_net_edge_ge_2pct": 0,
+       "ci90_mean_edge_pct": [
+        -26.6622,
+        -12.1111
+       ]
+      },
+      "25": {
+       "n": 29,
+       "min_gross": 1.006,
+       "min_net": 1.006399,
+       "median_edge_pct": -8.7016,
+       "best_edge_pct": -0.6359,
+       "best_example": "UK Annual GDP Growth 2026",
+       "instants_net_edge_ge_1pct": 0,
+       "instants_net_edge_ge_2pct": 0,
+       "ci90_mean_edge_pct": [
+        -27.3616,
+        -12.483
+       ]
+      },
+      "50": {
+       "n": 29,
+       "min_gross": 1.006,
+       "min_net": 1.006539,
+       "median_edge_pct": -8.852,
+       "best_edge_pct": -0.6497,
+       "best_example": "UK Annual GDP Growth 2026",
+       "instants_net_edge_ge_1pct": 0,
+       "instants_net_edge_ge_2pct": 0,
+       "ci90_mean_edge_pct": [
+        -28.4946,
+        -13.0682
+       ]
+      }
+     },
+     "best_size": 5.0,
+     "best_edge_pct": -0.6359,
+     "min_net": 1.006399,
+     "min_gross": 1.006,
+     "instants_net_edge_ge_1pct": 0,
+     "instants_net_edge_ge_2pct": 0,
+     "instants_ge_1pct_ids": [],
+     "instants_ge_2pct_ids": []
+    },
+    "MONOTONE_LADDER": {
+     "class": "MONOTONE_LADDER",
+     "n": 0,
+     "n_rows": 0,
+     "n_instants": 0,
+     "by_size": {},
+     "instants_ge_1pct_ids": [],
+     "instants_ge_2pct_ids": []
+    }
+   },
+   "instants_net_edge_ge_1pct_all": 0,
+   "priced_instants": 467,
+   "void": false,
+   "void_reason": null
   }
  ],
  "first_run_at": "2026-12-23T16:54:48Z",

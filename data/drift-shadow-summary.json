@@ -1,42 +1,38 @@
 {
-  "generatedAt": "2027-01-01T04:26:05.164Z",
-  "candidates": 58343,
-  "marked": 56231,
-  "awaitingResolution": 2112,
-  "wins": 30578,
-  "winRate": 0.5437925699347335,
-  "wouldHavePnl": 780386.1,
-  "avgPnlPerTrade": 13.88,
-  "avgPnlPerTradeExDust": 0,
-  "dustExcluded": 2842,
+  "generatedAt": "2027-01-02T04:26:01.817Z",
+  "candidates": 58561,
+  "marked": 56636,
+  "awaitingResolution": 1925,
+  "wins": 30792,
+  "winRate": 0.5436824634508087,
+  "wouldHavePnl": 779731.74,
+  "avgPnlPerTrade": 13.77,
+  "avgPnlPerTradeExDust": -0.01,
+  "dustExcluded": 2847,
   "dustMinEntryPrice": 0.1,
-  "avgPnlPerTradeExDustLast7dCohort": -3.19,
-  "cohort7dMarked": 1048,
-  "totalMarked": 56231,
+  "avgPnlPerTradeExDustLast7dCohort": -2.81,
+  "cohort7dMarked": 1096,
+  "totalMarked": 56636,
   "stakeUsd": 10,
   "firstCandidateAt": "2026-09-17T05:13:10.255Z",
-  "lastCandidateAt": "2027-01-01T03:56:21.844Z",
-  "signals": 15879,
-  "signalsSettled": 15383,
+  "lastCandidateAt": "2027-01-02T02:29:15.393Z",
+  "signals": 15919,
+  "signalsSettled": 15499,
   "avgPnlPerTradeExDustPerSignal": 0.33,
-  "dustExcludedPerSignal": 784,
-  "avgPnlPerTradeExDustLast7dCohortPerSignal": -0.79,
-  "cohort7dMarkedPerSignal": 223,
-  "rawConfidenceRows": 31331,
+  "dustExcludedPerSignal": 788,
+  "avgPnlPerTradeExDustLast7dCohortPerSignal": -0.24,
+  "cohort7dMarkedPerSignal": 239,
+  "rawConfidenceRows": 31549,
   "decayBar": {
     "thresholdUsd": 0.5,
     "daysRequired": 7,
-    "consecutiveDaysAtOrBelow": 88,
-    "cohort7d": -3.19,
-    "cohort7dMarked": 1048,
+    "consecutiveDaysAtOrBelow": 89,
+    "cohort7d": -2.81,
+    "cohort7dMarked": 1096,
     "cohortAtOrBelow": true,
     "tripped": true,
-    "seriesDays": 104,
+    "seriesDays": 105,
     "recent": [
-      {
-        "day": "2026-12-26",
-        "avgPnlPerTradeExDust": 0.04
-      },
       {
         "day": "2026-12-27",
         "avgPnlPerTradeExDust": 0.01
@@ -60,6 +56,10 @@
       {
         "day": "2027-01-01",
         "avgPnlPerTradeExDust": 0
+      },
+      {
+        "day": "2027-01-02",
+        "avgPnlPerTradeExDust": -0.01
       }
     ],
     "rule": "PRE-REGISTERED 2026-09-20 (tuning #31 rec 2): if avgPnlPerTradeExDust <= $0.5 for 7 consecutive days AND the trailing-7d cohort mean is also <= that bar (the cumulative mean drifts mechanically as settled rows accumulate, so it alone must not trip the bar), a maxPriceDrift/longshotDriftPct relaxation is brought forward, attributed by ruleSetVersion (v55-v59 sub-windows), never as one total. Until then maxPriceDrift keeps its value."
@@ -67,17 +67,13 @@
   "decayBarPerSignal": {
     "thresholdUsd": 0.5,
     "daysRequired": 7,
-    "consecutiveDaysAtOrBelow": 40,
-    "cohort7d": -0.79,
-    "cohort7dMarked": 223,
+    "consecutiveDaysAtOrBelow": 41,
+    "cohort7d": -0.24,
+    "cohort7dMarked": 239,
     "cohortAtOrBelow": true,
     "tripped": true,
-    "seriesDays": 83,
+    "seriesDays": 84,
     "recent": [
-      {
-        "day": "2026-12-26",
-        "avgPnlPerTradeExDust": 0.34
-      },
       {
         "day": "2026-12-27",
         "avgPnlPerTradeExDust": 0.34
@@ -100,6 +96,10 @@
       },
       {
         "day": "2027-01-01",
+        "avgPnlPerTradeExDust": 0.33
+      },
+      {
+        "day": "2027-01-02",
         "avgPnlPerTradeExDust": 0.33
       }
     ],

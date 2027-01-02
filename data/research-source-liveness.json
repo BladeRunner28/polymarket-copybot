@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T13:15:25.099Z",
+  "generatedAt": "2027-01-01T13:15:24.400Z",
   "windowDays": 7,
   "basis": {
     "population": "RegulatorySignal rows",
@@ -9,10 +9,31 @@
   },
   "readings": [
     {
+      "source": "govinfo_fr_notice",
+      "status": "SILENT",
+      "silentHours": 24.00682861111111,
+      "policySilenceHours": 24.00682861111111,
+      "policy": {
+        "cadenceHours": 6,
+        "maxSilenceHours": 24,
+        "businessHoursOnly": true
+      },
+      "policyMeasured": true,
+      "rows": 1874,
+      "opinionatedRows": 7,
+      "windowRows": 95,
+      "windowOpinionated": 7,
+      "lastEmitAt": "2026-12-31T13:14:59.817Z",
+      "reasons": [
+        "SILENT 24.0h (1.0d) since 2026-12-31T13:14:59.817Z — policy 24h (4× its 6h cadence); weekday clock: 24.0h of Mon–Fri time out of 24.0h wall"
+      ],
+      "pageRequired": true
+    },
+    {
       "source": "quiver_congress_trade",
       "status": "RETIRED",
-      "silentHours": 2774.486425277778,
-      "policySilenceHours": 2774.486425277778,
+      "silentHours": 2798.486231111111,
+      "policySilenceHours": 2798.486231111111,
       "policy": {
         "cadenceHours": 6,
         "maxSilenceHours": 24
@@ -31,8 +52,8 @@
     {
       "source": "reddit_trumpstrades",
       "status": "RETIRED",
-      "silentHours": 1768.1765611111111,
-      "policySilenceHours": 1768.1765611111111,
+      "silentHours": 1792.1763669444445,
+      "policySilenceHours": 1792.1763669444445,
       "policy": {
         "cadenceHours": 6,
         "maxSilenceHours": 24
@@ -51,40 +72,29 @@
     {
       "source": "congress_gov_api",
       "status": "OK",
-      "silentHours": 0.02497472222222222,
-      "policySilenceHours": 0.02497472222222222,
+      "silentHours": 5.8908075,
+      "policySilenceHours": 5.8908075,
       "policy": {
         "cadenceHours": 6,
         "maxSilenceHours": 24
       },
       "policyMeasured": true,
-      "rows": 2335,
-      "opinionatedRows": 2335,
-      "windowRows": 130,
-      "windowOpinionated": 130,
-      "lastEmitAt": "2026-12-31T13:13:55.190Z",
-      "reasons": [],
-      "pageRequired": false
-    },
-    {
-      "source": "govinfo_fr_notice",
-      "status": "OK",
-      "silentHours": 0.007022777777777778,
-      "policySilenceHours": 0.007022777777777778,
-      "policy": {
-        "cadenceHours": 6,
-        "maxSilenceHours": 24,
-        "businessHoursOnly": true
-      },
-      "policyMeasured": true,
-      "rows": 1874,
-      "opinionatedRows": 7,
-      "windowRows": 107,
-      "windowOpinionated": 7,
-      "lastEmitAt": "2026-12-31T13:14:59.817Z",
+      "rows": 2350,
+      "opinionatedRows": 2350,
+      "windowRows": 125,
+      "windowOpinionated": 125,
+      "lastEmitAt": "2027-01-01T07:21:57.493Z",
       "reasons": [],
       "pageRequired": false
     }
   ],
-  "pages": []
+  "pages": [
+    {
+      "source": "govinfo_fr_notice",
+      "status": "SILENT",
+      "reason": "SILENT 24.0h (1.0d) since 2026-12-31T13:14:59.817Z — policy 24h (4× its 6h cadence); weekday clock: 24.0h of Mon–Fri time out of 24.0h wall",
+      "send": true,
+      "why": "new alarm"
+    }
+  ]
 }
