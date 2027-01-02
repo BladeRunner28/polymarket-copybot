@@ -500,7 +500,10 @@ export default async function Analytics() {
             <Empty message="Calibration data missing — run scripts/analyze-calibration.py." />
           )}
           <p className="text-xs text-dim mt-2">
-            Green = our copied trades, gray = market-wide. Above the diagonal = edge over the crowd (the &lt;0.20 whale alpha).
+             Green = our copied trades (per-band win rate on the PUBLISHED decision-level sample — one leg per
+             wallet|market|outcome, first by openedAt; the every-leg RAW sample sits beside it in
+             calibration-analysis.json under raw), gray = market-wide. Above the diagonal = edge over the crowd
+             (the &lt;0.20 whale alpha).
           </p>
         </Card>
         <Card title="Returns Heatmap — Hour (ET) × Weekday">

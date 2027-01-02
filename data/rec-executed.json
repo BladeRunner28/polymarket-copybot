@@ -109,5 +109,10 @@
   "ruleset": "v84",
   "commit": "92ed1755",
   "evidence": "AMENDMENT EFFECTIVE 2026-12-31 18:05 CST: its trigger ('if dota2 is blocked') fired when RuleSet v84 added dota2 to c200Blacklist. The sub-0.20 probe's pre-registered 30-filled-leg bar (rec-ae8a4c1cf779 / rec-51b9d2983c5c) now counts filled sub-0.20 C-200 legs with marketCategory != 'dota2' from the v84 cut (consumer clock restarts at 0/30; the 7 SETTLED filled sub-0.20 legs since v83 were all dota2, net -$34.72, beside one non-dota2 elon leg filled and still pending). The revert branch (c200LongshotBandFactor 3.5) still fires only on a market-clustered ex_net CI-low > 0 read. No RuleSet field written by this amendment; no machine reader — the profit-review job grades the re-based clock."
+ },
+ "rec-fa357f02949c": {
+  "at": "2027-01-02T02:10:00-06:00",
+  "ruleset": "v84",
+  "evidence": "EXECUTED 2027-01-02 02:1x CST: option (a) -- scripts/analyze-calibration.py now PUBLISHES the decision-level dedupe B sample (first leg by openedAt per walletAddress|marketId|outcome) and prints/writes the RAW every-leg sample beside it (artifact key raw); --sample raw writes calibration-analysis-raw.json and never the canonical file. Dashboard basis labels repaired (performance/page.tsx title + note, analytics/page.tsx caption). Measured at the switch (botId=BANKROLL_200, resolved|closed, realizedPnl not null, isDemo=0, venue != Kalshi, fillStatus != unfilled, clock openedAt, read 2027-01-02 02:04Z): RAW N=2530 EXIT excess -0.0026 z -0.26 PnL +2685.44 vs PUBLISHED N=1909 excess -0.0038 z -0.33 PnL +3265.34 (621 duplicate legs collapsed); band 0.60-0.80 EXIT z -3.05 -> -1.95; 0.20-0.40 PnL -314.67 -> +88.43; OUTCOME arm N 1436 -> 1336. Reporting only -- no rule, size, gate, threshold, settlement, fee or ledger row; rollback = git revert the switch commit."
  }
 }

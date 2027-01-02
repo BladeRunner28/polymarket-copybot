@@ -99,11 +99,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bot", default="BANKROLL_200")
     ap.add_argument("--since", default=None, help="regime filter: only trades opened >= YYYY-MM-DD (ET midnight)")
+    ap.add_argument("--sample", choices=["decision", "raw"], default="decision",
+                    help="PUBLISHED sample. Default decision = dedupe B: one leg per walletAddress|marketId|outcome, "
+                         "first by openedAt (approved 2027-01-01, rec-fa357f02949c option a). Duplicate accumulation "
+                         "rows are pseudo-replication -- they count one bet N times and inflate every z-stat. The RAW "
+                         "sample is always computed and printed beside it (artifact key raw). --sample raw writes "
+                         "calibration-analysis-raw.json and never the canonical file.")
     ap.add_argument("--dedupe", action="store_true",
-                    help="decision-level sample: collapse duplicate accumulation rows (same marketId+outcome, "
-                         "keep first entry). Duplicates are pseudo-replication — they inflate N and every z-stat "
-                         "(all-time C-200: 1,473 rows vs 785 decisions). Default OFF so mid-window comparisons "
-                         "stay on the raw sample; writes a -deduped file suffix.")
+                    help="DEPRECATED alias for --sample decision (the pre-2027-01-01 flag; its old key marketId|outcome "
+                         "was retracted 2026-12-31 -- it silently deleted 128 other wallets decisions)")
+
     ap.add_argument("--out", default=None, help="write the artifact here instead of the canonical path (a probe run must not overwrite a published file)")
     args = ap.parse_args()
 
@@ -120,7 +125,7 @@ def main():
     # v48 (2026-09-04 daily report, approved): exclude the phantom-priced
     # legacy Kalshi leg until kalshi-reprice-92 lands — its 0.52-stub rows
     # distorted the 23:00 ET hour stats (85% of that "drain" was Kalshi).
-    sql = """SELECT id, entryPrice, realizedPnl, openedAt, marketId, outcome FROM PaperTrade
+    sql = """SELECT id, entryPrice, realizedPnl, openedAt, marketId, outcome, walletAddress FROM PaperTrade
           WHERE botId=? AND status IN ('resolved','closed')
             AND realizedPnl IS NOT NULL AND isDemo=0
             AND venue != 'Kalshi'
@@ -205,199 +210,267 @@ def main():
     con.close()
 
     deduped_from = None
-    if args.dedupe:
-        # Duplicate accumulation rows (same market+outcome, pre-guard multi-entry)
-        # are one DECISION repeated: keeping them counts the same bet N times and
-        # inflates the z-stat. Keep the first entry per position.
-        seen: dict = {}
-        # indices are (id, entryPrice, realizedPnl, openedAt, marketId, outcome)
-        for r in sorted(rows, key=lambda x: finish_time_ms(x[3])):
-            seen.setdefault(f"{r[4]}|{r[5]}", r)
-        deduped_from = len(rows)
-        rows = list(seen.values())
 
-    et = ZoneInfo("America/New_York")
-    by_band = defaultdict(list)
-    by_hour = defaultdict(list)
-    by_band_out = defaultdict(list)
-    by_hour_out = defaultdict(list)
-    outcome_unknown = 0
-    for tid, p, pnl, opened, _mid, outcome in rows:
-        won = pnl > 0  # EXIT basis
-        by_band[None].append((p, won, pnl))
-        for lo, hi in BANDS:
-            if lo <= p < hi:
-                by_band[(lo, hi)].append((p, won, pnl))
-        ms = finish_time_ms(opened)
-        hour = None
-        if ms:
-            hour = datetime.fromtimestamp(ms / 1000, tz=timezone.utc).astimezone(et).hour
-            by_hour[hour].append((p, won, pnl))
-        # OUTCOME basis: the winning token label the review recorded, compared to the
-        # token we bought. Anything else (no review, empty label) is UNKNOWN and stays
-        # out of the probability arm instead of being counted as a loss.
-        final = settlement.get(tid)
-        won_out = None
-        if final:
-            won_out = dnorm(final) == dnorm(outcome)
-        if won_out is None:
-            outcome_unknown += 1
-        else:
-            by_band_out[None].append((p, won_out, pnl))
+    # SAMPLE SWITCH (2027-01-01, Lane A approved: rec-fa357f02949c option a / apr-calibration-dedupe-decision).
+    # Published sample = decision-level dedupe B: first leg by openedAt per
+    # walletAddress|marketId|outcome. RAW (every finished leg) is computed beside it and
+    # written under the raw key, so neither read can be mistaken for the other.
+    # Reporting only: no rule, size, gate, threshold, settlement or book row is touched.
+    if args.dedupe:
+        args.sample = "decision"  # deprecated alias for the pre-2027-01-01 flag
+    wallet_of = {r[0]: (r[6] or "") for r in rows}  # r[6] = walletAddress (appended column)
+    if args.sample == "decision":
+        seen = {}
+        # dedupe B key = wallet|market|outcome (NOT market|outcome: 128 distinct-wallet
+        # groups / 423 rows / +$1,651.15 were deleted by that key, measured 2026-12-31)
+        for r in sorted(rows, key=lambda x: finish_time_ms(x[3])):
+            seen.setdefault((wallet_of.get(r[0], ""), r[4] or "", r[5] or ""), r)
+        published_rows = list(seen.values())
+        deduped_from = len(rows)
+    else:
+        published_rows = list(rows)
+    raw_rows = [(r[0], r[1], r[2], r[3], r[4], r[5]) for r in rows]
+    pub_rows = [(r[0], r[1], r[2], r[3], r[4], r[5]) for r in published_rows]
+
+    def compute_sample(rows_in, settlement_map):
+        et = ZoneInfo("America/New_York")
+        by_band = defaultdict(list)
+        by_hour = defaultdict(list)
+        by_band_out = defaultdict(list)
+        by_hour_out = defaultdict(list)
+        outcome_unknown = 0
+        for tid, p, pnl, opened, _mid, outcome in rows_in:
+            won = pnl > 0  # EXIT basis
+            by_band[None].append((p, won, pnl))
             for lo, hi in BANDS:
                 if lo <= p < hi:
-                    by_band_out[(lo, hi)].append((p, won_out, pnl))
-            if hour is not None:
-                by_hour_out[hour].append((p, won_out, pnl))
-
-    bands_out = []
-    lines = []
-    all_rows = by_band.pop(None)
-    all_rows_out = by_band_out.pop(None)
-    total = band_stats(all_rows)  # EXIT basis
-    total_out = band_stats(all_rows_out)  # OUTCOME basis
-    t_n = total_out["n"]
-    t_wr = total_out["winRate"]
-    t_ex = total_out["excessReturn"]
-    t_z = total_out["z"]
-    t_pnl = total_out["realizedPnl"]
-    out_lines = [
-        f"  ALL:  N={t_n:>5}  win%={t_wr*100:5.1f}  excess={t_ex:+.4f}  (z={t_z:+.2f})  PnL=${t_pnl:+.2f}"
-        f"  [basis OUTCOME: did the token win]"
-    ]
-    lines.append(
-        f"  ALL:  N={total['n']:>5}  win%={total['winRate']*100:5.1f}  "
-        f"excess={total['excessReturn']:+.4f}  (z={total['z']:+.2f})  PnL=${total['realizedPnl']:+.2f}"
-        f"  [basis EXIT: realizedPnl>0]"
-    )
-    for lo, hi in BANDS:
-        b = by_band.get((lo, hi), [])
-        s = band_stats(b)
-        s["band"] = f"{lo:.2f}-{hi:.2f}"
-        s["basis"] = "exit"
-        s_out = band_stats(by_band_out.get((lo, hi), []))
-        s_out["band"] = s["band"]
-        s_out["basis"] = "outcome"
-        s["outcome"] = s_out
-        o_n = s_out["n"]
-        o_wr = s_out["winRate"]
-        o_ex = s_out["excessReturn"]
-        o_z = s_out["z"]
-        o_p = s_out["p"]
-        o_pnl = s_out["realizedPnl"]
-        out_lines.append(
-            f"  entry {lo:.2f}-{hi:.2f}: N={o_n:>5}  win%={o_wr*100:5.1f}  excess={o_ex:+.4f}  "
-            f"(z={o_z:+.2f}, p={o_p:.4f})  PnL=${o_pnl:+.2f}" + (" **" if s_out["significant"] else "")
-            + "  [basis OUTCOME: did the token win]"
-        )
-        bands_out.append(s)
-        flag = " **" if s["significant"] else ""
+                    by_band[(lo, hi)].append((p, won, pnl))
+            ms = finish_time_ms(opened)
+            hour = None
+            if ms:
+                hour = datetime.fromtimestamp(ms / 1000, tz=timezone.utc).astimezone(et).hour
+                by_hour[hour].append((p, won, pnl))
+            # OUTCOME basis: the winning token label the review recorded, compared to the
+            # token we bought. Anything else (no review, empty label) is UNKNOWN and stays
+            # out of the probability arm instead of being counted as a loss.
+            final = settlement_map.get(tid)
+            won_out = None
+            if final:
+                won_out = dnorm(final) == dnorm(outcome)
+            if won_out is None:
+                outcome_unknown += 1
+            else:
+                by_band_out[None].append((p, won_out, pnl))
+                for lo, hi in BANDS:
+                    if lo <= p < hi:
+                        by_band_out[(lo, hi)].append((p, won_out, pnl))
+                if hour is not None:
+                    by_hour_out[hour].append((p, won_out, pnl))
+        bands_out = []
+        lines = []
+        all_rows = by_band.pop(None)
+        all_rows_out = by_band_out.pop(None)
+        total = band_stats(all_rows)  # EXIT basis
+        total_out = band_stats(all_rows_out)  # OUTCOME basis
+        t_n = total_out["n"]
+        t_wr = total_out["winRate"]
+        t_ex = total_out["excessReturn"]
+        t_z = total_out["z"]
+        t_pnl = total_out["realizedPnl"]
+        out_lines = [
+            f"  ALL:  N={t_n:>5}  win%={t_wr*100:5.1f}  excess={t_ex:+.4f}  (z={t_z:+.2f})  PnL=${t_pnl:+.2f}"
+            f"  [basis OUTCOME: did the token win]"
+        ]
+        e_n = total["n"]
+        e_wr = total["winRate"]
+        e_ex = total["excessReturn"]
+        e_z = total["z"]
+        e_pnl = total["realizedPnl"]
         lines.append(
-            f"  entry {lo:.2f}–{hi:.2f}: N={s['n']:>5}  win%={s['winRate']*100:5.1f}  "
-            f"excess={s['excessReturn']:+.4f}  (z={s['z']:+.2f}, p={s['p']:.4f})  "
-            f"PnL=${s['realizedPnl']:+.2f}{flag}  [basis EXIT: realizedPnl>0]"
-        )
-
-    hours_out = []
-    hlines = []
-    for h in range(24):
-        s = band_stats(by_hour.get(h, []))
-        if s["n"] == 0:
-            continue
-        s["hour"] = h
-        s["basis"] = "exit"
-        s_out = band_stats(by_hour_out.get(h, []))
-        s_out["hour"] = h
-        s_out["basis"] = "outcome"
-        s["outcome"] = s_out
-        hours_out.append(s)
-        flag = " **" if s["significant"] else ""
-        hlines.append(
-            f"  {h:02d}:00 ET  N={s['n']:>4}  win%={s['winRate']*100:5.1f}  "
-            f"excess={s['excessReturn']:+.4f}  (z={s['z']:+.2f})  PnL=${s['realizedPnl']:+.2f}{flag}"
+            f"  ALL:  N={e_n:>5}  win%={e_wr*100:5.1f}  excess={e_ex:+.4f}  (z={e_z:+.2f})  PnL=${e_pnl:+.2f}"
             f"  [basis EXIT: realizedPnl>0]"
         )
-
+        for lo, hi in BANDS:
+            b = by_band.get((lo, hi), [])
+            s = band_stats(b)
+            s["band"] = f"{lo:.2f}-{hi:.2f}"
+            s["basis"] = "exit"
+            s_out = band_stats(by_band_out.get((lo, hi), []))
+            s_out["band"] = s["band"]
+            s_out["basis"] = "outcome"
+            s["outcome"] = s_out
+            o_n = s_out["n"]
+            o_wr = s_out["winRate"]
+            o_ex = s_out["excessReturn"]
+            o_z = s_out["z"]
+            o_p = s_out["p"]
+            o_pnl = s_out["realizedPnl"]
+            out_lines.append(
+                f"  entry {lo:.2f}-{hi:.2f}: N={o_n:>5}  win%={o_wr*100:5.1f}  excess={o_ex:+.4f}  "
+                f"(z={o_z:+.2f}, p={o_p:.4f})  PnL=${o_pnl:+.2f}" + (" **" if s_out["significant"] else "")
+                + "  [basis OUTCOME: did the token win]"
+            )
+            bands_out.append(s)
+            flag = " **" if s["significant"] else ""
+            q_n = s["n"]
+            q_wr = s["winRate"]
+            q_ex = s["excessReturn"]
+            q_z = s["z"]
+            q_p = s["p"]
+            q_pnl = s["realizedPnl"]
+            lines.append(
+                f"  entry {lo:.2f}-{hi:.2f}: N={q_n:>5}  win%={q_wr*100:5.1f}  excess={q_ex:+.4f}  "
+                f"(z={q_z:+.2f}, p={q_p:.4f})  PnL=${q_pnl:+.2f}{flag}  [basis EXIT: realizedPnl>0]"
+            )
+        hours_out = []
+        hlines = []
+        for h in range(24):
+            s = band_stats(by_hour.get(h, []))
+            if s["n"] == 0:
+                continue
+            s["hour"] = h
+            s["basis"] = "exit"
+            s_out = band_stats(by_hour_out.get(h, []))
+            s_out["hour"] = h
+            s_out["basis"] = "outcome"
+            s["outcome"] = s_out
+            hours_out.append(s)
+            flag = " **" if s["significant"] else ""
+            h_n = s["n"]
+            h_wr = s["winRate"]
+            h_ex = s["excessReturn"]
+            h_z = s["z"]
+            h_pnl = s["realizedPnl"]
+            hlines.append(
+                f"  {h:02d}:00 ET  N={h_n:>4}  win%={h_wr*100:5.1f}  excess={h_ex:+.4f}  (z={h_z:+.2f})  PnL=${h_pnl:+.2f}{flag}  [basis EXIT: realizedPnl>0]"
+            )
+        return {
+            "n": len(rows_in),
+            "total": total,
+            "totalOutcome": total_out,
+            "outcomeCoverage": round(total_out["n"] / max(len(rows_in), 1), 4),
+            "outcomeUnknownLegs": outcome_unknown,
+            "bands": bands_out,
+            "hours": hours_out,
+            "lines": lines,
+            "out_lines": out_lines,
+            "hlines": hlines,
+        }
+    raw_stats = compute_sample(raw_rows, settlement)
+    pub_stats = raw_stats if args.sample == "raw" else compute_sample(pub_rows, settlement)
+    total = pub_stats["total"]
+    total_out = pub_stats["totalOutcome"]
+    t_n = total_out["n"]
+    pub_n = pub_stats["n"]
+    bands_out = pub_stats["bands"]
+    hours_out = pub_stats["hours"]
+    lines = pub_stats["lines"]
+    out_lines = pub_stats["out_lines"]
+    hlines = pub_stats["hlines"]
+    outcome_unknown = pub_stats["outcomeUnknownLegs"]
     out = {
         "analyzedAt": datetime.now(timezone.utc).isoformat(),
         "bot": args.bot,
         "since": args.since,
-        "deduped": bool(args.dedupe),
+        "sample": "decision-dedupeB" if args.sample == "decision" else "raw",
+        "sampleKey": "walletAddress|marketId|outcome, first leg by openedAt (dedupe B)" if args.sample == "decision" else None,
+        "deduped": args.sample == "decision",
         "dedupedFromRows": deduped_from,
+        "dedupedToRows": len(pub_rows),
         "method": "excess return = win_rate - mean entry price; se=sqrt(wr(1-wr)/N); |z|>=2 significant (port of jon-becker/prediction-market-analysis, MIT)",
         "total": total,
         "totalOutcome": total_out,
-        "outcomeCoverage": round(total_out["n"] / max(len(rows), 1), 4),
+        "outcomeCoverage": pub_stats["outcomeCoverage"],
         "outcomeUnknownLegs": outcome_unknown,
         "labelBasis": {
+            "sample": "PUBLISHED sample = decision-level dedupe B (one leg per walletAddress|marketId|outcome, first by openedAt), approved 2027-01-01 rec-fa357f02949c option (a); the RAW sample (every finished leg) is written beside it under the raw key and printed below",
             "arm_total_bands_hours": "EXIT = realizedPnl > 0 (the book, every finished leg)",
             "arm_totalOutcome_band_outcome": "OUTCOME = OutcomeReview.finalOutcome vs the trade outcome (settlement-knowable legs only)",
             "why": "the declared quantity (excess_return = win_rate - mean entry price) is a calibration read, so it belongs on the OUTCOME arm; until 2026-10-29 it was computed on the exit sign -- the exit policy under test",
             "rule": "an unknown outcome is excluded, never counted as a loss",
-            "population": "PaperTrade botId=" + args.bot + ", status in (resolved,closed), realizedPnl not null, isDemo=0, venue<>'Kalshi', fillStatus<>'unfilled'",
-            "fill_aware": "a leg the fill resolver proved was never a position (fillStatus='unfilled') is EXCLUDED, never counted as a loss; its realizedPnl is the phantom p(fill)=1 booking. " + str(unfilled_excluded) + " such leg(s) excluded on this read",
-            "venue": "Polymarket-only: venue='Kalshi' legs are excluded (v48 phantom-price stub); "
-                     + str(kalshi_excluded) + " such leg(s) exist for the same filters and are NOT in N",
+            "population": "PaperTrade botId=" + args.bot + ", status in (resolved,closed), realizedPnl not null, isDemo=0, venue != Kalshi (excluded), fillStatus != unfilled (excluded)",
+            "fill_aware": "a leg the fill resolver proved was never a position (fillStatus=unfilled) is EXCLUDED, never counted as a loss; its realizedPnl is the phantom p(fill)=1 booking. " + str(unfilled_excluded) + " such leg(s) excluded on this read",
+            "venue": "Polymarket-only: venue=Kalshi legs are excluded (v48 phantom-price stub); " + str(kalshi_excluded) + " such leg(s) exist for the same filters and are NOT in N",
             "clock_hours": "entry hour = openedAt converted to America/New_York, NOT the settlement hour",
-            "level": "one leg (raw). --dedupe switches to one decision per marketId|outcome",
+            "level": "one wallet-decision (dedupe B): first leg by openedAt per walletAddress|marketId|outcome; the raw block is level=one leg",
         },
         "venueExcludedKalshiLegs": kalshi_excluded,
         "fillExcludedUnfilledLegs": unfilled_excluded,
         "finishedLegsTotal": finished_total,
-
         "bands": bands_out,
         "hours": hours_out,
     }
+    if args.sample == "decision":
+        out["raw"] = {
+            "total": raw_stats["total"],
+            "totalOutcome": raw_stats["totalOutcome"],
+            "outcomeCoverage": raw_stats["outcomeCoverage"],
+            "outcomeUnknownLegs": raw_stats["outcomeUnknownLegs"],
+            "bands": raw_stats["bands"],
+            "hours": raw_stats["hours"],
+        }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     write_path = OUT
-    if args.since or args.bot != "BANKROLL_200" or args.dedupe:
-        # v53 (TR-21 rec 3): include bot + window in the filename — a STANDARD
-        # run must not clobber the C-200 artifact (bot in name only for
-        # non-default bots to keep the canonical C-200 all-time path stable).
-        # --dedupe is a DIFFERENT sample, so it never overwrites the raw file.
+    if args.bot != "BANKROLL_200" or args.since or args.sample == "raw":
         parts = ["calibration-analysis"]
         if args.bot != "BANKROLL_200":
             parts.append(args.bot)
         if args.since:
             parts.append(f"since-{args.since}")
-        if args.dedupe:
-            parts.append("deduped")
+        if args.sample == "raw":
+            parts.append("raw")
         write_path = os.path.join(ROOT, "data", "-".join(parts) + ".json")
     if args.out:
-        write_path = args.out  # explicit probe path wins; canonical file untouched
+        write_path = args.out
     with open(write_path, "w") as f:
         json.dump(out, f, indent=2)
 
-    rows_before_dedupe = deduped_from if deduped_from is not None else len(rows)
+    rows_raw = len(raw_rows)
     label = f"since {args.since}" if args.since else "all-time"
-    if args.dedupe:
-        label += f", decision-level (deduped from {deduped_from} rows)"
-    print(f"Calibration analysis ({args.bot}, Polymarket-only, {label}, N={total['n']}) — ** = |z|>=2 significant")
+    if args.sample == "decision":
+        label += f", PUBLISHED sample = DECISION-LEVEL dedupe B (from {deduped_from} raw rows; RAW printed beside)"
+    else:
+        label += ", RAW sample (every finished leg)"
+    print(f"Calibration analysis ({args.bot}, Polymarket-only, {label}, N={pub_n}) — ** = |z|>=2 significant")
     print(
         f"  basis: EXIT arm = every finished leg that was a POSITION; population = isDemo=0, status resolved|closed, "
-        f"realizedPnl not null, venue<>'Kalshi', fillStatus<>'unfilled'; "
-        f"{kalshi_excluded} Kalshi-venue leg(s) excluded (NOT in N — the EOD 'LIFETIME settled' line includes them); "
+        f"realizedPnl not null, venue != Kalshi, fillStatus != unfilled; "
+        f"{kalshi_excluded} Kalshi-venue leg(s) excluded (NOT in N — the EOD LIFETIME settled line includes them); "
         f"{unfilled_excluded} unfilled leg(s) excluded (the resolver proved they were never positions — their p(fill)=1 "
-        f"PnL is phantom, and counting a non-position as a loss is what made this table read 'significantly worse than the "
-        f"price' on 2026-12-08)"
+        f"PnL is phantom)"
     )
     print(
         f"  reconciliation: {finished_total} finished legs = {kalshi_excluded} Kalshi + {unfilled_excluded} unfilled + "
-        f" {rows_before_dedupe} scored (before dedupe)"
+        f" {rows_raw} scored (every leg, before dedupe)"
     )
-    if finished_total != kalshi_excluded + unfilled_excluded + rows_before_dedupe:
+    if finished_total != kalshi_excluded + unfilled_excluded + rows_raw:
         print("  RECONCILIATION FAILED: a finished leg is in no bucket (new venue/fillStatus value?) — read is NOT trustworthy")
         sys.exit(2)
-    print("Price bands:")
+    if args.sample == "decision":
+        print(
+            f"  sample: PUBLISHED = decision-level dedupe B (one leg per walletAddress|marketId|outcome, first by openedAt): "
+            f"N={len(pub_rows)} of {rows_raw} raw legs ({rows_raw - len(pub_rows)} duplicate legs collapsed; level=one wallet-decision). "
+            f"RAW sample (level=one leg, all {rows_raw} legs) is printed below and stored under the raw key."
+        )
+    print("Price bands [PUBLISHED sample] — ** = |z|>=2 significant:")
     print("\n".join(lines))
-    print("Returns by ENTRY hour (openedAt -> ET; not the settlement hour):")
+    print("Returns by ENTRY hour (openedAt -> ET; not the settlement hour) [PUBLISHED sample]:")
     print("\n".join(hlines))
     cov = out["outcomeCoverage"]
-    print(f"  coverage {t_n}/{len(rows)} legs = {cov*100:.1f}% settlement-knowable; {outcome_unknown} excluded (unknown is never a loss)")
-    print("OUTCOME basis (did the token win; settlement-knowable legs only):")
+    print(f"  coverage {t_n}/{pub_n} legs = {cov*100:.1f}% settlement-knowable; {outcome_unknown} excluded (unknown is never a loss)")
+    print("OUTCOME basis (did the token win; settlement-knowable legs only) [PUBLISHED sample]:")
     print("\n".join(out_lines))
+    if args.sample == "decision":
+        rto = raw_stats["totalOutcome"]
+        r_n = rto["n"]
+        r_wr = rto["winRate"]
+        r_ex = rto["excessReturn"]
+        r_z = rto["z"]
+        r_pnl = rto["realizedPnl"]
+        print("RAW sample beside (level=one leg, every finished leg; NOT the published sample):")
+        print("\n".join(raw_stats["lines"]))
+        print(f"  RAW OUTCOME ALL: N={r_n:>5}  win%={r_wr*100:5.1f}  excess={r_ex:+.4f}  (z={r_z:+.2f})  PnL=${r_pnl:+.2f}  [basis OUTCOME: did the token win]")
     print(f"\nWrote {write_path}")
-
 
 if __name__ == "__main__":
     main()

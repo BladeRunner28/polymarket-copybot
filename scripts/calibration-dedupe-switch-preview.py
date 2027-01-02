@@ -194,6 +194,12 @@ def main():
     parity = {"checked": False}
     if os.path.exists(PUBLISHED) and not args.no_parity:
         pub = json.load(open(PUBLISHED))
+        _snap_at = pub.get("analyzedAt")
+        if pub.get("sample") == "decision-dedupeB" and isinstance(pub.get("raw"), dict):
+            # 2027-01-01: the published artifact now carries the DECISION sample (dedupe B);
+            # the RAW arm this script replicates is stored beside it under the raw key.
+            pub = dict(pub["raw"])
+            pub["analyzedAt"] = _snap_at
         snap_ms = finish_time_ms(pub.get("analyzedAt"))
         snap_rows = [(x[0], x[2], x[3], x[4], x[5], x[6]) for x in full_all
                      if max(x[7] or 0, x[8] or 0) <= snap_ms]

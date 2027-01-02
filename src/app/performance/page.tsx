@@ -122,7 +122,9 @@ export default async function Performance() {
   // nightly by the EOD job via scripts/analyze-calibration.py). Missing or
   // corrupt file → section hidden, page still renders.
   let cal: {
+    sample?: string;
     total?: { n: number; excessReturn: number; z: number; realizedPnl: number };
+    raw?: { total?: { n: number } };
     bands?: Array<{ band: string; n: number; winRate: number; excessReturn: number; z: number; p: number; significant: boolean; realizedPnl: number }>;
     hours?: Array<{ hour: number; n: number; winRate: number; excessReturn: number; z: number; p: number; significant: boolean; realizedPnl: number }>;
   } | null = null;
@@ -243,7 +245,7 @@ export default async function Performance() {
 
       {cal && (
         <div className="grid md:grid-cols-2 gap-4">
-          <Card title={`Calibration Significance — Price Bands${cal.total ? ` (N=${cal.total.n})` : ""}`}>
+          <Card title={`Calibration Significance — Price Bands${cal.total ? ` (N=${cal.total.n}${cal.sample === "decision-dedupeB" ? ", decision-level" : ""})` : ""}`}>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -282,8 +284,10 @@ export default async function Performance() {
             <p className="text-xs text-dim mt-2">
               Excess return = win rate − mean entry price; ** = |z|≥2 significant. Population: C-200 settled legs that
               were a POSITION (a leg the fill resolver proved unfilled is excluded — counting a non-position as a loss
-              biased this table toward &quot;worse than the price&quot; until 2026-12-09). Level=leg, clock=openedAt entry
-              vintage. Refreshed daily by the 18:00 c200-daily-report job, NOT by the EOD report
+              biased this table toward &quot;worse than the price&quot; until 2026-12-09). Level=one wallet-decision
+              (dedupe B: first leg by openedAt per wallet|market|outcome — the PUBLISHED sample since 2027-01-01);
+              {cal.raw?.total ? `RAW level=one leg, N=${cal.raw.total.n}, is printed beside it in the EOD log and stored under raw. ` : ""}
+              clock=openedAt entry vintage. Recomputed on each EOD run
               (scripts/analyze-calibration.py, port of jon-becker/prediction-market-analysis).
             </p>
           </Card>
